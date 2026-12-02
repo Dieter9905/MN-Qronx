@@ -55,6 +55,12 @@
 
 *Hình: ERD tổng đầy đủ. Bản vector in khổ 841 × 569 mm: [`erd/erd-tong.pdf`](erd/erd-tong.pdf).*
 
+**Bản chân chim đen trắng (dùng cho báo cáo và slide):**
+
+![ERD MN-Qronx kiểu chân chim — 34 bảng, 39 khóa ngoại](erd/erd-chan-chim.png)
+
+*Hình: ERD kiểu chân chim, đủ 34 bảng và 313 cột; cột trái ghi PK/FK, cột phải ghi thuộc tính, khóa chính in đậm gạch chân. Bản vector: [`erd/erd-chan-chim.svg`](erd/erd-chan-chim.svg), bản in: [`erd/erd-chan-chim.pdf`](erd/erd-chan-chim.pdf).*
+
 ```mermaid
 erDiagram
     USER ||--o{ CATEGORY : "sở hữu"
