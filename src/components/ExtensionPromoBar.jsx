@@ -34,18 +34,18 @@ export default function ExtensionPromoBar() {
       // (BottomNav cao 65px); cụm 3 nút nổi bên phải cần chừa 132px để không đè
       // lên thẻ. sm+ trở lên quay về dock góc phải-dưới như cũ.
       // neo trái, hẹp hơn 280px trên mobile để cụm nút nổi không che nội dung.
-      className="fixed bottom-[84px] left-3 z-30 w-[min(280px,calc(100%-132px))] overflow-hidden rounded-2xl bg-room-paper p-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.30)] ring-1 ring-room-acorn/25 sm:bottom-4 sm:left-auto sm:right-4 sm:z-40 sm:w-[320px]"
+      className="fixed bottom-[84px] left-3 z-30 w-[min(280px,calc(100%-132px))] overflow-hidden rounded-2xl bg-room-paper p-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.30)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 sm:bottom-4 sm:left-auto sm:right-4 sm:z-40 sm:w-[320px]"
     >
       <button
         type="button"
         onClick={dismiss}
         aria-label="Đóng gợi ý"
-        className="absolute right-2 top-2 rounded-lg p-1 text-room-ink/40 transition-colors hover:bg-room-oat/60 hover:text-room-ink"
+        className="absolute right-2 top-2 rounded-lg p-1 text-room-ink/60 transition-colors hover:bg-room-oat/60 hover:text-room-ink"
       >
         <X size={14} weight="bold" />
       </button>
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-room-oat/70 text-room-acorn ring-1 ring-room-acorn/20">
+        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-room-oat/70 text-room-acorn ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
           <BellRinging size={20} weight="bold" />
         </span>
         <div className="min-w-0">

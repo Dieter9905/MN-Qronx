@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Archive,
@@ -80,7 +80,7 @@ function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      className="flex h-9 w-9 items-center justify-center rounded-full bg-room-moss/70 text-room-ink ring-1 ring-room-acorn/25 transition hover:bg-room-moss"
+      className="flex h-9 w-9 items-center justify-center rounded-full bg-room-moss/70 text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-moss"
       aria-label={theme === 'light' ? 'Chế độ tối' : 'Chế độ sáng'}
     >
       {theme === 'light' ? <Moon size={16} weight="bold" /> : <Sun size={16} weight="bold" />}
@@ -94,7 +94,7 @@ function LangToggle({ lang }) {
     <button
       type="button"
       onClick={toggleLang}
-      className="flex h-9 items-center gap-1 rounded-full bg-room-moss/70 px-2.5 text-[11px] font-black text-room-ink ring-1 ring-room-acorn/25 transition hover:bg-room-moss"
+      className="flex h-9 items-center gap-1 rounded-full bg-room-moss/70 px-2.5 text-[11px] font-black text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-moss"
       aria-label="Ngôn ngữ"
     >
       <Translate size={14} weight="bold" /> {lang === 'vi' ? 'EN' : 'VI'}
@@ -117,7 +117,7 @@ function GuestNav() {
     <header className="relative z-40 px-3 pt-4 sm:px-5">
       <nav
         aria-label="Chính"
-        className="mx-auto flex max-w-[1300px] items-center justify-between gap-2 rounded-full bg-room-paper/95 py-2 pl-3 pr-2 ring-1 ring-room-acorn/30 shadow-[0_12px_28px_-18px_rgb(0_0_0/0.35)]"
+        className="mx-auto flex max-w-[1300px] items-center justify-between gap-2 rounded-full bg-room-paper/95 py-2 pl-3 pr-2 ring-1 ring-room-acorn/30 dark:ring-room-acorn/50 shadow-[0_12px_28px_-18px_rgb(0_0_0/0.35)]"
       >
         <Link to="/" className="pl-1" aria-label="MN-Qronx – Trang chủ">
           <WorldLogo />
@@ -194,7 +194,7 @@ function Hero() {
             </Link>
             <a
               href="#tinh-nang"
-              className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-display text-[15px] font-bold text-room-ink ring-1 ring-room-acorn/40 transition hover:bg-room-oat/60"
+              className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-display text-[15px] font-bold text-room-ink ring-1 ring-room-acorn/40 dark:ring-room-acorn/60 transition hover:bg-room-oat/60"
             >
               {t.heroCtaSecondary}
             </a>
@@ -210,7 +210,7 @@ function Hero() {
           <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2.5">
             {blips.map((b) => (
               <li key={b.label} className="flex items-center gap-1.5 text-sm font-semibold text-room-ink/80">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-room-moss/80 text-room-ink ring-1 ring-room-acorn/20">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-room-moss/80 text-room-ink ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
                   <b.icon size={13} weight="bold" />
                 </span>
                 {b.label}
@@ -258,25 +258,25 @@ function Features() {
 
       <div
         ref={cabinetRef}
-        className="reveal relative mt-10 rounded-[2.2rem] bg-room-oat/70 p-3 ring-1 ring-room-acorn/30 sm:p-5"
+        className="reveal relative mt-10 rounded-[2.2rem] bg-room-oat/70 p-3 ring-1 ring-room-acorn/30 dark:ring-room-acorn/50 sm:p-5"
       >
-        <div className="rounded-[1.8rem] bg-room-paper/75 px-4 py-8 ring-1 ring-room-acorn/20 sm:px-7">
+        <div className="rounded-[1.8rem] bg-room-paper/75 px-4 py-8 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 sm:px-7">
           {/* Tấm danh thiếp gắn trên mặt tủ */}
-          <div className="mx-auto mb-8 flex w-fit items-center gap-2 rounded-full bg-room-moss px-4 py-1.5 text-[11px] font-black tracking-[0.16em] text-room-ink ring-1 ring-room-acorn/25">
+          <div className="mx-auto mb-8 flex w-fit items-center gap-2 rounded-full bg-room-moss px-4 py-1.5 text-[11px] font-black tracking-[0.16em] text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
             <SquaresFour size={13} weight="bold" /> {t.featuresLabel}
           </div>
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {drawers.map((d) => (
               <article
                 key={d.key}
-                className="rounded-2xl bg-room-moss/55 px-5 py-5 ring-1 ring-room-acorn/25"
+                className="rounded-2xl bg-room-moss/55 px-5 py-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45"
               >
                 <div className="flex items-center gap-3">
                   {/* Núm kéo */}
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-room-paper ring-1 ring-room-acorn/35">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-room-paper ring-1 ring-room-acorn/35 dark:ring-room-acorn/55">
                     <span className="h-2 w-2 rounded-full bg-room-acorn/70" aria-hidden="true" />
                   </span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-room-paper/80 text-room-acorn ring-1 ring-room-acorn/30">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-room-paper/80 text-room-acorn ring-1 ring-room-acorn/30 dark:ring-room-acorn/50">
                     <d.icon size={15} weight="bold" />
                   </span>
                   <h3 className="font-display text-[15px] font-bold leading-tight text-balance text-room-ink">
@@ -336,23 +336,23 @@ function HowItWorks() {
           {steps.map((s, i) => (
             <li
               key={s.key}
-              className={`relative rounded-2xl bg-room-paper px-5 pb-5 pt-8 ring-1 ring-room-acorn/30 ${
+              className={`relative rounded-2xl bg-room-paper px-5 pb-5 pt-8 ring-1 ring-room-acorn/30 dark:ring-room-acorn/50 ${
                 i % 2 ? 'lg:rotate-[1.1deg]' : 'lg:-rotate-[0.9deg]'
               }`}
             >
               {/* Ghim gỗ kẹp dây (chỉ hiện khi có dây) */}
               <span
                 aria-hidden="true"
-                className="absolute left-1/2 top-[-14px] z-10 hidden h-9 w-4 -translate-x-1/2 rounded-[5px] bg-room-oat ring-1 ring-room-acorn/45 shadow-[0_3px_6px_rgb(0_0_0/0.28)] lg:block"
+                className="absolute left-1/2 top-[-14px] z-10 hidden h-9 w-4 -translate-x-1/2 rounded-[5px] bg-room-oat ring-1 ring-room-acorn/45 dark:ring-room-acorn/60 shadow-[0_3px_6px_rgb(0_0_0/0.28)] lg:block"
               />
               {/* Băng giấy dán mép tấm */}
-              <span aria-hidden="true" className="absolute -top-2 left-6 h-3 w-10 rotate-[-5deg] rounded-[3px] bg-room-oat/90 opacity-90 ring-1 ring-room-acorn/20" />
+              <span aria-hidden="true" className="absolute -top-2 left-6 h-3 w-10 rotate-[-5deg] rounded-[3px] bg-room-oat/90 opacity-90 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40" />
               {/* Số thứ tự — thẻ gỗ nhỏ, tương phản an toàn mọi theme */}
-              <span aria-hidden="true" className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-room-oat font-display text-xs font-black text-room-ink ring-1 ring-room-acorn/35">
+              <span aria-hidden="true" className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-room-oat font-display text-xs font-black text-room-ink ring-1 ring-room-acorn/35 dark:ring-room-acorn/55">
                 {i + 1}
               </span>
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-room-moss text-room-ink ring-1 ring-room-acorn/25">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-room-moss text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
                   <s.icon size={17} weight="bold" />
                 </span>
                 <h3 className="font-display text-[15px] font-bold leading-snug text-balance text-room-ink">
@@ -388,7 +388,7 @@ function QStory() {
     <section id="gioi-thieu" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 lg:py-20">
       <div className="grid items-center gap-10 lg:grid-cols-[0.85fr_1.15fr]">
         <div ref={leftRef} className="reveal">
-          <div className="rounded-[2rem] bg-room-moss/70 p-10 text-center ring-1 ring-room-acorn/30">
+          <div className="rounded-[2rem] bg-room-moss/70 p-10 text-center ring-1 ring-room-acorn/30 dark:ring-room-acorn/50">
             <LogoMark size={92} />
             <p className="mt-5 font-display text-lg font-bold text-room-ink/80">{t.ctaTagline}</p>
           </div>
@@ -401,7 +401,7 @@ function QStory() {
           <ul className="mt-6 space-y-3">
             {meanings.map((m, i) => (
               <li key={i} className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-room-oat text-room-acorn ring-1 ring-room-acorn/25">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-room-oat text-room-acorn ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
                   {m.q ? <LogoMark size={16} /> : <m.icon size={15} weight="bold" />}
                 </span>
                 <span className="text-sm font-bold text-room-ink">{m.name}</span>
@@ -416,7 +416,7 @@ function QStory() {
           <ul className="mt-6 grid gap-2.5 sm:grid-cols-3">
             {bullets.map((b) => (
               <li key={b.text} className="flex items-center gap-2 text-[13px] font-semibold text-room-ink/70">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-room-sage/60 text-room-ink ring-1 ring-room-acorn/20">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-room-sage/60 text-room-ink ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
                   <b.icon size={12} weight="bold" />
                 </span>
                 {b.text}
@@ -437,7 +437,7 @@ function FinalCta() {
     <section className="mx-auto max-w-5xl px-4 pb-20 sm:px-6">
       <div
         ref={ctaRef}
-        className="reveal relative rounded-[2.2rem] bg-room-moss/80 px-6 py-14 text-center ring-1 ring-room-acorn/30"
+        className="reveal relative rounded-[2.2rem] bg-room-moss/80 px-6 py-14 text-center ring-1 ring-room-acorn/30 dark:ring-room-acorn/50"
       >
         {/* Khung chấm trang trí bên trong */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[1.9rem] border-2 border-dashed border-room-acorn/25" />
@@ -456,7 +456,7 @@ function FinalCta() {
           </Link>
           <Link
             to="/login"
-            className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-display text-[15px] font-bold text-room-ink ring-1 ring-room-acorn/40 transition hover:bg-room-oat/60"
+            className="inline-flex items-center gap-2 rounded-full px-5 py-3 font-display text-[15px] font-bold text-room-ink ring-1 ring-room-acorn/40 dark:ring-room-acorn/60 transition hover:bg-room-oat/60"
           >
             {t.ctaLogin}
           </Link>
@@ -466,7 +466,7 @@ function FinalCta() {
             href={EXTENSION_STORE_URL}
             target="_blank"
             rel="noreferrer"
-            className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-room-paper/80 px-4 py-2 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25 transition hover:bg-room-paper"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-room-paper/80 px-4 py-2 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-paper"
           >
             <Lightning size={15} weight="bold" /> {t.extCta}
           </a>
@@ -488,13 +488,13 @@ function GuestFooter() {
     { href: '/pricing', label: t.navPricing, anchor: false },
   ]
   return (
-    <footer id="lien-he" className="mt-10 scroll-mt-24 rounded-t-[2.4rem] bg-room-oat/60 ring-1 ring-room-acorn/25">
+    <footer id="lien-he" className="mt-10 scroll-mt-24 rounded-t-[2.4rem] bg-room-oat/60 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
       <div ref={footerRef} className="reveal mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-[1.2fr_0.8fr_1fr]">
           <div>
             <WorldLogo />
             <p className="mt-4 max-w-sm text-pretty text-sm leading-relaxed text-room-ink/75">{t.footerDesc}</p>
-            <p className="mt-5 inline-flex rounded-full bg-room-paper/80 px-3.5 py-1.5 text-[11px] font-black tracking-[0.18em] text-room-acorn ring-1 ring-room-acorn/30">
+            <p className="mt-5 inline-flex rounded-full bg-room-paper/80 px-3.5 py-1.5 text-[11px] font-black tracking-[0.18em] text-room-acorn ring-1 ring-room-acorn/30 dark:ring-room-acorn/50">
               {t.footerPlan}
             </p>
           </div>
@@ -528,7 +528,7 @@ function GuestFooter() {
               </li>
               <li>mn-qronx.id.vn</li>
               <li className="flex items-center gap-1.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-room-sage/60 text-room-ink ring-1 ring-room-acorn/20">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-room-sage/60 text-room-ink ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
                   <House size={13} weight="bold" />
                 </span>
                 {t.footerProject}

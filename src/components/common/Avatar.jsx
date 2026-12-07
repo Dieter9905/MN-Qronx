@@ -28,7 +28,7 @@ export default function Avatar({ name = '?', src = '', size = 'md', className = 
   const showImage = Boolean(src) && !failed
   const tone =
     skin === 'room'
-      ? 'bg-room-oat font-bold text-room-ink ring-1 ring-inset ring-room-acorn/25'
+      ? 'bg-room-oat font-bold text-room-ink ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45'
       : 'bg-brand-gradient font-bold text-white'
 
   return (

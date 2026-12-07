@@ -1,6 +1,8 @@
 # ERD – MN-Qronx
 
-> ERD phản ánh **đúng schema Prisma đang chạy** (`backend/prisma/schema.prisma`) — 27 model: lõi quản lý công việc & thông báo, cùng các mô-đun thương mại (gói, thanh toán, điểm thưởng, giao việc, gói Doanh nghiệp, AI, hỗ trợ). Tên bảng/cột viết bằng tiếng Anh, ý nghĩa nghiệp vụ theo `01_MN-Qronx_Business_Analysis.md`.
+> ERD phản ánh **đúng schema Prisma đang chạy** (`backend/prisma/schema.prisma`) — **34 model**: 27 model lõi quản lý công việc & thông báo, cùng các mô-đun thương mại (gói, thanh toán, điểm thưởng, giao việc, gói Doanh nghiệp, AI, hỗ trợ), và 7 model bổ sung cho không gian làm việc, lịch ngoài và trường học. Tên bảng/cột viết bằng tiếng Anh, ý nghĩa nghiệp vụ theo `01_MN-Qronx_Business_Analysis.md`.
+>
+> Sơ đồ tổng đầy đủ: [`images/erd-tong.png`](images/erd-tong.png) (vector: [`erd/erd-tong.pdf`](erd/erd-tong.pdf)). Các mục 3.1–3.6 đi sâu 27 model lõi; 7 model bổ sung được tóm tắt ở mục 2.1.
 
 ## 1. Mục đích và giả định thiết kế
 
@@ -20,20 +22,44 @@
 |---|---|---|
 | Tài khoản | `Role`, `User`, `RefreshToken`, `PasswordResetRequest`, `EmailVerificationCode` | `roles`, `app_users`, `refresh_tokens`, `password_reset_requests`, `email_verification_codes` |
 | Công việc | `Category`, `Task`, `Subtask`, `Reminder`, `TaskShare` | `categories`, `tasks`, `subtasks`, `reminders`, `task_shares` |
+| Không gian & lịch | `Workspace`, `WorkspaceMember`, `ExternalCalendar`, `ExternalEvent`, `SchoolLink`, `SchoolAccount`, `ScheduleSlot` | `workspaces`, `workspace_members`, `external_calendars`, `external_events`, `school_links`, `school_accounts`, `schedule_slots` |
 | Thông báo | `Device`, `WebPushSubscription`, `NotificationSetting`, `NotificationLog`, `CustomSound`, `AppSetting` | `devices`, `web_push_subscriptions`, `notification_settings`, `notification_logs`, `custom_sounds`, `app_settings` |
 | Thương mại | `Subscription`, `PaymentOrder`, `BillingEvent`, `BillingSetting`, `FamilyMember` | `subscriptions`, `payment_orders`, `billing_events`, `billing_settings`, `family_members` |
 | Tăng trưởng | `PointTransaction`, `Invitation`, `AiUsage` | `point_transactions`, `invitations`, `ai_usage` |
 | Hỗ trợ | `SupportConversation`, `SupportMessage`, `SupportAttachment` | `support_conversations`, `support_messages`, `support_attachments` |
 
+### 2.1. Bảy model bổ sung
+
+| Model | Vai trò | Quan hệ chính |
+|---|---|---|
+| `Workspace` | Không gian `PERSONAL` / `STUDENT` / `TEAM`; chủ sở hữu là `User` | `ownerId → User`; được `Task.taskWorkspaceId` tham chiếu |
+| `WorkspaceMember` | Thành viên của không gian và vai trò trong không gian | `workspaceId → Workspace`, `userId → User` |
+| `ExternalCalendar` | Lịch ICS bên ngoài của người dùng | `userId → User` |
+| `ExternalEvent` | Sự kiện đồng bộ từ lịch ngoài | `calendarId → ExternalCalendar` |
+| `SchoolLink` | Liên kết trường học của không gian `STUDENT` (tối đa một) | `workspaceId → Workspace` (unique) |
+| `SchoolAccount` | Tài khoản trường học của không gian `STUDENT` (tối đa một) | `workspaceId → Workspace` (unique) |
+| `ScheduleSlot` | Tiết học trong thời khóa biểu | `schoolLinkId → SchoolLink` |
+
 ## 3. Entity Relationship Diagram
 
-> Một sơ đồ gồm cả 27 model nhìn cùng lúc sẽ rối và khó đọc (giống ERD tự động của pgAdmin).
-> Vì vậy ERD được chia theo **6 nhóm nghiệp vụ** — mỗi sơ đồ chỉ chứa vài model có quan hệ
-> trực tiếp, đủ nhìn xuyên suốt một luồng. Sơ đồ tổng quan ở mục 3.0 chỉ để *nắm bức tranh lớn*,
-> không dán cột chi tiết. Dán từng khối `mermaid` vào [mermaid.live](https://mermaid.live)
+> Một sơ đồ gồm cả 34 model nhìn cùng lúc sẽ rối và khó đọc (giống ERD tự động của pgAdmin).
+> Vì vậy tài liệu chia ERD theo **7 nhóm nghiệp vụ** — mỗi sơ đồ chỉ chứa vài model có quan hệ
+> trực tiếp, đủ nhìn xuyên suốt một luồng. Sơ đồ tổng đầy đủ (34 model, 39 FK + 2 quan hệ logic)
+> nằm ở [`images/erd-tong.png`](images/erd-tong.png); mục 3.0 chỉ là bản đồ tóm tắt quanh `User`.
+> Dán từng khối `mermaid` vào [mermaid.live](https://mermaid.live)
 > hoặc xem bằng preview Mermaid trong VS Code là có hình ngay.
 
 ### 3.0. Tổng quan (mô hình tập trung quanh USER — không cột chi tiết)
+
+![ERD tổng MN-Qronx — 34 model](images/erd-tong.png)
+
+*Hình: ERD tổng đầy đủ. Bản vector in khổ 841 × 569 mm: [`erd/erd-tong.pdf`](erd/erd-tong.pdf).*
+
+**Bản chân chim đen trắng (dùng cho báo cáo và slide):**
+
+![ERD MN-Qronx kiểu chân chim — 34 bảng, 39 khóa ngoại](erd/erd-chan-chim.png)
+
+*Hình: ERD kiểu chân chim, đủ 34 bảng và 313 cột; cột trái ghi PK/FK, cột phải ghi thuộc tính, khóa chính in đậm gạch chân. Bản vector: [`erd/erd-chan-chim.svg`](erd/erd-chan-chim.svg), bản in: [`erd/erd-chan-chim.pdf`](erd/erd-chan-chim.pdf).*
 
 ```mermaid
 erDiagram
@@ -46,6 +72,14 @@ erDiagram
     USER ||--o{ TASK_SHARE : "giao việc"
     USER ||--o{ FAMILY_MEMBER : "nhóm Business"
     USER ||--o{ SUPPORT_CONVERSATION : "hỗ trợ"
+    USER ||--o{ WORKSPACE : "sở hữu"
+    USER ||--o{ EXTERNAL_CALENDAR : "lịch ngoài"
+    WORKSPACE ||--o{ WORKSPACE_MEMBER : "thành viên"
+    WORKSPACE ||--o{ TASK : "chứa việc"
+    WORKSPACE ||--o| SCHOOL_LINK : "lớp học"
+    WORKSPACE ||--o| SCHOOL_ACCOUNT : "tài khoản trường"
+    SCHOOL_LINK ||--o{ SCHEDULE_SLOT : "tiết học"
+    EXTERNAL_CALENDAR ||--o{ EXTERNAL_EVENT : "sự kiện"
     CATEGORY ||--o{ TASK : "phân loại"
     TASK ||--o{ REMINDER : "được nhắc"
     REMINDER ||--o{ NOTIFICATION_LOG : "phát sinh"

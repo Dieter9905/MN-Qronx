@@ -95,7 +95,7 @@ export default function Sidebar() {
           {pill && (
             <span
               aria-hidden="true"
-              className="nav-pill pointer-events-none absolute rounded-full bg-room-oat ring-1 ring-room-acorn/20"
+              className="nav-pill pointer-events-none absolute rounded-full bg-room-oat ring-1 ring-room-acorn/20 dark:ring-room-acorn/40"
               style={{ top: pill.top, left: pill.left, width: pill.width, height: pill.height }}
             >
               <span className="nav-pill-beam absolute -left-2 top-1/2 h-6 w-[5px] -translate-y-1/2 rounded-full" />
@@ -104,7 +104,7 @@ export default function Sidebar() {
 
           {navGroups.map((group) => (
             <div key={group.labelKey} className="relative mb-5">
-              <p className="mb-1.5 px-3 text-xs font-bold text-room-ink/40">
+              <p className="mb-1.5 px-3 text-xs font-bold text-room-ink/60">
                 {t[group.labelKey]}
               </p>
               <ul className="space-y-0.5">
@@ -131,13 +131,13 @@ export default function Sidebar() {
                               size={19}
                               weight={isActive ? 'bold' : 'regular'}
                               className={
-                                isActive ? 'text-room-acorn' : 'text-room-ink/45'
+                                isActive ? 'text-room-acorn' : 'text-room-ink/65'
                               }
                             />
                             {t[item.labelKey]}
                             {item.labelKey === 'support' && <SupportBadge tone="room" className="ml-auto" />}
                             {item.pro && !isActive && (
-                              <span className="ml-auto rounded-full bg-room-paper px-2 py-px text-[10px] font-bold text-room-acorn ring-1 ring-room-acorn/30">
+                              <span className="ml-auto rounded-full bg-room-paper px-2 py-px text-[10px] font-bold text-room-acorn ring-1 ring-room-acorn/30 dark:ring-room-acorn/50">
                                 Pro
                               </span>
                             )}
@@ -160,7 +160,7 @@ export default function Sidebar() {
       </div>
 
       {/* Khẩu hiệu của phòng dán chân tủ — note Moss mỏng, không thẻ gradient */}
-      <div className="mx-3 mb-3 rounded-2xl bg-room-moss/60 px-4 py-3.5 ring-1 ring-room-acorn/20">
+      <div className="mx-3 mb-3 rounded-2xl bg-room-moss/60 px-4 py-3.5 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
         <p className="font-display text-sm font-bold text-room-ink">Plan. Do. On Time.</p>
         <p className="mt-1 text-xs leading-relaxed text-room-ink/70">
           “{t.sidebarTagline}”

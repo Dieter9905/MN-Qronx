@@ -61,7 +61,7 @@ const PRESET_REMINDERS = [
 const countChipCls =
   'rounded-full bg-room-oat/70 px-2 py-0.5 text-xs font-bold text-room-ink/60'
 const proChipCls =
-  'rounded-full bg-room-oat/70 px-2 py-0.5 text-[11px] font-bold text-room-ink/70 ring-1 ring-room-acorn/30'
+  'rounded-full bg-room-oat/70 px-2 py-0.5 text-[11px] font-bold text-room-ink/70 ring-1 ring-room-acorn/30 dark:ring-room-acorn/50'
 
 export default function TaskFormPage() {
   const { id } = useParams()
@@ -334,9 +334,9 @@ export default function TaskFormPage() {
 
   // Chips lùi sẵn của nhắc nhở + vien chọn Nhắc dai — cùng một da pill Oat
   const chipInactiveCls =
-    'cursor-pointer rounded-full bg-room-oat/45 px-3.5 py-1.5 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 transition hover:bg-room-oat/75'
+    'cursor-pointer rounded-full bg-room-oat/45 px-3.5 py-1.5 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition hover:bg-room-oat/75'
   const chipActiveCls =
-    'cursor-pointer rounded-full bg-room-acorn px-3.5 py-1.5 text-xs font-bold text-room-paper ring-1 ring-inset ring-room-acorn/40 transition'
+    'cursor-pointer rounded-full bg-room-acorn px-3.5 py-1.5 text-xs font-bold text-room-paper ring-1 ring-inset ring-room-acorn/40 dark:ring-room-acorn/60 transition'
 
   return (
     <div className="mx-auto max-w-3xl animate-fade-in">
@@ -344,7 +344,7 @@ export default function TaskFormPage() {
         <ArrowLeft size={16} weight="bold" /> {isEdit ? 'Quay lại chi tiết' : 'Quay lại danh sách'}
       </Link>
       <h1 className="mt-4 font-display text-2xl font-bold text-room-ink">{isEdit ? 'Sửa công việc' : 'Tạo công việc mới'}</h1>
-      <p className="mt-1 text-sm font-semibold text-room-ink/55">
+      <p className="mt-1 text-sm font-semibold text-room-ink/65">
         {isEdit ? 'Cập nhật thông tin và nhắc nhở của công việc.' : 'Nhập tiêu đề, thời hạn và nhắc nhở. Chỉ vài bước là xong.'}
       </p>
 
@@ -443,8 +443,8 @@ export default function TaskFormPage() {
                         title={day.long}
                         className={`flex h-10 w-12 cursor-pointer items-center justify-center rounded-xl text-sm font-bold transition ${
                           active
-                            ? 'bg-room-acorn text-room-paper ring-1 ring-inset ring-room-acorn/40'
-                            : 'bg-room-oat/45 text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 hover:bg-room-oat/75'
+                            ? 'bg-room-acorn text-room-paper ring-1 ring-inset ring-room-acorn/40 dark:ring-room-acorn/60'
+                            : 'bg-room-oat/45 text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 hover:bg-room-oat/75'
                         }`}
                       >
                         {day.label}
@@ -453,7 +453,7 @@ export default function TaskFormPage() {
                   })}
                 </div>
                 {!form.repeatDays.length && (
-                  <p className="mt-2 text-xs font-semibold text-room-ink/50">
+                  <p className="mt-2 text-xs font-semibold text-room-ink/60">
                     Chưa chọn ngày – sẽ lặp lại vào đúng thứ của ngày đến hạn.
                   </p>
                 )}
@@ -514,7 +514,7 @@ export default function TaskFormPage() {
                     type="button"
                     onClick={() => removeReminder(i)}
                     aria-label="Xóa nhắc nhở"
-                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-room-ink/35 transition hover:bg-room-oat/70 hover:text-room-acorn"
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-room-ink/65 transition hover:bg-room-oat/70 hover:text-room-acorn"
                   >
                     <Trash size={16} />
                   </button>
@@ -523,7 +523,7 @@ export default function TaskFormPage() {
             </ul>
           )}
           {form.reminders.length === 0 && (
-            <p className="mt-3 text-xs font-semibold text-room-ink/50">
+            <p className="mt-3 text-xs font-semibold text-room-ink/60">
               Chưa có nhắc nhở – MN-Qronx sẽ không báo thức cho công việc này.
             </p>
           )}
@@ -540,7 +540,7 @@ export default function TaskFormPage() {
               PRO
             </span>
           </div>
-          <p className="mt-2 text-xs font-semibold text-room-ink/55">
+          <p className="mt-2 text-xs font-semibold text-room-ink/65">
             Việc chưa xong thì chuông tự kêu lại (tối đa 10 lần). Bấm “Xong” là thôi nhắc —
             dành cho việc không được phép quên.
           </p>
@@ -566,7 +566,7 @@ export default function TaskFormPage() {
               ))}
             </div>
           ) : (
-            <div className="mt-3 rounded-xl bg-room-oat/45 p-3 ring-1 ring-inset ring-room-acorn/15">
+            <div className="mt-3 rounded-xl bg-room-oat/45 p-3 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
               <p className="flex items-start gap-2 text-xs font-semibold text-room-ink/70">
                 <LockSimple size={15} className="mt-0.5 shrink-0" />
                 <span>
@@ -585,7 +585,7 @@ export default function TaskFormPage() {
         <RoomCard className="p-5 sm:p-6">
           <h2 className="flex items-center gap-2 font-display font-bold text-room-ink">
             <ListChecks size={19} weight="fill" className="text-room-acorn" />
-            Việc con <span className="text-xs font-semibold text-room-ink/50">(tùy chọn)</span>
+            Việc con <span className="text-xs font-semibold text-room-ink/60">(tùy chọn)</span>
           </h2>
           {form.subtasks.length > 0 && (
             <ul className="mt-3 space-y-2">
@@ -603,7 +603,7 @@ export default function TaskFormPage() {
                     type="button"
                     onClick={() => removeSubtaskRow(i)}
                     aria-label="Xóa việc con"
-                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-room-ink/35 transition hover:bg-room-oat/70 hover:text-room-acorn"
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-room-ink/65 transition hover:bg-room-oat/70 hover:text-room-acorn"
                   >
                     <Trash size={16} />
                   </button>
@@ -617,7 +617,7 @@ export default function TaskFormPage() {
         </RoomCard>
 
         {/* Hành động */}
-        <div className="sticky bottom-20 z-20 flex flex-col-reverse gap-2 rounded-2xl bg-room-paper p-3 ring-1 ring-room-acorn/25 shadow-[0_18px_30px_-20px_rgb(0_0_0/0.35)] sm:flex-row sm:justify-end lg:bottom-4">
+        <div className="sticky bottom-20 z-20 flex flex-col-reverse gap-2 rounded-2xl bg-room-paper p-3 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 shadow-[0_18px_30px_-20px_rgb(0_0_0/0.35)] sm:flex-row sm:justify-end lg:bottom-4">
           <Link to={isEdit ? `/app/tasks/${id}` : '/app/tasks'} className="sm:inline-block">
             <RoomButton variant="secondary" fullWidth className="sm:w-auto">Hủy</RoomButton>
           </Link>

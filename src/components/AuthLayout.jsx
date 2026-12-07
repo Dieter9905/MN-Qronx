@@ -59,13 +59,13 @@ export default function AuthLayout({ children, title, subtitle }) {
             </p>
 
             {/* Thẻ dán tape: một mảnh của nhật ký phòng */}
-            <div className="relative mt-10 max-w-xs rounded-2xl bg-room-paper/85 px-5 pb-5 pt-6 ring-1 ring-room-acorn/25 shadow-[0_14px_30px_-18px_rgb(0_0_0/0.25)]">
+            <div className="relative mt-10 max-w-xs rounded-2xl bg-room-paper/85 px-5 pb-5 pt-6 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 shadow-[0_14px_30px_-18px_rgb(0_0_0/0.25)]">
               <span
                 aria-hidden="true"
-                className="absolute -top-2.5 left-6 h-3 w-12 rotate-[-5deg] rounded-[3px] bg-room-oat/90 ring-1 ring-room-acorn/20"
+                className="absolute -top-2.5 left-6 h-3 w-12 rotate-[-5deg] rounded-[3px] bg-room-oat/90 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40"
               />
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-room-moss text-room-ink ring-1 ring-room-acorn/25">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-room-moss text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
                   <BellRinging size={15} weight="bold" />
                 </span>
                 <h3 className="font-display text-[15px] font-bold leading-tight text-room-ink">
@@ -81,7 +81,7 @@ export default function AuthLayout({ children, title, subtitle }) {
             <ul className="mt-9 flex flex-wrap gap-x-5 gap-y-2.5">
               {BLIPS.map((b) => (
                 <li key={b.text} className="flex items-center gap-1.5 text-sm font-semibold text-room-ink/80">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-room-moss/80 text-room-ink ring-1 ring-room-acorn/20">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-room-moss/80 text-room-ink ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
                     <b.icon size={13} weight="bold" />
                   </span>
                   {b.text}
@@ -90,7 +90,7 @@ export default function AuthLayout({ children, title, subtitle }) {
             </ul>
           </div>
 
-          <p className="text-xs font-semibold text-room-ink/50">© 2026 MN-Qronx · www.mn-qronx.id.vn</p>
+          <p className="text-xs font-semibold text-room-ink/60">© 2026 MN-Qronx · www.mn-qronx.id.vn</p>
         </div>
       </aside>
 

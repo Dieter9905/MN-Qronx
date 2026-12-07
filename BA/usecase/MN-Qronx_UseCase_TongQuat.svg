@@ -1,0 +1,248 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="2420" viewBox="0 0 2200 2420" font-family="Arial, Helvetica, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<defs><marker id="open" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L9.5,5 L1,9" fill="none" stroke="black" stroke-width="1.2"/></marker>
+<marker id="tri" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" orient="auto"><path d="M1,1 L15,8 L1,15 Z" fill="white" stroke="black" stroke-width="1.3"/></marker></defs>
+<rect width="2200" height="2420" fill="white"/>
+<rect x="270" y="60" width="1610" height="2320" fill="none" stroke="black" stroke-width="1.6"/>
+<text x="282" y="84" font-size="15" font-weight="bold">HỆ THỐNG MN-QRONX – QUẢN LÝ CÔNG VIỆC VÀ NHẮC NHỞ KIỂU BÁO THỨC</text>
+<line x1="146.0" y1="286.0" x2="456.8" y2="164.7" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="286.0" x2="438.3" y2="238.3" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="286.0" x2="417.0" y2="307.0" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="286.0" x2="440.1" y2="383.5" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="507.7" y2="588.8" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="506.5" y2="668.8" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="490.1" y2="802.9" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="476.7" y2="957.7" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="494.7" y2="1042.6" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="489.3" y2="1122.1" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="482.1" y2="1200.5" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="465.6" y2="1280.5" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="433.2" y2="1357.7" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="357.2" y2="1439.4" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="447.7" y2="1527.9" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="467.4" y2="1602.7" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="482.7" y2="1682.7" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="490.1" y2="1761.7" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="495.3" y2="1841.4" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="499.2" y2="1921.4" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="502.1" y2="2001.6" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="504.1" y2="2081.3" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="505.8" y2="2161.3" stroke="black" stroke-width="1.1"/>
+<line x1="146.0" y1="1436.0" x2="507.1" y2="2241.3" stroke="black" stroke-width="1.1"/>
+<line x1="2054.0" y1="766.0" x2="551.7" y2="2082.2" stroke="black" stroke-width="1.1"/>
+<line x1="2054.0" y1="766.0" x2="549.6" y2="2162.5" stroke="black" stroke-width="1.1"/>
+<line x1="2054.0" y1="766.0" x2="548.2" y2="2242.4" stroke="black" stroke-width="1.1"/>
+<line x1="2054.0" y1="766.0" x2="1701.1" y2="288.6" stroke="black" stroke-width="1.1"/>
+<line x1="2054.0" y1="766.0" x2="1719.6" y2="537.1" stroke="black" stroke-width="1.1"/>
+<line x1="2054.0" y1="766.0" x2="1782.6" y2="761.6" stroke="black" stroke-width="1.1"/>
+<line x1="2054.0" y1="766.0" x2="1721.5" y2="982.9" stroke="black" stroke-width="1.1"/>
+<line x1="2054.0" y1="766.0" x2="1701.4" y2="1231.8" stroke="black" stroke-width="1.1"/>
+<line x1="626.0" y1="310.8" x2="772.5" y2="305.0" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="1230.0" y1="1149.0" x2="1230.0" y2="1273.0" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="790.8" y1="733.7" x2="630.8" y2="742.2" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="778.5" y1="878.0" x2="630.8" y2="887.7" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="822.0" y1="954.6" x2="626.0" y2="915.9" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="780.4" y1="1435.1" x2="682.5" y2="1437.7" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="545.9" y1="588.1" x2="1181.1" y2="1277.0" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="548.7" y1="667.9" x2="1176.3" y2="1277.9" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="579.0" y1="796.4" x2="1168.4" y2="1279.5" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="598.6" y1="943.2" x2="1153.8" y2="1283.3" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="579.5" y1="1040.5" x2="1137.8" y2="1289.0" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="591.4" y1="1117.7" x2="1125.0" y2="1295.1" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="596.7" y1="1190.8" x2="1111.7" y2="1304.0" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="639.3" y1="1266.8" x2="1101.1" y2="1316.2" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="670.0" y1="1333.2" x2="1097.1" y2="1330.7" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="668.6" y1="1418.6" x2="1105.3" y2="1349.7" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="591.7" y1="1527.8" x2="1122.3" y2="1363.4" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="582.7" y1="1603.5" x2="1135.3" y2="1370.0" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="568.7" y1="1683.9" x2="1146.9" y2="1374.5" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="562.4" y1="1762.5" x2="1156.6" y2="1377.5" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="557.1" y1="1841.8" x2="1164.7" y2="1379.6" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="552.1" y1="1922.0" x2="1171.4" y2="1381.2" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="548.0" y1="2002.4" x2="1177.0" y2="1382.3" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="545.7" y1="2081.8" x2="1181.7" y2="1383.1" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="543.2" y1="2161.9" x2="1185.6" y2="1383.7" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="541.3" y1="2241.8" x2="1189.0" y2="1384.2" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="1667.9" y1="288.9" x2="1253.6" y2="1273.9" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="1664.2" y1="538.7" x2="1260.4" y2="1274.5" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="1657.7" y1="788.3" x2="1272.6" y2="1276.0" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="1641.5" y1="1037.4" x2="1298.6" y2="1281.2" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="1595.9" y1="1273.1" x2="1354.9" y2="1310.6" stroke="black" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#open)"/>
+<line x1="650.0" y1="577.0" x2="599.1" y2="620.5" stroke="black" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="660.0" y1="1278.0" x2="619.1" y2="1312.2" stroke="black" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="660.0" y1="1654.0" x2="605.8" y2="1691.5" stroke="black" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="1545.0" y1="424.0" x2="1614.1" y2="486.6" stroke="black" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="1545.0" y1="674.0" x2="1616.0" y2="737.3" stroke="black" stroke-width="1" stroke-dasharray="2 3"/>
+<line x1="1545.0" y1="932.0" x2="1608.9" y2="987.1" stroke="black" stroke-width="1" stroke-dasharray="2 3"/>
+<polyline points="96,1436 40,1436 40,286 94,286" fill="none" stroke="black" stroke-width="1.2" marker-end="url(#tri)"/>
+<text x="699.3" y="311.9" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="1230.0" y="1215.0" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; extend &gt;&gt;</text>
+<text x="710.8" y="742.0" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; extend &gt;&gt;</text>
+<text x="704.6" y="886.9" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; extend &gt;&gt;</text>
+<text x="724.0" y="939.3" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; extend &gt;&gt;</text>
+<text x="731.5" y="1440.4" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; extend &gt;&gt;</text>
+<text x="736.5" y="798.7" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="737.0" y="854.9" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="755.8" y="945.3" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="765.2" y="1049.2" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="747.0" y="1119.0" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="751.5" y="1174.9" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="751.2" y="1228.8" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="777.8" y="1285.6" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="798.2" y="1336.4" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="799.6" y="1401.9" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="750.8" y="1482.5" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="748.5" y="1537.5" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="742.2" y="1595.1" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="740.7" y="1651.0" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="739.4" y="1707.2" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="737.9" y="1763.7" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="736.7" y="1820.3" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="736.5" y="1876.2" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="735.9" y="1932.5" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="735.6" y="1988.5" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="1543.6" y="588.4" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="1543.1" y="763.5" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="1542.1" y="938.6" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="1538.7" y="1114.5" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<text x="1523.6" y="1288.3" text-anchor="middle" font-size="11" fill="black" stroke="white" stroke-width="3.5" paint-order="stroke">&lt;&lt; include &gt;&gt;</text>
+<ellipse cx="520.0" cy="140.0" rx="120.0" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="144.5" text-anchor="middle" font-size="14" font-weight="bold">Xem trang giới thiệu</text>
+<ellipse cx="520.0" cy="225.0" rx="92.0" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="229.5" text-anchor="middle" font-size="14" font-weight="bold">Xem bảng giá</text>
+<ellipse cx="520.0" cy="315.0" rx="107.1" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="319.5" text-anchor="middle" font-size="14" font-weight="bold">Đăng ký tài khoản</text>
+<ellipse cx="520.0" cy="410.0" rx="111.4" ry="38.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="406.0" text-anchor="middle" font-size="14" font-weight="bold">Quên / đặt lại mật</text>
+<text x="520.0" y="423.0" text-anchor="middle" font-size="14" font-weight="bold">khẩu</text>
+<ellipse cx="900.0" cy="300.0" rx="128.6" ry="38.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="900.0" y="296.0" text-anchor="middle" font-size="14" font-weight="bold">Xác thực email bằng mã</text>
+<text x="900.0" y="313.0" text-anchor="middle" font-size="14" font-weight="bold">6 số</text>
+<ellipse cx="520.0" cy="560.0" rx="102.8" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="564.5" text-anchor="middle" font-size="14" font-weight="bold">Quản lý danh mục</text>
+<ellipse cx="520.0" cy="640.0" rx="107.1" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="644.5" text-anchor="middle" font-size="14" font-weight="bold">Quản lý công việc</text>
+<ellipse cx="520.0" cy="748.0" rx="111.4" ry="57.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="734.5" text-anchor="middle" font-size="14" font-weight="bold">Thiết lập nhắc nhở</text>
+<line x1="428.7" y1="745.5" x2="611.3" y2="745.5" stroke="black" stroke-width="1"/>
+<text x="520.0" y="760.5" text-anchor="middle" font-size="12" font-weight="bold">Extension points</text>
+<text x="520.0" y="775.5" text-anchor="middle" font-size="12" >Nhắc dai</text>
+<ellipse cx="520.0" cy="895.0" rx="111.4" ry="68.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="874.0" text-anchor="middle" font-size="14" font-weight="bold">Nhận báo thức</text>
+<line x1="428.7" y1="885.0" x2="611.3" y2="885.0" stroke="black" stroke-width="1"/>
+<text x="520.0" y="900.0" text-anchor="middle" font-size="12" font-weight="bold">Extension points</text>
+<text x="520.0" y="915.0" text-anchor="middle" font-size="12" >Hoãn báo thức</text>
+<text x="520.0" y="930.0" text-anchor="middle" font-size="12" >Tắt báo thức</text>
+<ellipse cx="520.0" cy="1014.0" rx="145.8" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1018.5" text-anchor="middle" font-size="14" font-weight="bold">Xem lịch và xuất lịch .ics</text>
+<ellipse cx="520.0" cy="1094.0" rx="124.3" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1098.5" text-anchor="middle" font-size="14" font-weight="bold">Xem dashboard cá nhân</text>
+<ellipse cx="520.0" cy="1174.0" rx="94.2" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1178.5" text-anchor="middle" font-size="14" font-weight="bold">Dùng trợ lý AI</text>
+<ellipse cx="520.0" cy="1254.0" rx="132.9" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1258.5" text-anchor="middle" font-size="14" font-weight="bold">Xem kế hoạch tuần (Pro)</text>
+<ellipse cx="520.0" cy="1334.0" rx="150.1" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1338.5" text-anchor="middle" font-size="14" font-weight="bold">Xem báo cáo năng suất (Pro)</text>
+<ellipse cx="520.0" cy="1442.0" rx="163.0" ry="57.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1428.5" text-anchor="middle" font-size="14" font-weight="bold">Giao việc cho người khác (Pro)</text>
+<line x1="386.3" y1="1439.5" x2="653.7" y2="1439.5" stroke="black" stroke-width="1"/>
+<text x="520.0" y="1454.5" text-anchor="middle" font-size="12" font-weight="bold">Extension points</text>
+<text x="520.0" y="1469.5" text-anchor="middle" font-size="12" >Luân phiên</text>
+<ellipse cx="520.0" cy="1550.0" rx="111.4" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1554.5" text-anchor="middle" font-size="14" font-weight="bold">Xem việc được giao</text>
+<ellipse cx="520.0" cy="1630.0" rx="154.4" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1634.5" text-anchor="middle" font-size="14" font-weight="bold">Quản lý gói Pro Doanh nghiệp</text>
+<ellipse cx="520.0" cy="1710.0" rx="111.4" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1714.5" text-anchor="middle" font-size="14" font-weight="bold">Mua gói / dùng thử</text>
+<ellipse cx="520.0" cy="1790.0" rx="132.9" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1794.5" text-anchor="middle" font-size="14" font-weight="bold">Tích và đổi điểm thưởng</text>
+<ellipse cx="520.0" cy="1870.0" rx="158.7" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1874.5" text-anchor="middle" font-size="14" font-weight="bold">Cài đặt thông báo và thiết bị</text>
+<ellipse cx="520.0" cy="1950.0" rx="124.3" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="1954.5" text-anchor="middle" font-size="14" font-weight="bold">Xem lịch sử thông báo</text>
+<ellipse cx="520.0" cy="2030.0" rx="92.0" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="2034.5" text-anchor="middle" font-size="14" font-weight="bold">Chat hỗ trợ</text>
+<ellipse cx="520.0" cy="2110.0" rx="111.4" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="2114.5" text-anchor="middle" font-size="14" font-weight="bold">Cập nhật tài khoản</text>
+<ellipse cx="520.0" cy="2190.0" rx="92.0" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="2194.5" text-anchor="middle" font-size="14" font-weight="bold">Đổi mật khẩu</text>
+<ellipse cx="520.0" cy="2270.0" rx="92.0" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="520.0" y="2274.5" text-anchor="middle" font-size="14" font-weight="bold">Đăng xuất</text>
+<ellipse cx="1230.0" cy="1330.0" rx="132.9" ry="57.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="1230.0" y="1316.5" text-anchor="middle" font-size="14" font-weight="bold">Đăng nhập</text>
+<line x1="1121.0" y1="1327.5" x2="1339.0" y2="1327.5" stroke="black" stroke-width="1"/>
+<text x="1230.0" y="1342.5" text-anchor="middle" font-size="12" font-weight="bold">Extension points</text>
+<text x="1230.0" y="1357.5" text-anchor="middle" font-size="12" >Đăng nhập bằng Google</text>
+<ellipse cx="1230.0" cy="1120.0" rx="124.3" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="1230.0" y="1124.5" text-anchor="middle" font-size="14" font-weight="bold">Đăng nhập bằng Google</text>
+<ellipse cx="900.0" cy="728.0" rx="111.4" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="900.0" y="732.5" text-anchor="middle" font-size="14" font-weight="bold">Bật nhắc dai (Pro)</text>
+<ellipse cx="900.0" cy="870.0" rx="124.3" ry="38.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="900.0" y="866.0" text-anchor="middle" font-size="14" font-weight="bold">Hoãn báo thức (tối đa</text>
+<text x="900.0" y="883.0" text-anchor="middle" font-size="14" font-weight="bold">3 lần)</text>
+<ellipse cx="900.0" cy="970.0" rx="92.0" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="900.0" y="974.5" text-anchor="middle" font-size="14" font-weight="bold">Tắt báo thức</text>
+<ellipse cx="900.0" cy="1432.0" rx="120.0" ry="38.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="900.0" y="1428.0" text-anchor="middle" font-size="14" font-weight="bold">Bật luân phiên người</text>
+<text x="900.0" y="1445.0" text-anchor="middle" font-size="14" font-weight="bold">làm</text>
+<ellipse cx="1680.0" cy="260.0" rx="128.6" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="1680.0" y="264.5" text-anchor="middle" font-size="14" font-weight="bold">Xem dashboard hệ thống</text>
+<ellipse cx="1680.0" cy="510.0" rx="111.4" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="1680.0" y="514.5" text-anchor="middle" font-size="14" font-weight="bold">Quản lý người dùng</text>
+<ellipse cx="1680.0" cy="760.0" rx="102.8" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="1680.0" y="764.5" text-anchor="middle" font-size="14" font-weight="bold">Quản lý đơn hàng</text>
+<ellipse cx="1680.0" cy="1010.0" rx="115.7" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="1680.0" y="1014.5" text-anchor="middle" font-size="14" font-weight="bold">Cấu hình thanh toán</text>
+<ellipse cx="1680.0" cy="1260.0" rx="94.2" ry="29.0" fill="white" stroke="black" stroke-width="1.4"/>
+<text x="1680.0" y="1264.5" text-anchor="middle" font-size="14" font-weight="bold">Quản lý hỗ trợ</text>
+<path d="M650.0 545.0 H888.0 L900.0 557.0 V609.0 H650.0 Z" fill="white" stroke="black" stroke-width="1"/>
+<path d="M888.0 545.0 V557.0 H900.0" fill="none" stroke="black" stroke-width="1"/>
+<text x="658.0" y="565.0" font-size="12">Thêm, sửa, xoá vào thùng rác, khôi</text>
+<text x="658.0" y="581.0" font-size="12">phục, hoàn thành / huỷ, tìm kiếm, lọc,</text>
+<text x="658.0" y="597.0" font-size="12">phân trang, việc con, lặp lại</text>
+<path d="M660.0 1254.0 H878.0 L890.0 1266.0 V1302.0 H660.0 Z" fill="white" stroke="black" stroke-width="1"/>
+<path d="M878.0 1254.0 V1266.0 H890.0" fill="none" stroke="black" stroke-width="1"/>
+<text x="668.0" y="1274.0" font-size="12">Số liệu 7 / 30 / 90 ngày theo giờ,</text>
+<text x="668.0" y="1290.0" font-size="12">thứ, danh mục; xuất CSV</text>
+<path d="M660.0 1630.0 H888.0 L900.0 1642.0 V1678.0 H660.0 Z" fill="white" stroke="black" stroke-width="1"/>
+<path d="M888.0 1630.0 V1642.0 H900.0" fill="none" stroke="black" stroke-width="1"/>
+<text x="668.0" y="1650.0" font-size="12">Chọn gói, tạo đơn MNQ…, quét VietQR,</text>
+<text x="668.0" y="1666.0" font-size="12">dùng thử Pro 7 ngày, huỷ đơn chờ</text>
+<path d="M1330.0 400.0 H1533.0 L1545.0 412.0 V448.0 H1330.0 Z" fill="white" stroke="black" stroke-width="1"/>
+<path d="M1533.0 400.0 V412.0 H1545.0" fill="none" stroke="black" stroke-width="1"/>
+<text x="1338.0" y="420.0" font-size="12">Tạo, khoá / mở khoá, đổi gói,</text>
+<text x="1338.0" y="436.0" font-size="12">xoá tài khoản, tìm kiếm</text>
+<path d="M1330.0 650.0 H1533.0 L1545.0 662.0 V698.0 H1330.0 Z" fill="white" stroke="black" stroke-width="1"/>
+<path d="M1533.0 650.0 V662.0 H1545.0" fill="none" stroke="black" stroke-width="1"/>
+<text x="1338.0" y="670.0" font-size="12">Xem, lọc, xác nhận, huỷ đơn,</text>
+<text x="1338.0" y="686.0" font-size="12">gán giao dịch ngân hàng</text>
+<path d="M1330.0 900.0 H1533.0 L1545.0 912.0 V964.0 H1330.0 Z" fill="white" stroke="black" stroke-width="1"/>
+<path d="M1533.0 900.0 V912.0 H1545.0" fill="none" stroke="black" stroke-width="1"/>
+<text x="1338.0" y="920.0" font-size="12">Đặt tài khoản nhận tiền, xoay</text>
+<text x="1338.0" y="936.0" font-size="12">mã webhook, test kết nối, đồng</text>
+<text x="1338.0" y="952.0" font-size="12">bộ ngay</text>
+<g stroke="black" stroke-width="1.6" fill="white">
+<circle cx="120.0" cy="258.0" r="14"/>
+<line x1="120.0" y1="272.0" x2="120.0" y2="312.0"/>
+<line x1="98.0" y1="286.0" x2="142.0" y2="286.0"/>
+<line x1="120.0" y1="312.0" x2="102.0" y2="340.0"/>
+<line x1="120.0" y1="312.0" x2="138.0" y2="340.0"/>
+</g>
+<text x="120.0" y="360.0" text-anchor="middle" font-size="14">Khách vãng lai</text>
+<g stroke="black" stroke-width="1.6" fill="white">
+<circle cx="120.0" cy="1408.0" r="14"/>
+<line x1="120.0" y1="1422.0" x2="120.0" y2="1462.0"/>
+<line x1="98.0" y1="1436.0" x2="142.0" y2="1436.0"/>
+<line x1="120.0" y1="1462.0" x2="102.0" y2="1490.0"/>
+<line x1="120.0" y1="1462.0" x2="138.0" y2="1490.0"/>
+</g>
+<text x="120.0" y="1510.0" text-anchor="middle" font-size="14">Người dùng đã</text>
+<text x="120.0" y="1527.0" text-anchor="middle" font-size="14">đăng ký</text>
+<g stroke="black" stroke-width="1.6" fill="white">
+<circle cx="2080.0" cy="738.0" r="14"/>
+<line x1="2080.0" y1="752.0" x2="2080.0" y2="792.0"/>
+<line x1="2058.0" y1="766.0" x2="2102.0" y2="766.0"/>
+<line x1="2080.0" y1="792.0" x2="2062.0" y2="820.0"/>
+<line x1="2080.0" y1="792.0" x2="2098.0" y2="820.0"/>
+</g>
+<text x="2080.0" y="840.0" text-anchor="middle" font-size="14">Quản trị viên</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphYjYzOGQxNC05MGRhLTQ0ZTYtYjI1OS00ZGViYWZlNDc1ZDAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaF6nGdP6XRT4JF5bvzJrl40AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1NTRhYjQ4ZS0yYmFiLTQ1NjYtOWJmZS1jMzc2NjgwOTEyM2RscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoP/a+5yBuM7/DaSVkZvu+AQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggWCdtpsQOocQcqay1KC8jYkgwDdoIQNFsDZ8mJuHYbxmkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaMMVKaVe5IuYX66EQqmhvdYAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIO/9SDrxz8Tc7jeCIfVfmZvmtPXT2OYCoQQPxbXbCpc6ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GWgqZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmFiNjM4ZDE0LTkwZGEtNDRlNi1iMjU5LTRkZWJhZmU0NzVkMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjVlNDkzNTQxLTYzYjAtNDUwZi1hMTgzLTBmYWUyNzhiMzA3N3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBYJ22mxA6hxByprLUoLyNiSDAN2ghA0WwNnyYm4dhvGaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggyKT1AEYdFri5WA7x6BhmLU7zZWzeRUhJdN416sywSWqiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggc92vUJy3XwSe7fOtYyg3V+usn+OlHT7IQmUEkVhINKd0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQJegvevl4w/ZEBu7tLgEmGKlF3vYzDQNgttFTP9Yd4eXHSBHkWiFAjef5Lb1B+rJWixZWX6IC6QDhYqmCvAkkcs=</c2pa:manifest></metadata></svg>

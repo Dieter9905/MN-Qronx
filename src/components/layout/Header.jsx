@@ -31,7 +31,7 @@ import { PLAN_NAMES } from '../../lib/constants'
 // Da gói trong shell phòng — đè màu ở nơi dùng; PLAN_BADGE gốc trong constants
 // không đụng (Admin shell + trang khác vẫn dùng bản cũ).
 const PLAN_BADGE_ROOM = {
-  FREE: 'bg-room-oat/70 text-room-ink/80 ring-room-acorn/25',
+  FREE: 'bg-room-oat/70 text-room-ink/80 ring-room-acorn/25 dark:ring-room-acorn/45',
   PLUS: 'bg-room-oat text-room-ink ring-room-bell/60',
   PRO: 'bg-room-acorn text-room-paper ring-room-acorn',
   BUSINESS: 'bg-room-acorn text-room-paper ring-room-bell',
@@ -80,7 +80,7 @@ function DemoAlarmButton() {
         {!demoLoading && <BellRinging size={19} weight="bold" className="text-room-acorn" />}
       </Button>
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-80 origin-top-right overflow-hidden rounded-2xl bg-room-paper shadow-[0_24px_44px_-24px_rgb(0_0_0/0.35)] ring-1 ring-room-acorn/25 animate-scale-in">
+        <div className="absolute right-0 top-12 z-50 w-80 origin-top-right overflow-hidden rounded-2xl bg-room-paper shadow-[0_24px_44px_-24px_rgb(0_0_0/0.35)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 animate-scale-in">
           <div className="border-b border-room-acorn/15 px-4 py-3">
             <p className="font-display text-sm font-bold text-room-ink">Thử báo thức</p>
             <p className="mt-0.5 text-xs text-room-ink/65">
@@ -95,18 +95,18 @@ function DemoAlarmButton() {
                   onClick={() => fire(t.id)}
                   className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-room-oat/60"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-room-oat/70 text-[10px] font-bold text-room-ink ring-1 ring-room-acorn/15">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-room-oat/70 text-[10px] font-bold text-room-ink ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
                     {new Date(t.dueAt).getHours().toString().padStart(2, '0')}h
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-bold text-room-ink">{t.title}</span>
-                    <span className="block text-xs text-room-ink/50">{user?.fullName}</span>
+                    <span className="block text-xs text-room-ink/60">{user?.fullName}</span>
                   </span>
                 </button>
               </li>
             ))}
             {tasks.length === 0 && (
-              <li className="px-3 py-6 text-center text-sm text-room-ink/50">
+              <li className="px-3 py-6 text-center text-sm text-room-ink/60">
                 Không có công việc nào đang mở để thử báo thức.
               </li>
             )}
@@ -164,7 +164,7 @@ export default function Header({ title, onOpenDrawer }) {
           aria-checked={theme === 'dark'}
           aria-label={theme === 'light' ? 'Bật chế độ tối' : 'Bật chế độ sáng'}
           title={theme === 'light' ? 'Chế độ tối' : 'Chế độ sáng'}
-          className="group relative flex h-9 w-[62px] shrink-0 cursor-pointer items-center rounded-full bg-room-oat/70 p-1 ring-1 ring-inset ring-room-acorn/25 transition-all duration-300 hover:ring-room-acorn/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-room-acorn active:scale-95"
+          className="group relative flex h-9 w-[62px] shrink-0 cursor-pointer items-center rounded-full bg-room-oat/70 p-1 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45 transition-all duration-300 hover:ring-room-acorn/50 dark:ring-room-acorn/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-room-acorn active:scale-95"
         >
           <span
             aria-hidden="true"
@@ -185,7 +185,7 @@ export default function Header({ title, onOpenDrawer }) {
           </span>
           <span
             aria-hidden="true"
-            className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full bg-room-paper text-room-ink shadow-[0_2px_8px_rgb(0_0_0/0.10)] ring-1 ring-room-acorn/25 transition-all duration-500 group-hover:scale-110 group-active:scale-90 ${
+            className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full bg-room-paper text-room-ink shadow-[0_2px_8px_rgb(0_0_0/0.10)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition-all duration-500 group-hover:scale-110 group-active:scale-90 ${
               theme === 'dark' ? 'translate-x-[26px]' : 'translate-x-0'
             }`}
             style={{ transitionTimingFunction: 'cubic-bezier(0.16,1,0.3,1)' }}
@@ -211,7 +211,7 @@ export default function Header({ title, onOpenDrawer }) {
         <button
           type="button"
           onClick={toggleLang}
-          className="group flex h-9 items-center gap-1 rounded-full bg-room-oat/70 px-2.5 text-[11px] font-bold text-room-ink/80 ring-1 ring-room-acorn/20 transition-all duration-300 hover:bg-room-oat hover:text-room-ink active:scale-95"
+          className="group flex h-9 items-center gap-1 rounded-full bg-room-oat/70 px-2.5 text-[11px] font-bold text-room-ink/80 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 transition-all duration-300 hover:bg-room-oat hover:text-room-ink active:scale-95"
           aria-label="Đổi ngôn ngữ"
           title="Đổi ngôn ngữ"
         >
@@ -239,7 +239,7 @@ export default function Header({ title, onOpenDrawer }) {
               <span className="block max-w-[140px] truncate text-sm font-bold leading-tight text-room-ink">
                 {user?.fullName}
               </span>
-              <span className="flex items-center gap-1.5 text-[11px] leading-tight text-room-ink/45">
+              <span className="flex items-center gap-1.5 text-[11px] leading-tight text-room-ink/65">
                 <span className={`inline-flex items-center rounded-full px-1.5 py-px text-[10px] font-extrabold ring-1 ring-inset ${PLAN_BADGE_ROOM[user?.plan || 'FREE']}`}>
                   {PLAN_NAMES[user?.plan || 'FREE']}
                 </span>
@@ -249,17 +249,17 @@ export default function Header({ title, onOpenDrawer }) {
             <CaretDown
               size={14}
               weight="bold"
-              className={`hidden text-room-ink/45 transition-transform duration-300 sm:block ${menuOpen ? 'rotate-180' : ''}`}
+              className={`hidden text-room-ink/65 transition-transform duration-300 sm:block ${menuOpen ? 'rotate-180' : ''}`}
             />
           </button>
           {menuOpen && (
             <div
               role="menu"
-              className="absolute right-0 top-12 w-56 origin-top-right overflow-hidden rounded-2xl bg-room-paper py-1.5 shadow-[0_24px_44px_-24px_rgb(0_0_0/0.35)] ring-1 ring-room-acorn/25 animate-scale-in"
+              className="absolute right-0 top-12 w-56 origin-top-right overflow-hidden rounded-2xl bg-room-paper py-1.5 shadow-[0_24px_44px_-24px_rgb(0_0_0/0.35)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 animate-scale-in"
             >
               <div className="border-b border-room-acorn/15 px-4 py-2.5">
                 <p className="truncate text-sm font-bold text-room-ink">{user?.fullName}</p>
-                <p className="truncate text-xs text-room-ink/50">{user?.email}</p>
+                <p className="truncate text-xs text-room-ink/60">{user?.email}</p>
               </div>
               <button role="menuitem" type="button" onClick={() => go('/app/profile')} className="menu-item">
                 <UserCircle size={18} weight="bold" /> {t.profile}

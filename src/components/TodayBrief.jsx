@@ -48,12 +48,12 @@ export default function TodayBrief() {
   if (!hasClasses && !hasTasks && !brief.overdueCount) return null
 
   return (
-    <section className="rounded-2xl bg-room-oat/30 p-4 ring-1 ring-room-acorn/15">
+    <section className="rounded-2xl bg-room-oat/30 p-4 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-display text-[15px] font-bold text-room-ink">
           <GraduationCap size={18} weight="bold" className="text-room-acorn" />
           Hôm nay
-          <span className="text-xs font-bold text-room-ink/50">
+          <span className="text-xs font-bold text-room-ink/60">
             {hasClasses ? `${brief.classes.length} tiết` : 'không có tiết'}
             {hasTasks ? ` · ${brief.tasks.length} việc đến hạn` : ''}
           </span>
@@ -66,14 +66,14 @@ export default function TodayBrief() {
       {hasClasses && (
         <ul className="mt-3 space-y-1.5">
           {brief.classes.map((c) => (
-            <li key={c.scheduleSlotId} className="flex items-center gap-2 rounded-lg bg-room-paper/80 px-3 py-2 ring-1 ring-room-acorn/10">
+            <li key={c.scheduleSlotId} className="flex items-center gap-2 rounded-lg bg-room-paper/80 px-3 py-2 ring-1 ring-room-acorn/10 dark:ring-room-acorn/30">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.colorCode || '#7c8cff' }} aria-hidden="true" />
               <span className="text-xs font-bold tabular-nums text-room-ink/70">
                 {c.startTime}–{c.endTime}
               </span>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-room-ink">{c.title}</span>
               {c.room && (
-                <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-room-ink/45">
+                <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-room-ink/65">
                   <MapPin size={11} weight="fill" /> {c.room}
                 </span>
               )}
@@ -92,7 +92,7 @@ export default function TodayBrief() {
               >
                 <ListChecks size={13} weight="bold" className="shrink-0 text-room-acorn/70" />
                 <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                <span className="shrink-0 text-[11px] font-semibold text-room-ink/50">
+                <span className="shrink-0 text-[11px] font-semibold text-room-ink/60">
                   {new Date(t.dueAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </Link>

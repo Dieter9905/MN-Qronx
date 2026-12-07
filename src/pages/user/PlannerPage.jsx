@@ -48,7 +48,7 @@ const CAPACITIES = [
 function PriorityChip({ item }) {
   const p = PRIORITY[item.priority]
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-room-oat/60 px-2.5 py-0.5 text-[11px] font-bold text-room-ink/55">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-room-oat/60 px-2.5 py-0.5 text-[11px] font-bold text-room-ink/65">
       <span className={`h-1.5 w-1.5 rounded-full ${p?.dot || 'bg-room-ink/40'}`} aria-hidden="true" />
       {item.priorityLabel}
     </span>
@@ -65,7 +65,7 @@ function RoomErrorNotice({ message, onRetry, className = '' }) {
         <button
           type="button"
           onClick={onRetry}
-          className="cursor-pointer rounded-xl bg-room-paper px-3 py-2 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/25 transition hover:bg-room-oat/75"
+          className="cursor-pointer rounded-xl bg-room-paper px-3 py-2 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-oat/75"
         >
           Thử lại
         </button>
@@ -80,23 +80,23 @@ function LockedPanel() {
       <div>
         <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-bold text-room-ink">
           Kế hoạch tuần
-          <span className="rounded-full bg-room-oat/70 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-room-ink/60 ring-1 ring-inset ring-room-acorn/25">
+          <span className="rounded-full bg-room-oat/70 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-room-ink/60 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
             Pro
           </span>
         </h1>
-        <p className="mt-1 text-sm font-semibold text-room-ink/55">
+        <p className="mt-1 text-sm font-semibold text-room-ink/65">
           Mỗi ngày nên làm việc nào — và biết trước khi tuần bị quá tải.
         </p>
       </div>
 
       <RoomCard className="p-6">
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
             <LockSimple size={22} weight="duotone" />
           </span>
           <div>
             <h2 className="font-display font-bold text-room-ink">Kế hoạch tuần là tính năng của gói Pro</h2>
-            <p className="mt-1 text-sm font-semibold text-room-ink/55">
+            <p className="mt-1 text-sm font-semibold text-room-ink/65">
               Nâng cấp Pro để app tự xếp việc vào từng ngày và cảnh báo khi bạn nhận nhiều hơn sức mình.
             </p>
           </div>
@@ -113,7 +113,7 @@ function LockedPanel() {
           ].map((f) => (
             <li
               key={f.text}
-              className="flex items-start gap-2.5 rounded-xl bg-room-oat/35 p-3 ring-1 ring-inset ring-room-acorn/15"
+              className="flex items-start gap-2.5 rounded-xl bg-room-oat/35 p-3 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35"
             >
               <f.icon size={18} weight="duotone" className="mt-0.5 shrink-0 text-room-acorn" />
               <span className="text-xs font-semibold leading-relaxed text-room-ink/60">{f.text}</span>
@@ -218,11 +218,11 @@ export default function PlannerPage() {
           <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-bold text-room-ink">
             <CalendarCheck size={26} weight="duotone" className="text-room-acorn" />
             Kế hoạch tuần
-            <span className="rounded-full bg-room-oat/70 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-room-ink/60 ring-1 ring-inset ring-room-acorn/25">
+            <span className="rounded-full bg-room-oat/70 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-room-ink/60 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
               Pro
             </span>
           </h1>
-          <p className="mt-1 text-sm font-semibold text-room-ink/50">
+          <p className="mt-1 text-sm font-semibold text-room-ink/60">
             {data?.range?.from?.split('-').reverse().join('/')} → {data?.range?.to?.split('-').reverse().join('/')}
             {slow && ' · máy chủ đang khởi động…'}
           </p>
@@ -244,7 +244,7 @@ export default function PlannerPage() {
           className={`overflow-hidden rounded-2xl p-5 ring-1 sm:p-6 ${
             summary.overloaded
               ? 'bg-room-bell/25 ring-room-bell/40'
-              : 'bg-room-sage/25 ring-room-acorn/20'
+              : 'bg-room-sage/25 ring-room-acorn/20 dark:ring-room-acorn/40'
           }`}
         >
           <p className="flex items-start gap-3 text-sm font-semibold leading-relaxed text-room-ink sm:text-base">
@@ -289,7 +289,7 @@ export default function PlannerPage() {
             <WarningCircle size={19} weight="fill" className="text-room-bell" />
             Sẽ trễ hạn nếu giữ kế hoạch này ({data.atRisk.length} việc)
           </h2>
-          <p className="mt-1 text-xs font-semibold text-room-ink/55">
+          <p className="mt-1 text-xs font-semibold text-room-ink/65">
             Dời hạn chỉ nên bấm khi hạn thật sự linh động — nếu là việc phải xong đúng hạn thì hãy dồn vào hôm nay.
           </p>
           <ul className="mt-3 divide-y divide-room-acorn/15">
@@ -305,7 +305,7 @@ export default function PlannerPage() {
                 <span className="rounded-full bg-room-bell/25 px-2.5 py-0.5 text-[11px] font-extrabold text-room-ink ring-1 ring-inset ring-room-bell/50">
                   Trễ {r.willBeLateDays} ngày
                 </span>
-                <span className="text-[11px] font-semibold text-room-ink/45">
+                <span className="text-[11px] font-semibold text-room-ink/65">
                   {r.plannedFor ? `dự kiến ${r.plannedFor.split('-').reverse().join('/')}` : 'không còn chỗ trong tuần'}
                 </span>
                 <RoomButton
@@ -349,20 +349,20 @@ export default function PlannerPage() {
             <section
               key={day.date}
               className={`rounded-2xl bg-room-paper p-4 ${
-                day.isToday ? 'ring-2 ring-room-acorn' : 'ring-1 ring-room-acorn/25'
+                day.isToday ? 'ring-2 ring-room-acorn' : 'ring-1 ring-room-acorn/25 dark:ring-room-acorn/45'
               }`}
             >
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 font-display font-bold text-room-ink">
                   {day.isToday ? 'Hôm nay' : day.weekday}
-                  <span className="text-xs font-semibold text-room-ink/45">
+                  <span className="text-xs font-semibold text-room-ink/65">
                     {day.dayNumber}/{day.month}
                   </span>
                 </h2>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
                     day.load >= day.capacity
-                      ? 'bg-room-bell/25 text-room-ink ring-1 ring-inset ring-room-acorn/20'
+                      ? 'bg-room-bell/25 text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40'
                       : 'bg-room-oat/70 text-room-ink/60'
                   }`}
                 >
@@ -371,13 +371,13 @@ export default function PlannerPage() {
               </div>
 
               {day.items.length === 0 ? (
-                <p className="mt-3 text-xs font-semibold text-room-ink/45">Ngày này trống.</p>
+                <p className="mt-3 text-xs font-semibold text-room-ink/65">Ngày này trống.</p>
               ) : (
                 <ul className="mt-3 space-y-2">
                   {day.items.map((item) => (
                     <li
                       key={item.taskId}
-                      className="rounded-xl bg-room-oat/40 p-3 ring-1 ring-inset ring-room-acorn/15"
+                      className="rounded-xl bg-room-oat/40 p-3 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35"
                     >
                       <div className="flex items-start gap-2">
                         <button
@@ -385,7 +385,7 @@ export default function PlannerPage() {
                           onClick={() => markDone(item)}
                           disabled={busyId === item.taskId}
                           title="Đánh dấu đã xong"
-                          className="mt-0.5 shrink-0 cursor-pointer text-room-ink/30 transition hover:text-room-sage disabled:opacity-50"
+                          className="mt-0.5 shrink-0 cursor-pointer text-room-ink/60 transition hover:text-room-sage disabled:opacity-50"
                         >
                           <CheckCircle size={18} weight="bold" />
                         </button>
@@ -403,7 +403,7 @@ export default function PlannerPage() {
                           <div className="mt-1 flex flex-wrap items-center gap-1.5">
                             <PriorityChip item={item} />
                             {item.overdue && (
-                              <span className="rounded-full bg-room-blush/45 px-2 py-0.5 text-[10px] font-extrabold on-blush ring-1 ring-room-acorn/20 dark:bg-room-blush/30">
+                              <span className="rounded-full bg-room-blush/45 px-2 py-0.5 text-[10px] font-extrabold on-blush ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30">
                                 {/* Việc hết hạn trong ngày hôm nay: "Quá hạn 0 ngày" đọc rất vô nghĩa */}
                                 {item.daysLate > 0 ? `Quá hạn ${item.daysLate} ngày` : 'Quá hạn hôm nay'}
                               </span>
@@ -420,7 +420,7 @@ export default function PlannerPage() {
                               </span>
                             )}
                             {item.categoryName && (
-                              <span className="rounded-full bg-room-oat/60 px-2 py-0.5 text-[10px] font-semibold text-room-ink/55">
+                              <span className="rounded-full bg-room-oat/60 px-2 py-0.5 text-[10px] font-semibold text-room-ink/65">
                                 {item.categoryName}
                               </span>
                             )}
@@ -434,7 +434,7 @@ export default function PlannerPage() {
                             type="button"
                             disabled={busyId === item.taskId}
                             onClick={() => move(item, tomorrowMorning(), `Đã dời sang mai: ${item.title}`)}
-                            className="cursor-pointer rounded-xl px-2.5 py-1 text-[11px] font-bold text-room-ink/60 ring-1 ring-inset ring-room-acorn/25 transition hover:bg-room-oat/75 hover:text-room-ink disabled:opacity-50"
+                            className="cursor-pointer rounded-xl px-2.5 py-1 text-[11px] font-bold text-room-ink/60 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-oat/75 hover:text-room-ink disabled:opacity-50"
                           >
                             Dời sang mai
                           </button>
@@ -466,17 +466,17 @@ export default function PlannerPage() {
                   {t.title}
                 </Link>
                 <PriorityChip item={t} />
-                <span className="text-[11px] font-semibold text-room-ink/45">
+                <span className="text-[11px] font-semibold text-room-ink/65">
                   Hạn {new Date(t.dueAt).toLocaleDateString('vi-VN')}
                 </span>
-                <ArrowRight size={14} className="text-room-ink/25" />
+                <ArrowRight size={14} className="text-room-ink/45" />
               </li>
             ))}
           </ul>
         </RoomCard>
       )}
 
-      <p className="text-center text-[11px] font-semibold text-room-ink/40">
+      <p className="text-center text-[11px] font-semibold text-room-ink/60">
         Cách xếp: việc quá hạn lên ngày đầu, mỗi việc còn lại nằm đúng ngày đến hạn — ngày nào hết chỗ thì việc dồn
         sang ngày sau và được cảnh báo là sẽ trễ (app không tự đẩy việc chưa tới hạn lên trước). Chỉ tính công việc
         đang mở, theo giờ Việt Nam; số việc mỗi ngày lưu trên thiết bị này.

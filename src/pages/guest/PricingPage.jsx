@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Check, Crown, Rocket, Sparkle, ArrowRight, ShieldCheck } from '@phosphor-icons/react'
 import Button from '../../components/common/Button'
 import { useAuth } from '../../context/AuthContext'
-import { Logo } from '../../components/Logo'
+import WorldLogo from '../../components/WorldLogo'
 import { formatVnd } from '../../lib/format'
 import { PLANS as FALLBACK_PLANS, PLAN_NAMES, PLAN_BADGE, BILLING_CYCLES } from '../../lib/constants'
 import { getProducts } from '../../services/billingService'
@@ -52,7 +52,7 @@ export default function PricingPage() {
       <header className="sticky top-0 z-30 border-b border-navy-100 bg-white/90 backdrop-blur dark:border-white/10 dark:bg-navy-950/90">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/" aria-label="MN-Qronx – Trang chủ">
-            <Logo size={34} />
+            <WorldLogo size={34} />
           </Link>
           <div className="flex items-center gap-2">
             {user ? (

@@ -25,7 +25,7 @@ export default function ResetPasswordPage() {
   if (!token) {
     return (
       <AuthLayout title="Liên kết không hợp lệ" subtitle="Không tìm thấy mã đặt lại mật khẩu.">
-        <div className="rounded-2xl bg-room-rain/30 p-5 ring-1 ring-room-acorn/25">
+        <div className="rounded-2xl bg-room-rain/30 p-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <div className="flex items-start gap-2.5">
             <WarningCircle size={18} className="mt-0.5 shrink-0" weight="bold" />
             <p className="text-sm font-bold text-room-ink">
@@ -67,7 +67,7 @@ export default function ResetPasswordPage() {
   if (done) {
     return (
       <AuthLayout title="Đặt lại mật khẩu thành công" subtitle="Bạn có thể đăng nhập với mật khẩu mới.">
-        <div className="rounded-2xl bg-room-sage/45 p-5 ring-1 ring-room-acorn/25">
+        <div className="rounded-2xl bg-room-sage/45 p-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <div className="flex items-start gap-3">
             <CheckCircle size={22} className="mt-0.5 shrink-0 text-room-acorn" weight="bold" />
             <p className="text-sm font-bold text-room-ink">
@@ -87,7 +87,7 @@ export default function ResetPasswordPage() {
   return (
     <AuthLayout title="Đặt lại mật khẩu" subtitle="Tạo mật khẩu mới cho tài khoản của bạn.">
       {serverError && (
-        <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-room-rain/30 p-3.5 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25">
+        <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-room-rain/30 p-3.5 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <WarningCircle size={18} className="mt-0.5 shrink-0" weight="bold" />
           {serverError}
         </div>
@@ -96,7 +96,7 @@ export default function ResetPasswordPage() {
         <RoomField label="Mật khẩu mới" required error={errors.password} hint="Tối thiểu 6 ký tự">
           {(id) => (
             <div className="relative">
-              <Lock size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-room-ink/35" />
+              <Lock size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-room-ink/65" />
               <RoomInput
                 id={id}
                 type={showPw ? 'text' : 'password'}
@@ -111,7 +111,7 @@ export default function ResetPasswordPage() {
                 type="button"
                 onClick={() => setShowPw((s) => !s)}
                 aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-room-ink/45 transition hover:text-room-acorn"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-room-ink/65 transition hover:text-room-acorn"
               >
                 {showPw ? <EyeSlash size={18} /> : <Eye size={18} />}
               </button>
