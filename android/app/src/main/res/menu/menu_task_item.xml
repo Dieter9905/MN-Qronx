@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/action_edit_item" android:title="@string/edit" />
-    <item android:id="@+id/action_toggle_item" android:title="@string/mark_done" />
-    <item android:id="@+id/action_delete_item" android:title="@string/delete" />
-</menu>
