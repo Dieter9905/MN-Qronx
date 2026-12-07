@@ -14,6 +14,7 @@ router.use(auth)
 
 // ── Standalone reminder routes ──────────────────────────
 router.get('/due', reminderController.getDue)
+router.get('/upcoming', reminderController.getUpcoming)
 router.get('/:reminderId', reminderIdParamValidation, validate, reminderController.getById)
 router.post('/:reminderId/snooze', snoozeValidation, validate, reminderController.snoozeReminder)
 router.post('/:reminderId/dismiss', reminderIdParamValidation, validate, reminderController.dismissReminder)

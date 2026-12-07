@@ -17,7 +17,7 @@ import AuthLayout from '../../components/AuthLayout'
 import { RoomField, RoomInput, RoomButton, RoomDots } from '../../components/common/RoomUI'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../components/common/Toast'
-import { API_BASE_URL } from '../../services/apiClient'
+import { startGoogleLogin } from '../../lib/nativeAuth'
 import { sendVerificationCode } from '../../services/authService'
 
 const RESEND_SECONDS = 60
@@ -281,9 +281,7 @@ export default function RegisterPage() {
           fullWidth
           size="lg"
           icon={GoogleLogo}
-          onClick={() => {
-            window.location.href = `${API_BASE_URL}/auth/google`
-          }}
+          onClick={startGoogleLogin}
         >
           Đăng ký bằng Google
         </RoomButton>

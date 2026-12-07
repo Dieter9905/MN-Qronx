@@ -5,7 +5,7 @@ import AuthLayout from '../../components/AuthLayout'
 import { RoomField, RoomInput, RoomButton, RoomDots } from '../../components/common/RoomUI'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../components/common/Toast'
-import { API_BASE_URL } from '../../services/apiClient'
+import { startGoogleLogin } from '../../lib/nativeAuth'
 import { useSlowHint, SERVER_WAKE_HINT } from '../../lib/useSlowHint'
 
 const GOOGLE_ERRORS = {
@@ -152,9 +152,7 @@ export default function LoginPage() {
           fullWidth
           size="lg"
           icon={GoogleLogo}
-          onClick={() => {
-            window.location.href = `${API_BASE_URL}/auth/google`
-          }}
+          onClick={startGoogleLogin}
         >
           Tiếp tục với Google
         </RoomButton>

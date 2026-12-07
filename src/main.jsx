@@ -5,6 +5,7 @@ import App from './App'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './components/common/Toast'
 import './index.css'
+import { requestNativePermissionsIfNeeded } from './lib/nativePermissions'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -17,6 +18,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 )
+
+requestNativePermissionsIfNeeded()
 
 // Đăng ký service worker: nhờ nó mà thông báo (push) vẫn hiện khi người dùng
 // ĐÓNG tab, và app mở được khi mất mạng. Bỏ qua khi trình duyệt không hỗ trợ.

@@ -99,35 +99,43 @@ export function toGoogleAvatarUrl(picture, size = 256) {
  * trình duyệt/trình chặn quảng cáo huỷ cookie SameSite=Lax trong luồng chuyển
  * trang (start → Google → callback), làm login Google luôn trượt với lỗi
  * `google_state`. Đổi sang state tự chứng thực: định dạng
- * `nonce.timestamp.chữ-ký`, chỉ server có secret mới sinh được chữ ký hợp lệ,
- * và quá 10 phút là vô hiệu — không cần cookie, không cần lưu server-side.
+ * `nonce.timestamp.platform.chữ-ký`, chỉ server có secret mới sinh được chữ ký
+ * hợp lệ, và quá 10 phút là vô hiệu — không cần cookie, không cần lưu server-side.
+ *
+ * `platform` ("web" mặc định hoặc "app") round-trip qua Google y nguyên trong
+ * state — nhờ vậy callback biết luồng này bắt đầu từ app Android (mở bằng
+ * Custom Tab, Google chặn WebView nhúng) để redirect về custom scheme
+ * `vn.mnqronx.app://` thay vì URL https của web.
  */
 export const STATE_TTL_MS = 10 * 60 * 1000
 
-function signState(nonce, ts) {
+function signState(nonce, ts, platform) {
   return crypto
     .createHmac('sha256', config.jwt.secret)
-    .update(`${nonce}.${ts}`)
+    .update(`${nonce}.${ts}.${platform}`)
     .digest('hex')
 }
 
-export function generateState() {
+export function generateState(platform = 'web') {
+  const safePlatform = platform === 'app' ? 'app' : 'web'
   const nonce = crypto.randomBytes(16).toString('hex')
   const ts = Date.now().toString(36)
-  return `${nonce}.${ts}.${signState(nonce, ts)}`
+  return `${nonce}.${ts}.${safePlatform}.${signState(nonce, ts, safePlatform)}`
 }
 
 /**
  * Xác thực state của callback Google: chữ ký đúng và không quá hạn (10 phút).
+ * Trả về `{ platform }` khi hợp lệ, `null` khi không.
  */
 export function verifyState(state) {
-  const [nonce, ts, sig] = String(state || '').split('.')
-  if (!nonce || !ts || !sig) return false
-  const expected = signState(nonce, ts)
+  const [nonce, ts, platform, sig] = String(state || '').split('.')
+  if (!nonce || !ts || !platform || !sig) return null
+  const expected = signState(nonce, ts, platform)
   const a = Buffer.from(sig)
   const b = Buffer.from(expected)
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null
   const issued = parseInt(ts, 36)
   const age = Date.now() - issued
-  return Number.isFinite(issued) && age >= 0 && age <= STATE_TTL_MS
+  if (!Number.isFinite(issued) || age < 0 || age > STATE_TTL_MS) return null
+  return { platform: platform === 'app' ? 'app' : 'web' }
 }

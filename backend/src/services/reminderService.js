@@ -102,6 +102,18 @@ export async function findDue(userId) {
   return reminderRepo.findDueReminders(now, userId)
 }
 
+/**
+ * Nhắc nhở SCHEDULED trong `withinDays` ngày tới (mặc định 14) — app Android
+ * dùng để lên lịch báo native (AlarmManager) trước, khác findDue chỉ lấy cái
+ * đã tới giờ. Không phục vụ web (web dựa vào findDue poll + full-screen alarm
+ * khi app đang mở).
+ */
+export async function findUpcoming(userId, withinDays = 14) {
+  const now = new Date()
+  const horizon = new Date(now.getTime() + withinDays * 24 * 60 * 60 * 1000)
+  return reminderRepo.findUpcomingReminders(now, horizon, userId)
+}
+
 // ─── Snooze (max 3 times) ──────────────────────────────
 
 export async function snooze(userId, reminderId, snoozeMinutes) {

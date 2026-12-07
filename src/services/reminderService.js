@@ -56,6 +56,13 @@ export async function getDueReminders(to = new Date().toISOString()) {
   return res
 }
 
+// GET /api/v1/reminders/upcoming – app Android dùng để lên lịch báo native
+// trước (AlarmManager), không phục vụ web nên không cần enrich category/task
+// đầy đủ như getDueReminders — chỉ cần đủ để đặt tiêu đề thông báo.
+export async function getUpcomingReminders(days = 14) {
+  return api('GET', `/reminders/upcoming?days=${days}`)
+}
+
 // GET /api/v1/reminders/{reminderId}
 export async function getReminderDetail(reminderId) {
   const res = await api('GET', `/reminders/${reminderId}`)

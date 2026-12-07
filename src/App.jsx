@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useNavigate } from 'react-router-dom'
 import { warmUpServer } from './services/apiClient'
 import usePointerEffects from './hooks/usePointerEffects'
+import { useAuth } from './context/AuthContext'
+import { registerOAuthDeepLinkListener } from './lib/nativeAuth'
+import { registerNativeReminderSync } from './lib/nativeReminders'
 import { AlarmProvider } from './context/AlarmContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { LanguageProvider } from './context/LanguageContext'
@@ -46,9 +49,24 @@ import SupportPage from './pages/user/SupportPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
+  const navigate = useNavigate()
+  const { refresh } = useAuth()
+
   // Đánh thức backend ngay khi mở app (Render free ngủ sau 15 phút không dùng)
   useEffect(() => {
     warmUpServer()
+  }, [])
+
+  // Đường về cho đăng nhập Google trong app Android — xem src/lib/nativeAuth.js.
+  // Không làm gì trên web/desktop.
+  useEffect(() => {
+    registerOAuthDeepLinkListener({ navigate, refresh })
+  }, [navigate, refresh])
+
+  // Lên lịch báo nhắc native trước (AlarmManager) — tự chạy lại mỗi khi app
+  // quay lại foreground. Xem src/lib/nativeReminders.js.
+  useEffect(() => {
+    registerNativeReminderSync()
   }, [])
 
   // Đèn rọi / quầng sáng chạy theo con trỏ cho toàn app (1 listener duy nhất)

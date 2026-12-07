@@ -39,6 +39,12 @@ export const getDue = catchAsync(async (req, res) => {
   success(res, 200, 'Thao tác thành công', reminders)
 })
 
+export const getUpcoming = catchAsync(async (req, res) => {
+  const days = Math.min(30, Math.max(1, parseInt(req.query.days) || 14))
+  const reminders = await reminderService.findUpcoming(req.user.id, days)
+  success(res, 200, 'Thao tác thành công', reminders)
+})
+
 export const snoozeReminder = catchAsync(async (req, res) => {
   const reminderId = parseInt(req.params.reminderId)
   const { snoozeMinutes } = req.body

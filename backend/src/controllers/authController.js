@@ -91,33 +91,49 @@ export const googleRedirect = catchAsync(async (req, res) => {
   if (!googleAuthService.isConfigured()) {
     return res.redirect(`${config.frontendUrl}/login?error=google_not_configured`)
   }
-  // State tự xác thực (HMAC + hạn 10 phút) — xem googleAuthService.generateState.
-  // Không dùng cookie: một số trình duyệt chặn cookie trong luồng hãy tạo login trượt.
-  const state = googleAuthService.generateState()
+  // State tự xác thực (HMAC + hạn 10 phút), mang theo platform (web/app) —
+  // xem googleAuthService.generateState. Không dùng cookie: một số trình
+  // duyệt chặn cookie trong luồng hay tạo login trượt.
+  const platform = req.query.platform === 'app' ? 'app' : 'web'
+  const state = googleAuthService.generateState(platform)
   res.redirect(googleAuthService.buildAuthUrl(state))
 })
 
 /**
  * GET /api/v1/auth/google/callback – Google trả về sau khi user chọn tài khoản
+ *
+ * App Android mở bước đăng nhập bằng Custom Tab (Google chặn WebView nhúng,
+ * không nhúng được accounts.google.com thẳng trong app) — callback ở đây vẫn
+ * là trình duyệt ngoài đó, nên phải redirect về custom scheme
+ * `vn.mnqronx.app://oauth-callback` để Android trả quyền điều khiển lại cho
+ * app (xem AndroidManifest intent-filter + App.addListener('appUrlOpen')
+ * trong src/lib/nativeAuth.js). Luồng web giữ nguyên y như cũ.
  */
 export const googleCallback = catchAsync(async (req, res) => {
-  const fail = (error) => res.redirect(`${config.frontendUrl}/login?error=${error || 'google'}`)
+  const fail = (error, platform) => {
+    const base = platform === 'app' ? 'vn.mnqronx.app://oauth-callback' : `${config.frontendUrl}/login`
+    res.redirect(`${base}?error=${error || 'google'}`)
+  }
+
+  const verified = googleAuthService.verifyState(req.query.state)
+  const platform = verified?.platform || 'web'
 
   try {
-    if (!googleAuthService.verifyState(req.query.state)) {
-      return fail('google_state')
+    if (!verified) {
+      return fail('google_state', platform)
     }
 
     if (!req.query.code) {
-      return fail('google')
+      return fail('google', platform)
     }
 
     const result = await googleAuthService.handleGoogleCallback(String(req.query.code))
-    const redirect = new URL(`${config.frontendUrl}/oauth-callback`)
+    const base = platform === 'app' ? 'vn.mnqronx.app://oauth-callback' : `${config.frontendUrl}/oauth-callback`
+    const redirect = new URL(base)
     redirect.searchParams.set('accessToken', result.accessToken)
     redirect.searchParams.set('refreshToken', result.refreshToken)
     res.redirect(redirect.toString())
   } catch (err) {
-    fail('google')
+    fail('google', platform)
   }
 })
