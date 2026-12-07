@@ -71,7 +71,7 @@ function MobileDrawer({ open, onClose }) {
                         [
                           'flex min-h-11 items-center gap-3 rounded-full px-3 py-2.5 text-sm font-bold transition',
                           isActive
-                            ? 'bg-room-oat text-room-ink ring-1 ring-room-acorn/25'
+                            ? 'bg-room-oat text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45'
                             : 'text-room-ink/70 hover:bg-room-oat/60 hover:text-room-ink',
                         ].join(' ')
                       }
@@ -81,7 +81,7 @@ function MobileDrawer({ open, onClose }) {
                           <item.icon size={20} weight={isActive ? 'bold' : 'regular'} />
                           {t[item.labelKey]}
                           {item.pro && (
-                            <span className="ml-auto rounded-full bg-room-paper px-2 py-px text-[10px] font-bold text-room-acorn ring-1 ring-room-acorn/30">
+                            <span className="ml-auto rounded-full bg-room-paper px-2 py-px text-[10px] font-bold text-room-acorn ring-1 ring-room-acorn/30 dark:ring-room-acorn/50">
                               Pro
                             </span>
                           )}
@@ -181,7 +181,7 @@ export default function AppShell({ title = '' }) {
         {/* Shortcuts button */}
         <button
           onClick={() => setShortcutsOpen(true)}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-room-paper text-room-ink/60 shadow-[0_10px_22px_-14px_rgb(0_0_0/0.20)] ring-1 ring-room-acorn/25 transition-all hover:scale-105 hover:brightness-[0.97] hover:text-room-ink"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-room-paper text-room-ink/60 shadow-[0_10px_22px_-14px_rgb(0_0_0/0.20)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition-all hover:scale-105 hover:brightness-[0.97] hover:text-room-ink"
           title="Phím tắt (?)"
         >
           <Keyboard size={18} weight="bold" />
@@ -189,7 +189,7 @@ export default function AppShell({ title = '' }) {
         {/* Quick Capture button */}
         <button
           onClick={() => setCaptureOpen(true)}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-room-paper text-room-acorn shadow-[0_10px_22px_-14px_rgb(0_0_0/0.20)] ring-1 ring-room-acorn/25 transition-all hover:scale-105 hover:brightness-[0.97] hover:text-room-ink"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-room-paper text-room-acorn shadow-[0_10px_22px_-14px_rgb(0_0_0/0.20)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition-all hover:scale-105 hover:brightness-[0.97] hover:text-room-ink"
           title="Tạo nhanh (Ctrl+K)"
         >
           <Plus size={18} weight="bold" />

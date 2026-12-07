@@ -109,7 +109,7 @@ export default function AiAssistantPage() {
     return (
       <div className="mx-auto max-w-3xl animate-fade-in">
         <RoomCard className="p-8">
-          <span className="inline-flex items-center gap-2 rounded-full bg-room-oat/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-room-ink/60 ring-1 ring-inset ring-room-acorn/25">
+          <span className="inline-flex items-center gap-2 rounded-full bg-room-oat/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-room-ink/60 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
             <Brain size={13} weight="fill" className="text-room-acorn" /> Trợ lý AI · Gói Pro
           </span>
           <h1 className="mt-4 font-display text-3xl font-bold text-room-ink">Khoá AI đang chờ bạn</h1>
@@ -144,7 +144,7 @@ export default function AiAssistantPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold text-room-ink">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
               <Brain size={21} weight="duotone" />
             </span>
             Trợ lý AI
@@ -153,7 +153,7 @@ export default function AiAssistantPage() {
             AI phân tích công việc của bạn và đưa ra gợi ý hành động thông minh
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-room-oat/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/25">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-room-oat/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
           <Crown size={12} weight="fill" className="text-room-bell" /> Pro
         </span>
       </div>
@@ -177,7 +177,7 @@ export default function AiAssistantPage() {
           ) : (
         <>
           {/* Nên làm gì tiếp theo */}
-          <section className="rounded-2xl bg-room-paper ring-1 ring-room-acorn/25 overflow-hidden">
+          <section className="rounded-2xl bg-room-paper ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 overflow-hidden">
             <div className="border-b border-room-acorn/15 bg-room-oat/35 px-5 py-4">
               <h2 className="flex items-center gap-2 font-display font-bold text-room-ink">
                 <ListChecks size={19} weight="duotone" className="text-room-acorn" />
@@ -203,8 +203,8 @@ export default function AiAssistantPage() {
                             task.status === 'IN_PROGRESS'
                               ? 'bg-room-rain/40 text-room-ink/60 ring-room-rain'
                               : r.startsWith('Quá hạn')
-                                ? 'bg-room-blush/45 text-room-ink/85 ring-room-acorn/20 dark:bg-room-blush/30 dark:ring-room-acorn/25'
-                                : 'bg-room-oat/60 text-room-ink/65 ring-room-acorn/15'
+                                ? 'bg-room-blush/45 on-blush ring-room-acorn/20 dark:bg-room-blush/30 dark:ring-room-acorn/40'
+                                : 'bg-room-oat/60 text-room-ink/65 ring-room-acorn/15 dark:ring-room-acorn/35'
                           }`}
                         >
                           {r}
@@ -213,7 +213,7 @@ export default function AiAssistantPage() {
                       <span
                         className={`rounded-full px-2 py-px text-[10px] font-extrabold ring-1 ring-inset ${
                           task.isOverdue || task.overdue
-                            ? 'bg-room-blush/60 text-room-ink/90 ring-room-acorn/25 dark:bg-room-blush/40'
+                            ? 'bg-room-blush/60 on-blush ring-room-acorn/25 dark:ring-room-acorn/45 dark:bg-room-blush/40'
                             : 'bg-room-bell/25 text-room-ink/80 ring-room-bell/40'
                         }`}
                       >
@@ -241,7 +241,7 @@ export default function AiAssistantPage() {
           </section>
 
           {/* Cảnh báo lịch */}
-          <section className="rounded-2xl bg-room-paper p-5 ring-1 ring-room-acorn/25">
+          <section className="rounded-2xl bg-room-paper p-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
             <h2 className="flex items-center gap-2 font-display font-bold text-room-ink">
               <Warning size={19} weight="duotone" className="text-room-bell" />
               AI Cảnh báo lịch
@@ -252,10 +252,10 @@ export default function AiAssistantPage() {
                   key={i}
                   className={`flex items-start gap-3 rounded-xl p-3 ring-1 ring-inset ${
                     w.level === 'danger'
-                      ? 'bg-room-blush/45 text-room-ink/85 ring-room-acorn/20 dark:bg-room-blush/30 dark:ring-room-acorn/25'
+                      ? 'bg-room-blush/45 on-blush ring-room-acorn/20 dark:bg-room-blush/30 dark:ring-room-acorn/40'
                       : w.level === 'warn'
                         ? 'bg-room-bell/25 text-room-ink/85 ring-room-bell/40'
-                        : 'bg-room-sage/45 text-room-ink/85 ring-room-acorn/20'
+                        : 'bg-room-sage/45 text-room-ink/85 ring-room-acorn/20 dark:ring-room-acorn/40'
                   }`}
                 >
                   <span className="mt-0.5 shrink-0">
@@ -277,7 +277,7 @@ export default function AiAssistantPage() {
           </section>
 
           {/* Tách việc con bằng AI */}
-          <section className="rounded-2xl bg-room-paper p-5 ring-1 ring-room-acorn/25">
+          <section className="rounded-2xl bg-room-paper p-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
             <h2 className="flex items-center gap-2 font-display font-bold text-room-ink">
               <Sparkle size={19} weight="duotone" className="text-room-bell" />
               AI tách việc con
@@ -290,13 +290,13 @@ export default function AiAssistantPage() {
                 value={breakdownTitle}
                 onChange={(e) => setBreakdownTitle(e.target.value)}
                 placeholder="Ví dụ: Làm bài tập lớn môn Web…"
-                className="h-11 w-full rounded-xl bg-room-oat/40 px-3.5 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/20 placeholder:text-room-ink/45 transition focus:ring-2 focus:ring-room-acorn focus:outline-none"
+                className="h-11 w-full rounded-xl bg-room-oat/40 px-3.5 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 placeholder:text-room-ink/60 transition focus:ring-2 focus:ring-room-acorn focus:outline-none"
               />
               <input
                 value={breakdownDesc}
                 onChange={(e) => setBreakdownDesc(e.target.value)}
                 placeholder="Mô tả ngắn (tùy chọn) – giúp AI gợi ý sát hơn…"
-                className="h-11 w-full rounded-xl bg-room-oat/40 px-3.5 text-sm text-room-ink ring-1 ring-inset ring-room-acorn/20 placeholder:text-room-ink/45 transition focus:ring-2 focus:ring-room-acorn focus:outline-none"
+                className="h-11 w-full rounded-xl bg-room-oat/40 px-3.5 text-sm text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 placeholder:text-room-ink/60 transition focus:ring-2 focus:ring-room-acorn focus:outline-none"
               />
               <div className="flex justify-end">
                 <RoomButton size="sm" icon={Sparkle} iconWeight="fill" onClick={analyzeBreakdown} disabled={!breakdownTitle.trim()}>
@@ -306,14 +306,14 @@ export default function AiAssistantPage() {
             </div>
 
             {breakdown && (
-              <div className="mt-4 rounded-xl bg-room-oat/35 p-4 ring-1 ring-inset ring-room-acorn/15">
+              <div className="mt-4 rounded-xl bg-room-oat/35 p-4 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
                 <p className="text-sm font-bold text-room-ink/85">
                   ✨ Các bước AI đề xuất cho “{breakdownTitle.trim()}”:
                 </p>
                 <ul className="mt-2.5 space-y-1.5">
                   {breakdown.steps.map((s, i) => (
                     <li key={i} className="flex items-center gap-2 text-sm font-semibold text-room-ink/70">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-room-paper text-[10px] font-extrabold text-room-ink/60 ring-1 ring-inset ring-room-acorn/25">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-room-paper text-[10px] font-extrabold text-room-ink/60 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
                         {i + 1}
                       </span>
                       {s.content}

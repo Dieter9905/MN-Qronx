@@ -61,7 +61,7 @@ function RoomErrorNotice({ message, onRetry, className = '' }) {
         <button
           type="button"
           onClick={onRetry}
-          className="cursor-pointer rounded-xl bg-room-paper px-3 py-2 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/25 transition hover:bg-room-oat/75"
+          className="cursor-pointer rounded-xl bg-room-paper px-3 py-2 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-oat/75"
         >
           Thử lại
         </button>
@@ -73,16 +73,16 @@ function RoomErrorNotice({ message, onRetry, className = '' }) {
 // Đĩa chỉ số: mỗi con số một màu theo nghĩa của nó — hoàn thành Sage, chuỗi ngày
 // Bell, quá hạn Blush, còn lại trung tính Oat/Rain. Không gradient, không navy.
 const STAT_TONES = {
-  sage: 'bg-room-sage/45 ring-room-acorn/20',
+  sage: 'bg-room-sage/45 ring-room-acorn/20 dark:ring-room-acorn/40',
   bell: 'bg-room-bell/25 ring-room-bell/40',
-  blush: 'bg-room-blush/45 ring-room-acorn/20 dark:bg-room-blush/30',
-  oat: 'bg-room-oat/60 ring-room-acorn/15',
+  blush: 'bg-room-blush/45 ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30',
+  oat: 'bg-room-oat/60 ring-room-acorn/15 dark:ring-room-acorn/35',
 }
 
 function StatCard({ icon: Icon, label, value, sub, tone = 'oat', delay = 0 }) {
   return (
     <RoomCard
-      className="p-4 transition hover:ring-room-acorn/50 sm:p-5"
+      className="p-4 transition hover:ring-room-acorn/50 dark:ring-room-acorn/60 sm:p-5"
       style={{ animationDelay: `${delay}ms` }}
     >
       <span className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-inset ${STAT_TONES[tone]} text-room-ink`}>
@@ -164,7 +164,7 @@ function HourStrip({ hours, goldenHour }) {
           <div key={h.hour} className="group relative flex-1">
             <div
               className={`h-8 rounded-md ring-1 ring-inset transition ${
-                h.completed ? 'bg-room-acorn' : 'bg-room-oat/45 ring-room-acorn/15'
+                h.completed ? 'bg-room-acorn' : 'bg-room-oat/45 ring-room-acorn/15 dark:ring-room-acorn/35'
               } ${h.hour === goldenHour ? 'ring-2 ring-room-bell' : ''}`}
               style={h.completed ? { opacity: 0.35 + ratio * 0.65 } : undefined}
             />
@@ -184,7 +184,7 @@ function LockedPanel() {
       <div>
         <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-bold text-room-ink">
           Báo cáo năng suất
-          <span className="rounded-full bg-room-oat/70 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-room-ink/60 ring-1 ring-inset ring-room-acorn/25">
+          <span className="rounded-full bg-room-oat/70 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-room-ink/60 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
             Pro
           </span>
         </h1>
@@ -195,7 +195,7 @@ function LockedPanel() {
 
       <RoomCard className="p-6">
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
             <LockSimple size={22} weight="duotone" />
           </span>
           <div>
@@ -217,7 +217,7 @@ function LockedPanel() {
           ].map((f) => (
             <li
               key={f.text}
-              className="flex items-start gap-2.5 rounded-xl bg-room-oat/35 p-3 ring-1 ring-inset ring-room-acorn/15"
+              className="flex items-start gap-2.5 rounded-xl bg-room-oat/35 p-3 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35"
             >
               <f.icon size={18} weight="duotone" className="mt-0.5 shrink-0 text-room-acorn" />
               <span className="text-xs font-semibold leading-relaxed text-room-ink/60">{f.text}</span>
@@ -300,7 +300,7 @@ export default function ReportsPage() {
           <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-bold text-room-ink">
             <ChartBar size={26} weight="duotone" className="text-room-acorn" />
             Báo cáo năng suất
-            <span className="rounded-full bg-room-oat/70 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-room-ink/60 ring-1 ring-inset ring-room-acorn/25">
+            <span className="rounded-full bg-room-oat/70 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-room-ink/60 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
               Pro
             </span>
           </h1>
@@ -563,11 +563,11 @@ export default function ReportsPage() {
                   <span className={`h-1.5 w-1.5 rounded-full ${PRIORITY[w.priority]?.dot || 'bg-room-ink/40'}`} aria-hidden="true" />
                   {PRIORITY[w.priority]?.label || w.priority}
                 </span>
-                <span className="rounded-full bg-room-blush/45 px-2.5 py-0.5 text-[11px] font-extrabold on-blush ring-1 ring-room-acorn/20 dark:bg-room-blush/30">
+                <span className="rounded-full bg-room-blush/45 px-2.5 py-0.5 text-[11px] font-extrabold on-blush ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30">
                   Quá hạn {nf(w.daysLate)} ngày
                 </span>
                 <span className="text-[11px] font-semibold text-room-ink/65">Hạn {formatDate(w.dueAt)}</span>
-                <ArrowRight size={14} className="text-room-ink/25" />
+                <ArrowRight size={14} className="text-room-ink/45" />
               </li>
             ))}
           </ul>

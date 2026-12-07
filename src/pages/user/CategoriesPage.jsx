@@ -132,7 +132,7 @@ export default function CategoriesPage() {
           {categories.map((cat) => (
             <RoomCard
               key={cat.id}
-              className={`group p-5 transition hover:ring-room-acorn/50 ${!cat.isActive ? 'opacity-55' : ''}`}
+              className={`group p-5 transition hover:ring-room-acorn/50 dark:ring-room-acorn/60 ${!cat.isActive ? 'opacity-55' : ''}`}
             >
               <div className="flex items-start justify-between gap-2">
                 <span

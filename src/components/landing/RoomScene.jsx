@@ -79,7 +79,7 @@ export default function RoomScene({ t, app = false, cards = null, completedCount
     <div className={`relative mx-auto w-full ${app ? 'max-w-[560px]' : 'max-w-[780px]'}`}>
       {/* Nhãn nhỏ tại góc — bằng chứng sản phẩm: đồng hồ chạy giờ thật */}
       {!app && (
-        <span className="absolute right-1 top-1 z-10 flex items-center gap-1.5 rounded-full bg-room-moss/80 px-3 py-1 text-xs font-bold text-room-ink ring-1 ring-room-acorn/25">
+        <span className="absolute right-1 top-1 z-10 flex items-center gap-1.5 rounded-full bg-room-moss/80 px-3 py-1 text-xs font-bold text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <Clock size={13} weight="bold" /> {t.roomClockCaption}
         </span>
       )}
@@ -545,7 +545,7 @@ export default function RoomScene({ t, app = false, cards = null, completedCount
 
       {/* ===== Thẻ việc nổi — hành động demo có nhãn ẩn (mẫu) ===== */}
       {!app && (
-      <div className="absolute bottom-[-5%] left-[8%] w-48 -rotate-2 rounded-2xl bg-room-paper p-3 ring-1 ring-room-acorn/35 shadow-[0_14px_30px_-18px_rgb(0_0_0/0.25)] sm:w-56">
+      <div className="absolute bottom-[-5%] left-[8%] w-48 -rotate-2 rounded-2xl bg-room-paper p-3 ring-1 ring-room-acorn/35 dark:ring-room-acorn/55 shadow-[0_14px_30px_-18px_rgb(0_0_0/0.25)] sm:w-56">
         {ringing ? (
           <p className="animate-pop-in absolute -top-11 right-0 whitespace-nowrap rounded-full bg-room-ink px-3 py-1.5 text-xs font-bold text-room-paper shadow-[0_10px_24px_-12px_rgb(0_0_0/0.4)]">
             {t.roomToast}

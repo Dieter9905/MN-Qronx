@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
   if (sent) {
     return (
       <AuthLayout title="Kiểm tra email của bạn" subtitle="Chúng tôi đã xử lý yêu cầu của bạn.">
-        <div className="rounded-2xl bg-room-sage/45 p-5 ring-1 ring-room-acorn/25">
+        <div className="rounded-2xl bg-room-sage/45 p-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <div className="flex items-start gap-3">
             <CheckCircle size={22} className="mt-0.5 shrink-0 text-room-acorn" weight="bold" />
             <div>
@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
       subtitle="Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết để bạn đặt lại mật khẩu."
     >
       {error && (
-        <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-room-rain/30 p-3.5 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25">
+        <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-room-rain/30 p-3.5 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <WarningCircle size={18} className="mt-0.5 shrink-0" weight="bold" />
           {error}
         </div>

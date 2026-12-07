@@ -61,7 +61,7 @@ export default function BottomNav() {
         {pill && (
           <span
             aria-hidden="true"
-            className="nav-pill pointer-events-none absolute rounded-xl bg-room-oat ring-1 ring-room-acorn/20"
+            className="nav-pill pointer-events-none absolute rounded-xl bg-room-oat ring-1 ring-room-acorn/20 dark:ring-room-acorn/40"
             style={{ left: pill.left, top: pill.top, width: pill.width, height: pill.height }}
           >
             <span className="nav-pill-beam absolute -top-1.5 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full" />

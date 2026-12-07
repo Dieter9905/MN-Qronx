@@ -58,9 +58,9 @@ const RANK = { FREE: 0, PLUS: 1, PRO: 2, BUSINESS: 3 }
 // Sage (chỉ hoàn thành), huỷ = Rain (trung tính), hết hạn = Blush (deadline đã qua).
 const ORDER_STATUS = {
   PENDING: { label: 'Chờ thanh toán', cls: 'bg-room-bell/25 text-room-ink/85 ring-room-bell/40' },
-  PAID: { label: 'Đã thanh toán', cls: 'bg-room-sage/45 text-room-ink/85 ring-room-acorn/20' },
+  PAID: { label: 'Đã thanh toán', cls: 'bg-room-sage/45 text-room-ink/85 ring-room-acorn/20 dark:ring-room-acorn/40' },
   CANCELLED: { label: 'Đã huỷ', cls: 'bg-room-rain/30 text-room-ink/60 ring-room-rain' },
-  EXPIRED: { label: 'Hết hạn', cls: 'bg-room-blush/45 text-room-ink/85 ring-room-acorn/20 dark:bg-room-blush/30' },
+  EXPIRED: { label: 'Hết hạn', cls: 'bg-room-blush/45 on-blush ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30' },
 }
 
 function daysRemaining(expiresAt) {
@@ -237,7 +237,7 @@ function FamilyCard({ family, current, isSeat, onChanged, onBuy, busy }) {
 
         {/* Danh sách người trong nhóm */}
         <ul className="mt-4 space-y-2">
-          <li className="flex items-center justify-between gap-3 rounded-xl bg-room-oat/70 px-3 py-2.5 ring-1 ring-room-acorn/25">
+          <li className="flex items-center justify-between gap-3 rounded-xl bg-room-oat/70 px-3 py-2.5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
             <div className="min-w-0">
               <p className="truncate text-sm font-extrabold text-room-ink">Bạn (chủ gói)</p>
               <p className="truncate text-xs font-semibold text-room-ink/65">Người trả tiền cho cả nhóm</p>
@@ -246,7 +246,7 @@ function FamilyCard({ family, current, isSeat, onChanged, onBuy, busy }) {
           {members.map((m) => (
             <li
               key={m.userId}
-              className="flex items-center justify-between gap-3 rounded-xl bg-room-oat/40 px-3 py-2.5 ring-1 ring-room-acorn/10"
+              className="flex items-center justify-between gap-3 rounded-xl bg-room-oat/40 px-3 py-2.5 ring-1 ring-room-acorn/10 dark:ring-room-acorn/30"
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold text-room-ink">{m.fullName}</p>
@@ -285,7 +285,7 @@ function FamilyCard({ family, current, isSeat, onChanged, onBuy, busy }) {
         </ul>
 
         {/* Form mời */}
-        <div className="mt-4 rounded-xl bg-room-oat/40 p-3 ring-1 ring-room-acorn/10">
+        <div className="mt-4 rounded-xl bg-room-oat/40 p-3 ring-1 ring-room-acorn/10 dark:ring-room-acorn/30">
           <p className="text-[11px] font-bold uppercase tracking-wider text-room-ink/65">
             Thêm chủ nhóm (tối đa {left} chỗ còn trống)
           </p>
@@ -296,7 +296,7 @@ function FamilyCard({ family, current, isSeat, onChanged, onBuy, busy }) {
               onChange={(e) => setEmail(e.target.value)}
               disabled={left <= 0 || inviting}
               placeholder="email của người bạn muốn mời"
-              className="min-w-[220px] flex-1 rounded-xl bg-room-paper px-3 py-2 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 transition focus:ring-2 focus:ring-room-acorn disabled:opacity-60"
+              className="min-w-[220px] flex-1 rounded-xl bg-room-paper px-3 py-2 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition focus:ring-2 focus:ring-room-acorn disabled:opacity-60"
             />
             <input
               type="text"
@@ -304,7 +304,7 @@ function FamilyCard({ family, current, isSeat, onChanged, onBuy, busy }) {
               onChange={(e) => setNote(e.target.value)}
               disabled={left <= 0 || inviting}
               placeholder="lời nhắn (không bắt buộc)"
-              className="min-w-[160px] flex-1 rounded-xl bg-room-paper px-3 py-2 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 transition focus:ring-2 focus:ring-room-acorn disabled:opacity-60"
+              className="min-w-[160px] flex-1 rounded-xl bg-room-paper px-3 py-2 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition focus:ring-2 focus:ring-room-acorn disabled:opacity-60"
             />
             <RoomButton icon={EnvelopeSimple} loading={inviting} disabled={left <= 0 || !email.trim()} onClick={invite}>
               Thêm vào nhà
@@ -350,7 +350,7 @@ function FamilyCard({ family, current, isSeat, onChanged, onBuy, busy }) {
         <RoomButton icon={Crown} loading={busy === 'BUSINESS'} onClick={() => onBuy('BUSINESS')}>
           Mua cho cả nhóm
         </RoomButton>
-        <span className="inline-flex items-center rounded-xl bg-room-oat/60 px-3 py-2 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/20">
+        <span className="inline-flex items-center rounded-xl bg-room-oat/60 px-3 py-2 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
           Trả theo năm 3.490.000đ — tặng 2 tháng
         </span>
       </div>
@@ -565,7 +565,7 @@ export default function BillingPage() {
                   </span>
                 )}
                 {isSeat && (
-                  <span className="rounded-full bg-room-oat/60 px-2.5 py-0.5 text-xs font-extrabold text-room-ink/65 ring-1 ring-inset ring-room-acorn/20">
+                  <span className="rounded-full bg-room-oat/60 px-2.5 py-0.5 text-xs font-extrabold text-room-ink/65 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
                     Dùng chung của {family?.owner?.fullName || 'chủ nhóm'}
                   </span>
                 )}
@@ -576,17 +576,17 @@ export default function BillingPage() {
           <div className="flex flex-wrap gap-2 sm:justify-end">
             {paid ? (
               <>
-                <span className="inline-flex items-center gap-1.5 rounded-xl bg-room-oat/45 px-3 py-2 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15">
+                <span className="inline-flex items-center gap-1.5 rounded-xl bg-room-oat/45 px-3 py-2 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
                   <CalendarCheck size={15} weight="bold" className="text-room-acorn" />
                   Từ {overview?.planStartedAt ? formatDate(overview.planStartedAt) : '—'}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-xl bg-room-oat/45 px-3 py-2 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15">
+                <span className="inline-flex items-center gap-1.5 rounded-xl bg-room-oat/45 px-3 py-2 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
                   <CalendarX size={15} weight="bold" className="text-room-ink/65" />
                   Đến {overview?.planExpiresAt ? formatDate(overview.planExpiresAt) : '—'}
                 </span>
               </>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-room-oat/45 px-3 py-2 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-room-oat/45 px-3 py-2 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
                 <Sparkle size={15} weight="duotone" className="text-room-acorn" />
                 Miễn phí – không giới hạn thời gian
               </span>
@@ -682,7 +682,7 @@ export default function BillingPage() {
       {/* ── Chọn kỳ thanh toán ── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-bold text-room-ink">Các gói</h2>
-        <div className="inline-flex rounded-xl bg-room-oat/70 p-1 ring-1 ring-room-acorn/15">
+        <div className="inline-flex rounded-xl bg-room-oat/70 p-1 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
           {BILLING_CYCLES.map((c) => (
             <button
               key={c.id}
@@ -690,7 +690,7 @@ export default function BillingPage() {
               onClick={() => setCycle(c.id)}
               className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
                 cycle === c.id
-                  ? 'bg-room-paper text-room-ink shadow-[0_6px_12px_-8px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/30'
+                  ? 'bg-room-paper text-room-ink shadow-[0_6px_12px_-8px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/30 dark:ring-room-acorn/50'
                   : 'text-room-ink/65 hover:text-room-ink'
               }`}
             >
@@ -716,7 +716,7 @@ export default function BillingPage() {
                   ? 'ring-2 ring-room-acorn'
                   : p.popular
                     ? 'ring-2 ring-room-bell/60'
-                    : 'ring-room-acorn/25'
+                    : 'ring-room-acorn/25 dark:ring-room-acorn/45'
               }`}
             >
               {p.popular && (
@@ -895,7 +895,7 @@ function CheckoutModal({ order, payment, status, onCopy, onCancel, onClose, onCh
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-room-ink/45 p-0 sm:items-center sm:p-4">
-      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-room-paper p-6 shadow-xl ring-1 ring-room-acorn/25 sm:rounded-2xl">
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-room-paper p-6 shadow-xl ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 sm:rounded-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-room-ink/65">Thanh toán đơn</p>
@@ -913,7 +913,7 @@ function CheckoutModal({ order, payment, status, onCopy, onCancel, onClose, onCh
           </button>
         </div>
 
-        <div className="mt-4 rounded-2xl bg-room-oat/50 p-4 ring-1 ring-inset ring-room-acorn/25">
+        <div className="mt-4 rounded-2xl bg-room-oat/50 p-4 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
           <p className="text-xs font-bold uppercase tracking-wider text-room-ink/65">Số tiền cần chuyển</p>
           <p className="mt-1 font-display text-3xl font-bold text-room-ink">{formatVnd(order.amount)}</p>
           <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 text-xs font-bold text-room-ink/75">
@@ -928,8 +928,8 @@ function CheckoutModal({ order, payment, status, onCopy, onCancel, onClose, onCh
                 <span
                   className={`rounded-lg px-1.5 py-0.5 font-mono text-sm font-extrabold ${
                     urgent
-                      ? 'bg-room-blush/45 text-room-ink ring-1 ring-inset ring-room-acorn/20'
-                      : 'bg-room-paper text-room-ink/85 ring-1 ring-inset ring-room-acorn/25'
+                      ? 'bg-room-blush/45 on-blush ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30'
+                      : 'bg-room-paper text-room-ink/85 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45'
                   }`}
                 >
                   {countdownText(left)}
@@ -974,9 +974,9 @@ function CheckoutModal({ order, payment, status, onCopy, onCancel, onClose, onCh
                   <img
                     src={qrSrc}
                     alt={`Mã VietQR cho đơn ${order.orderCode}`}
-                    className="mt-2 w-full max-w-[260px] rounded-2xl ring-1 ring-room-acorn/25"
+                    className="mt-2 w-full max-w-[260px] rounded-2xl ring-1 ring-room-acorn/25 dark:ring-room-acorn/45"
                   />
-                  <p className="mt-2 rounded-full bg-room-oat/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/15">
+                  <p className="mt-2 rounded-full bg-room-oat/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
                     {payment.qrSource === 'BANK'
                       ? `Mã QR do ${payment.bankName || 'ngân hàng'} tạo cho đơn này`
                       : 'Mã QR do hệ thống tạo — có sẵn số tiền và nội dung'}
@@ -1009,12 +1009,12 @@ function CheckoutModal({ order, payment, status, onCopy, onCancel, onClose, onCh
         )}
 
         {checkNote && status !== 'PAID' && !expired && (
-          <p className="mt-4 rounded-xl bg-room-oat/60 p-3 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/15">
+          <p className="mt-4 rounded-xl bg-room-oat/60 p-3 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
             {checkNote}
           </p>
         )}
 
-        <div className="mt-5 rounded-xl bg-room-oat/45 p-4 text-xs font-semibold text-room-ink/70 ring-1 ring-inset ring-room-acorn/10">
+        <div className="mt-5 rounded-xl bg-room-oat/45 p-4 text-xs font-semibold text-room-ink/70 ring-1 ring-inset ring-room-acorn/10 dark:ring-room-acorn/30">
           {status === 'PAID' ? (
             <span className="rounded-md bg-room-sage/45 px-2 py-0.5 text-xs font-bold text-room-ink/85">
               Đã nhận được tiền — gói đang được kích hoạt.
@@ -1045,7 +1045,7 @@ function CheckoutModal({ order, payment, status, onCopy, onCancel, onClose, onCh
             <button
               type="button"
               onClick={onCancel}
-              className="cursor-pointer rounded-full px-3.5 py-2 font-display text-sm font-bold text-room-ink/60 ring-1 ring-room-acorn/25 transition hover:bg-room-rain/40 hover:text-room-ink"
+              className="cursor-pointer rounded-full px-3.5 py-2 font-display text-sm font-bold text-room-ink/60 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-rain/40 hover:text-room-ink"
             >
               Huỷ đơn này
             </button>
@@ -1053,7 +1053,7 @@ function CheckoutModal({ order, payment, status, onCopy, onCancel, onClose, onCh
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-full px-3.5 py-2 font-display text-sm font-bold text-room-ink/60 ring-1 ring-room-acorn/25 transition hover:bg-room-oat/70 hover:text-room-ink"
+            className="cursor-pointer rounded-full px-3.5 py-2 font-display text-sm font-bold text-room-ink/60 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-oat/70 hover:text-room-ink"
           >
             Đóng
           </button>
@@ -1069,7 +1069,7 @@ function Row({ label, value, onCopy, highlight }) {
       className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 ring-1 ring-inset ${
         highlight
           ? 'bg-room-bell/25 ring-room-bell/40'
-          : 'bg-room-oat/40 ring-room-acorn/10'
+          : 'bg-room-oat/40 ring-room-acorn/10 dark:ring-room-acorn/30'
       }`}
     >
       <div className="min-w-0">

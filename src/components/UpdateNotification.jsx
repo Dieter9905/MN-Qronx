@@ -96,7 +96,7 @@ export default function UpdateNotification() {
       <div className="relative w-full max-w-lg animate-scale-in">
         {/* Khung giới hạn 90% chiều cao màn hình: đầu + chân (nút bấm) ghim cố định,
             phần nội dung ở giữa tự cuộn — nút "Bỏ qua / Tiếp theo" luôn nhìn thấy. */}
-        <div className="flex max-h-[90dvh] flex-col overflow-hidden rounded-3xl bg-room-paper shadow-[0_28px_56px_-28px_rgb(0_0_0/0.40)] ring-1 ring-room-acorn/25">
+        <div className="flex max-h-[90dvh] flex-col overflow-hidden rounded-3xl bg-room-paper shadow-[0_28px_56px_-28px_rgb(0_0_0/0.40)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           {/* Header phẳng: tên bản cập nhật + phiên bản (không gradient) */}
           <div className="relative shrink-0 px-6 pb-4 pt-6">
             <div className="flex items-center gap-2">

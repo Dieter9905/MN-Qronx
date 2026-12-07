@@ -76,8 +76,8 @@ const VIEWS = [
 // Ô nhập/select trong các panel quản lý: khay giấy + ring Acorn (khớp mật độ
 // py-2 của bản cũ; không dùng RoomInput vì ô nhỏ có width/height riêng như w-[84px]).
 const roomFieldBase =
-  'rounded-xl bg-room-paper text-room-ink ring-1 ring-inset ring-room-acorn/25 ' +
-  'placeholder:text-room-ink/45 transition hover:ring-room-acorn/45 ' +
+  'rounded-xl bg-room-paper text-room-ink ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45 ' +
+  'placeholder:text-room-ink/60 transition hover:ring-room-acorn/45 dark:ring-room-acorn/60 ' +
   'focus:ring-2 focus:ring-room-acorn focus:outline-none cursor-text'
 const roomFieldCls = `${roomFieldBase} w-full px-3 py-2 text-sm`
 const roomFieldSliceCls = `${roomFieldBase} w-[84px] px-2 py-2 text-sm`
@@ -85,7 +85,7 @@ const roomFieldSliceCls = `${roomFieldBase} w-[84px] px-2 py-2 text-sm`
 // Select da phòng (mũi tên Acorn hằn kiểu RoomSelect, diện h-10/pl-2 cho khung nhỏ)
 const roomSelectCls =
   'cursor-pointer appearance-none rounded-xl bg-room-oat/45 pl-3 pr-9 text-sm font-bold text-room-ink ' +
-  'ring-1 ring-inset ring-room-acorn/20 transition hover:bg-room-oat/75 ' +
+  'ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition hover:bg-room-oat/75 ' +
   'focus:ring-2 focus:ring-room-acorn focus:outline-none'
 const roomSelectArrowStyle = {
   backgroundImage: `url("${ROOM_ARROW_URL}")`,
@@ -100,7 +100,7 @@ function RoomStatusChip({ task }) {
   const st = effectiveStatus(task)
   if (st === 'OVERDUE') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-room-blush/45 px-2.5 py-0.5 text-xs font-extrabold on-blush ring-1 ring-room-acorn/20 dark:bg-room-blush/30">
+      <span className="inline-flex items-center gap-1 rounded-full bg-room-blush/45 px-2.5 py-0.5 text-xs font-extrabold on-blush ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30">
         Quá hạn
       </span>
     )
@@ -490,7 +490,7 @@ export default function CalendarPage() {
             <button
               type="button"
               onClick={goToday}
-              className="ml-1 h-10 cursor-pointer rounded-xl bg-room-oat/45 px-4 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/20 transition hover:bg-room-oat/75"
+              className="ml-1 h-10 cursor-pointer rounded-xl bg-room-oat/45 px-4 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition hover:bg-room-oat/75"
             >
               Hôm nay
             </button>
@@ -504,7 +504,7 @@ export default function CalendarPage() {
                 aria-pressed={showSchedule}
                 className={`flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-sm font-bold transition ${
                   showSchedule
-                    ? 'bg-room-moss/60 text-room-ink ring-1 ring-room-acorn/25'
+                    ? 'bg-room-moss/60 text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45'
                     : 'bg-room-oat/45 text-room-ink/65 hover:bg-room-oat/75'
                 }`}
               >
@@ -613,7 +613,7 @@ export default function CalendarPage() {
               <Link
                 key={t.id}
                 to={`/app/tasks/${t.id}`}
-                className="flex items-center gap-3 rounded-2xl bg-room-paper p-3.5 ring-1 ring-room-acorn/20 transition hover:ring-room-acorn/45"
+                className="flex items-center gap-3 rounded-2xl bg-room-paper p-3.5 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 transition hover:ring-room-acorn/45 dark:ring-room-acorn/60"
               >
                 <span
                   className="flex h-11 w-14 shrink-0 flex-col items-center justify-center rounded-xl text-[10px] font-bold"
@@ -696,7 +696,7 @@ function MonthGrid({ year, month, tasksByDay, eventsByDay = {}, selected, onSele
                   {date.getDate()}
                 </span>
                 {dayTasks.length > 0 && (
-                  <span className="rounded-full bg-room-paper px-1.5 text-[10px] font-bold text-room-ink/60 ring-1 ring-room-acorn/20">
+                  <span className="rounded-full bg-room-paper px-1.5 text-[10px] font-bold text-room-ink/60 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
                     {dayTasks.length}
                   </span>
                 )}
@@ -1112,7 +1112,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
       {open && (
         <div className="mt-4 space-y-3">
           {schedules.length === 0 ? (
-            <form onSubmit={submitCreate} className="flex flex-wrap items-end gap-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15">
+            <form onSubmit={submitCreate} className="flex flex-wrap items-end gap-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
               <div className="min-w-[220px] flex-1">
                 <label htmlFor="ws-class-name" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-room-ink/65">Tên lớp học</label>
                 <input id="ws-class-name" value={createName} onChange={(e) => setCreateName(e.target.value)}
@@ -1128,7 +1128,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
             <>
               {/* Kết nối tài khoản trường — luồng chính (giống OneUni) */}
               {school?.connection ? (
-                <div className="rounded-xl bg-room-sage/25 p-3 ring-1 ring-room-acorn/20">
+                <div className="rounded-xl bg-room-sage/25 p-3 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-room-ink">
@@ -1162,7 +1162,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
                   )}
                 </div>
               ) : (
-                <form onSubmit={submitConnect} className="space-y-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15">
+                <form onSubmit={submitConnect} className="space-y-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
                   <p className="text-[12px] font-bold text-room-ink/70">Đăng nhập tài khoản trường</p>
                   <div className="flex flex-wrap items-end gap-2">
                     <div className="min-w-[190px] flex-1">
@@ -1222,7 +1222,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
               )}
 
               <details open={manualOpen} onToggle={(e) => setManualOpen(e.target.open)}
-                className="rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15">
+                className="rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
                 <summary className="cursor-pointer text-[12px] font-bold text-room-ink/60">
                   Nhập thủ công (.ics / CSV) — cho trường chưa hỗ trợ đăng nhập
                 </summary>
@@ -1245,7 +1245,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
                     onClick={() => {
                       if (window.confirm('Xoá sạch toàn bộ tiết học của lớp?')) onClearSlots()
                     }}
-                    className="h-10 cursor-pointer rounded-xl px-3 text-sm font-bold text-room-ink/60 ring-1 ring-inset ring-room-acorn/20 transition hover:bg-room-oat/75 disabled:opacity-60">
+                    className="h-10 cursor-pointer rounded-xl px-3 text-sm font-bold text-room-ink/60 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition hover:bg-room-oat/75 disabled:opacity-60">
                     Xoá lịch
                   </button>
                 )}
@@ -1257,7 +1257,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
               {/* Nguồn thứ hai: cổng trường chỉ cho tải Excel/CSV. Dán nội dung
                   hoặc link tải — cùng đích ScheduleSlot với TKB .ics. */}
               {csvOpen ? (
-                <form onSubmit={submitCsv} className="space-y-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15">
+                <form onSubmit={submitCsv} className="space-y-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
                   <label htmlFor="sched-csv" className="block text-[11px] font-bold uppercase tracking-wide text-room-ink/65">
                     Dán nội dung CSV (cột: Môn học, Thứ, Bắt đầu, Kết thúc, Phòng)
                   </label>
@@ -1288,7 +1288,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
 
               <div className="space-y-1.5">
                 {(school?.slots || []).map((s) => (
-                  <div key={s.scheduleSlotId} className="flex items-center gap-2 rounded-lg bg-room-paper p-2 ring-1 ring-room-acorn/15">
+                  <div key={s.scheduleSlotId} className="flex items-center gap-2 rounded-lg bg-room-paper p-2 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.colorCode || '#8b6f4e' }} aria-hidden="true" />
                     <span className="text-xs font-bold text-room-ink/75">{VI_DAYS_SHORT[s.weekDay === 7 ? 0 : s.weekDay]}</span>
                     <span className="text-xs font-semibold text-room-ink/60">{s.startTime}–{s.endTime}</span>
@@ -1306,7 +1306,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
               </div>
 
               {slotFormOpen ? (
-                <form onSubmit={submitSlot} className="flex flex-wrap items-end gap-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15">
+                <form onSubmit={submitSlot} className="flex flex-wrap items-end gap-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
                   <div className="min-w-[160px] flex-[2]">
                     <label htmlFor="slot-title" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-room-ink/65">Tên môn</label>
                     <input id="slot-title" value={slot.title} onChange={(e) => setSlot({ ...slot, title: e.target.value })}
@@ -1426,7 +1426,7 @@ function ExternalCalendarPanel({ open, onToggle, calendars, onAdd, onRemove, onS
           ))}
 
           {formOpen ? (
-            <form onSubmit={submit} className="flex flex-wrap items-end gap-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15">
+            <form onSubmit={submit} className="flex flex-wrap items-end gap-2 rounded-xl bg-room-oat/35 p-3 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
               <div className="min-w-[220px] flex-1">
                 <label htmlFor="ext-cal-name" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-room-ink/65">Tên lịch</label>
                 <input

@@ -23,7 +23,7 @@ function Chip({ children }) {
 function CardHead({ icon: Icon, title }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-room-moss text-room-ink ring-1 ring-room-acorn/25">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-room-moss text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
         <Icon size={15} weight="bold" />
       </span>
       <h2 className="font-display text-[15px] font-bold text-room-ink">{title}</h2>
@@ -48,8 +48,8 @@ export default function RailCards({ t, lang }) {
   return (
     <aside aria-label={t.r1Title} className="flex flex-col gap-3">
       {/* Hôm nay — ngày thật của hôm nay */}
-      <div className="relative rounded-2xl bg-room-paper/80 p-4 ring-1 ring-room-acorn/25">
-        <span aria-hidden="true" className="absolute -top-2 left-7 h-3 w-14 -rotate-3 rounded-[3px] bg-room-oat/90 ring-1 ring-room-acorn/25" />
+      <div className="relative rounded-2xl bg-room-paper/80 p-4 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
+        <span aria-hidden="true" className="absolute -top-2 left-7 h-3 w-14 -rotate-3 rounded-[3px] bg-room-oat/90 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45" />
         <CardHead icon={CalendarBlank} title={t.r1Title} />
         <p className="mt-2.5 font-display text-lg font-bold capitalize leading-tight text-room-ink">{today}</p>
         <div className="mt-2.5 flex items-center gap-2 border-t border-room-acorn/15 pt-2.5">
@@ -61,8 +61,8 @@ export default function RailCards({ t, lang }) {
       </div>
 
       {/* Chuông đổ đúng hạn — bộ đếm mẫu */}
-      <div className="relative rounded-2xl bg-room-paper/80 p-4 ring-1 ring-room-acorn/25">
-        <span aria-hidden="true" className="absolute -top-2 right-7 h-3 w-14 rotate-2 rounded-[3px] bg-room-moss/90 ring-1 ring-room-acorn/25" />
+      <div className="relative rounded-2xl bg-room-paper/80 p-4 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
+        <span aria-hidden="true" className="absolute -top-2 right-7 h-3 w-14 rotate-2 rounded-[3px] bg-room-moss/90 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45" />
         <CardHead icon={BellRinging} title={t.r2Title} />
         <div className="mt-2 flex items-end gap-2">
           <span className="font-display text-3xl font-bold leading-none text-room-ink">1.284</span>
@@ -72,8 +72,8 @@ export default function RailCards({ t, lang }) {
       </div>
 
       {/* Nhật ký đúng hạn — sổ tay mẫu */}
-      <div className="relative rounded-2xl bg-room-paper/80 p-4 ring-1 ring-room-acorn/25">
-        <span aria-hidden="true" className="absolute -top-2 left-8 h-3 w-14 -rotate-2 rounded-[3px] bg-room-oat/90 ring-1 ring-room-acorn/25" />
+      <div className="relative rounded-2xl bg-room-paper/80 p-4 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
+        <span aria-hidden="true" className="absolute -top-2 left-8 h-3 w-14 -rotate-2 rounded-[3px] bg-room-oat/90 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45" />
         <div className="flex items-center justify-between">
           <CardHead icon={ListChecks} title={t.r3Title} />
           <Chip>{t.roomChip}</Chip>

@@ -16,7 +16,7 @@ export default function SupportBadge({ admin = false, tone = 'navy', className =
     <span
       className={`rounded-full px-1.5 py-px text-[10px] font-extrabold ${
         tone === 'room'
-          ? 'bg-room-blush on-blush ring-1 ring-room-acorn/30'
+          ? 'bg-room-blush on-blush ring-1 ring-room-acorn/30 dark:ring-room-acorn/50'
           : 'bg-rose-500 text-white'
       } ${className}`}
       aria-label={`${count} tin nhắn hỗ trợ chưa đọc`}

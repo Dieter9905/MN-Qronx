@@ -93,7 +93,7 @@ export default function AssignedPage() {
           <button
             type="button"
             onClick={() => setShowDone((s) => !s)}
-            className="cursor-pointer rounded-full bg-room-paper px-3.5 py-1.5 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/30 transition hover:-translate-y-px hover:bg-room-oat/60 hover:text-room-ink"
+            className="cursor-pointer rounded-full bg-room-paper px-3.5 py-1.5 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/30 dark:ring-room-acorn/50 transition hover:-translate-y-px hover:bg-room-oat/60 hover:text-room-ink"
           >
             {showDone ? `Chỉ hiện việc chưa xong (${open.length})` : `Hiện cả việc đã báo xong (${done.length})`}
           </button>
@@ -119,7 +119,7 @@ export default function AssignedPage() {
             // timeUntil trả null khi đã qua hạn — nối thẳng vào chuỗi sẽ ra "còn null"
             const left = !item.isDone && !item.closed ? timeUntil(item.dueAt) : null
             return (
-            <li key={item.shareId} className="rounded-2xl bg-room-paper p-4 ring-1 ring-room-acorn/25 transition hover:ring-room-acorn/50 sm:p-5">
+            <li key={item.shareId} className="rounded-2xl bg-room-paper p-4 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:ring-room-acorn/50 dark:ring-room-acorn/60 sm:p-5">
               <div className="flex items-start gap-3">
                 <button
                   type="button"
@@ -163,7 +163,7 @@ export default function AssignedPage() {
                   </div>
 
                   <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-room-ink/65">
-                    <span className={`inline-flex items-center gap-1.5 ${item.dueOverdue && !item.isDone ? 'rounded-md bg-room-blush/45 px-1.5 py-0.5 font-bold text-room-ink/85 dark:bg-room-blush/30' : ''}`}>
+                    <span className={`inline-flex items-center gap-1.5 ${item.dueOverdue && !item.isDone ? 'rounded-md bg-room-blush/45 px-1.5 py-0.5 font-bold on-blush dark:bg-room-blush/30' : ''}`}>
                       <Clock size={14} weight="bold" />
                       {formatRelativeDay(item.dueAt)} · {formatDateTime(item.dueAt)}
                       {left ? ` · còn ${left}` : ''}
@@ -182,7 +182,7 @@ export default function AssignedPage() {
                   )}
 
                   {item.note && (
-                    <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-room-oat/35 p-2.5 text-xs font-semibold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15">
+                    <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-room-oat/35 p-2.5 text-xs font-semibold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
                       <ChatCircleText size={14} weight="bold" className="mt-0.5 shrink-0 text-room-acorn" />
                       <span>“{item.note}”</span>
                     </p>
@@ -199,7 +199,7 @@ export default function AssignedPage() {
                       {item.assignedBy?.fullName || 'Ai đó'} nhờ bạn
                     </span>
                     {item.isDone && item.doneAt && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-room-sage/45 px-2 py-0.5 font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-room-sage/45 px-2 py-0.5 font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
                         <Check size={14} weight="bold" /> Bạn đã báo xong {formatDateTime(item.doneAt)}
                       </span>
                     )}

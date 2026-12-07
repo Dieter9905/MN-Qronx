@@ -61,7 +61,7 @@ const PRESET_REMINDERS = [
 const countChipCls =
   'rounded-full bg-room-oat/70 px-2 py-0.5 text-xs font-bold text-room-ink/60'
 const proChipCls =
-  'rounded-full bg-room-oat/70 px-2 py-0.5 text-[11px] font-bold text-room-ink/70 ring-1 ring-room-acorn/30'
+  'rounded-full bg-room-oat/70 px-2 py-0.5 text-[11px] font-bold text-room-ink/70 ring-1 ring-room-acorn/30 dark:ring-room-acorn/50'
 
 export default function TaskFormPage() {
   const { id } = useParams()
@@ -334,9 +334,9 @@ export default function TaskFormPage() {
 
   // Chips lùi sẵn của nhắc nhở + vien chọn Nhắc dai — cùng một da pill Oat
   const chipInactiveCls =
-    'cursor-pointer rounded-full bg-room-oat/45 px-3.5 py-1.5 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 transition hover:bg-room-oat/75'
+    'cursor-pointer rounded-full bg-room-oat/45 px-3.5 py-1.5 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition hover:bg-room-oat/75'
   const chipActiveCls =
-    'cursor-pointer rounded-full bg-room-acorn px-3.5 py-1.5 text-xs font-bold text-room-paper ring-1 ring-inset ring-room-acorn/40 transition'
+    'cursor-pointer rounded-full bg-room-acorn px-3.5 py-1.5 text-xs font-bold text-room-paper ring-1 ring-inset ring-room-acorn/40 dark:ring-room-acorn/60 transition'
 
   return (
     <div className="mx-auto max-w-3xl animate-fade-in">
@@ -443,8 +443,8 @@ export default function TaskFormPage() {
                         title={day.long}
                         className={`flex h-10 w-12 cursor-pointer items-center justify-center rounded-xl text-sm font-bold transition ${
                           active
-                            ? 'bg-room-acorn text-room-paper ring-1 ring-inset ring-room-acorn/40'
-                            : 'bg-room-oat/45 text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 hover:bg-room-oat/75'
+                            ? 'bg-room-acorn text-room-paper ring-1 ring-inset ring-room-acorn/40 dark:ring-room-acorn/60'
+                            : 'bg-room-oat/45 text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 hover:bg-room-oat/75'
                         }`}
                       >
                         {day.label}
@@ -566,7 +566,7 @@ export default function TaskFormPage() {
               ))}
             </div>
           ) : (
-            <div className="mt-3 rounded-xl bg-room-oat/45 p-3 ring-1 ring-inset ring-room-acorn/15">
+            <div className="mt-3 rounded-xl bg-room-oat/45 p-3 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
               <p className="flex items-start gap-2 text-xs font-semibold text-room-ink/70">
                 <LockSimple size={15} className="mt-0.5 shrink-0" />
                 <span>
@@ -617,7 +617,7 @@ export default function TaskFormPage() {
         </RoomCard>
 
         {/* Hành động */}
-        <div className="sticky bottom-20 z-20 flex flex-col-reverse gap-2 rounded-2xl bg-room-paper p-3 ring-1 ring-room-acorn/25 shadow-[0_18px_30px_-20px_rgb(0_0_0/0.35)] sm:flex-row sm:justify-end lg:bottom-4">
+        <div className="sticky bottom-20 z-20 flex flex-col-reverse gap-2 rounded-2xl bg-room-paper p-3 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 shadow-[0_18px_30px_-20px_rgb(0_0_0/0.35)] sm:flex-row sm:justify-end lg:bottom-4">
           <Link to={isEdit ? `/app/tasks/${id}` : '/app/tasks'} className="sm:inline-block">
             <RoomButton variant="secondary" fullWidth className="sm:w-auto">Hủy</RoomButton>
           </Link>

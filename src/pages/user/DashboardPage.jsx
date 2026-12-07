@@ -63,7 +63,7 @@ function OverviewCell({ icon: Icon, label, value, to }) {
   return (
     <Link
       to={to}
-      className="group flex items-center justify-between gap-2 rounded-xl bg-room-paper px-3.5 py-3 ring-1 ring-room-acorn/20 transition-colors hover:ring-room-acorn/45"
+      className="group flex items-center justify-between gap-2 rounded-xl bg-room-paper px-3.5 py-3 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 transition-colors hover:ring-room-acorn/45 dark:ring-room-acorn/60"
     >
       <span className="min-w-0">
         {/* Tay nắm ngăn kéo: chi tiết đồ đạc, không phải icon trang trí */}
@@ -196,7 +196,7 @@ export default function DashboardPage() {
             {user?.avatarUrl ? (
               <img src={user.avatarUrl} alt="" className="h-11 w-11 rounded-full object-cover" />
             ) : (
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-room-oat font-display text-sm font-bold text-room-ink ring-1 ring-room-acorn/25">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-room-oat font-display text-sm font-bold text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
                 {initials ? (
                   initials
                 ) : (
@@ -238,7 +238,7 @@ export default function DashboardPage() {
             chạy giờ thật), giờ kèm số liệu thật của chính bạn trên bệ bàn. */}
         <section
           aria-label={t.roomWallLabel}
-          className="relative overflow-hidden rounded-[1.8rem] bg-room-oat/30 ring-1 ring-room-acorn/25"
+          className="relative overflow-hidden rounded-[1.8rem] bg-room-oat/30 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45"
         >
           <div className="room-wallpaper px-1 pb-1 pt-3 sm:px-4 sm:pt-4">
             {/* Món việc trên bàn là phím thật: bấm mở đúng chi tiết việc đó */}
@@ -285,7 +285,7 @@ export default function DashboardPage() {
           billing.daysLeft <= 7 && (
             <Link
               to="/app/billing"
-              className="group flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-room-oat/50 px-4 py-3.5 ring-1 ring-room-acorn/20 transition hover:bg-room-oat/70"
+              className="group flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-room-oat/50 px-4 py-3.5 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 transition hover:bg-room-oat/70"
             >
               <span className="flex items-center gap-3">
                 <BellRinging size={20} weight="bold" className="text-room-acorn" />
@@ -301,7 +301,7 @@ export default function DashboardPage() {
                   </p>
                 </span>
               </span>
-              <span className="flex items-center gap-1.5 rounded-full bg-room-paper px-3.5 py-2 text-xs font-bold text-room-ink ring-1 ring-room-acorn/30 transition group-hover:bg-room-oat/60">
+              <span className="flex items-center gap-1.5 rounded-full bg-room-paper px-3.5 py-2 text-xs font-bold text-room-ink ring-1 ring-room-acorn/30 dark:ring-room-acorn/50 transition group-hover:bg-room-oat/60">
                 Gia hạn ngay <ArrowRight size={14} weight="bold" />
               </span>
             </Link>
@@ -311,7 +311,7 @@ export default function DashboardPage() {
             hoàn thành ngay từ hàng, hàng trôi hạn tự nhiên là Blush */}
         {/* Mặt bàn chính: thẻ giấy phẳng — signature tape chỉ sống một lần
             trên sticker tủ phải (contract), không dán thứ hai */}
-        <section className="relative rounded-2xl bg-room-paper px-4 py-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 sm:px-5 sm:py-5">
+        <section className="relative rounded-2xl bg-room-paper px-4 py-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 sm:px-5 sm:py-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-baseline gap-2.5">
               <span className="font-display text-lg font-bold text-room-ink">{t.todaySchedule}</span>
@@ -357,10 +357,10 @@ export default function DashboardPage() {
       {/* ─── TỦ THÔNG TIN (cánh phải) ─────────────────────── */}
       <aside className="space-y-4">
         {/* Sticker dán tape "Nhật ký đúng hạn": signature duy nhất của phòng */}
-        <div className="relative rounded-2xl bg-room-paper/85 px-5 pb-5 pt-6 shadow-[0_14px_30px_-18px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25">
+        <div className="relative rounded-2xl bg-room-paper/85 px-5 pb-5 pt-6 shadow-[0_14px_30px_-18px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <span
             aria-hidden="true"
-            className="absolute -top-2.5 left-6 h-3 w-12 rotate-[-5deg] rounded-[3px] bg-room-oat/90 ring-1 ring-room-acorn/20"
+            className="absolute -top-2.5 left-6 h-3 w-12 rotate-[-5deg] rounded-[3px] bg-room-oat/90 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40"
           />
           <p className="text-[12px] font-bold text-room-ink/65">{t.loginReward}</p>
           <div className="mt-1.5 flex items-end gap-2.5">
@@ -378,7 +378,7 @@ export default function DashboardPage() {
           </p>
           <Link
             to="/app/rewards"
-            className="group mt-3.5 flex h-9 items-center justify-center gap-2 rounded-full text-[13px] font-bold text-room-ink ring-1 ring-room-acorn/40 transition hover:bg-room-oat/60"
+            className="group mt-3.5 flex h-9 items-center justify-center gap-2 rounded-full text-[13px] font-bold text-room-ink ring-1 ring-room-acorn/40 dark:ring-room-acorn/60 transition hover:bg-room-oat/60"
           >
             <Gift size={16} weight="bold" /> {t.claimReward}
           </Link>
@@ -395,7 +395,7 @@ export default function DashboardPage() {
         </section>
 
         {/* Thống kê nhanh: vòng % nét Acorn + chú giải (giữ logic tính %) */}
-        <section className="rounded-2xl bg-room-paper p-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 sm:p-5">
+        <section className="rounded-2xl bg-room-paper p-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-display text-[15px] font-bold text-room-ink">
               <CalendarDots size={17} weight="bold" className="text-room-acorn" />
@@ -424,7 +424,7 @@ export default function DashboardPage() {
         {/* Trợ lý AI: hàng nhỏ trong tủ */}
         <Link
           to="/app/ai"
-          className="group flex items-center gap-3.5 rounded-2xl bg-room-paper p-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 transition hover:ring-room-acorn/45"
+          className="group flex items-center gap-3.5 rounded-2xl bg-room-paper p-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:ring-room-acorn/45 dark:ring-room-acorn/60"
         >
           <Brain size={22} weight="bold" className="shrink-0 text-room-acorn" />
           <span className="min-w-0 flex-1">
@@ -435,7 +435,7 @@ export default function DashboardPage() {
         </Link>
 
         {/* Note Moss: gợi động lực + mời thử chuông (copy giữ nguyên vai) */}
-        <div className="rounded-2xl bg-room-moss/60 px-4 py-3.5 ring-1 ring-room-acorn/20">
+        <div className="rounded-2xl bg-room-moss/60 px-4 py-3.5 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
           <div className="flex items-start gap-3">
             <Mountains size={20} weight="bold" className="mt-0.5 shrink-0 text-room-acorn" />
             <div>
@@ -444,7 +444,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-        <div className="rounded-2xl bg-room-moss/60 px-4 py-3.5 ring-1 ring-room-acorn/20 group/try">
+        <div className="rounded-2xl bg-room-moss/60 px-4 py-3.5 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 group/try">
           <div className="flex items-start gap-3">
             <BellRinging size={20} weight="bold" className="mt-0.5 shrink-0 text-room-bell" />
             <div className="min-w-0 flex-1">
@@ -452,7 +452,7 @@ export default function DashboardPage() {
               <p className="mt-0.5 text-[12.5px] font-semibold leading-relaxed text-room-ink/70">{t.tryAlarmDesc}</p>
               <Link
                 to="/app/tasks"
-                className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-room-ink ring-1 ring-room-acorn/40 transition hover:bg-room-oat/60"
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-room-ink ring-1 ring-room-acorn/40 dark:ring-room-acorn/60 transition hover:bg-room-oat/60"
               >
                 {t.tryAlarmBtn} <ArrowRight size={12} weight="bold" />
               </Link>
@@ -463,7 +463,7 @@ export default function DashboardPage() {
         {/* Thẻ nhận thưởng mỗi ngày: hàng nhỏ cuối tủ (🎁 → icon Gift) */}
         <Link
           to="/app/rewards"
-          className="group flex items-center gap-3 rounded-2xl bg-room-paper p-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 transition hover:ring-room-acorn/45"
+          className="group flex items-center gap-3 rounded-2xl bg-room-paper p-4 shadow-[0_18px_34px_-22px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:ring-room-acorn/45 dark:ring-room-acorn/60"
         >
           <Gift size={20} weight="bold" className="shrink-0 text-room-acorn" />
           <span className="min-w-0 flex-1">

@@ -279,7 +279,7 @@ export default function TaskDetailPage() {
                   Rain chỉ là trung tính, Sage khi xong (mục đích cá nhân giữ đúng
                   dữ liệu TASK_STATUS/PRIORITY, không đụng điệu navy dùng chỗ khác) */}
               {late ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-room-blush/45 px-2.5 py-0.5 text-xs font-extrabold on-blush ring-1 ring-room-acorn/20 dark:bg-room-blush/30">
+                <span className="inline-flex items-center gap-1 rounded-full bg-room-blush/45 px-2.5 py-0.5 text-xs font-extrabold on-blush ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30">
                   <Alarm size={12} weight="bold" /> {statusInfo.label}
                 </span>
               ) : statusInfo && !closed ? (
@@ -324,7 +324,7 @@ export default function TaskDetailPage() {
               ) : null}
             </p>
             {isOverdue(task) && (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-room-blush/45 px-3 py-1 text-xs font-extrabold on-blush ring-1 ring-room-acorn/20 dark:bg-room-blush/30">
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-room-blush/45 px-3 py-1 text-xs font-extrabold on-blush ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30">
                 <Clock size={13} weight="bold" /> Công việc đã quá hạn
               </p>
             )}
@@ -341,7 +341,7 @@ export default function TaskDetailPage() {
               <DotsThree size={24} weight="bold" />
             </button>
             {menuOpen && (
-              <div role="menu" className="absolute right-0 top-11 z-20 w-48 overflow-hidden rounded-xl bg-room-paper py-1.5 ring-1 ring-room-acorn/25 animate-scale-in">
+              <div role="menu" className="absolute right-0 top-11 z-20 w-48 overflow-hidden rounded-xl bg-room-paper py-1.5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 animate-scale-in">
                 <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); navigate(`/app/tasks/${task.id}/edit`) }} className="menu-item">
                   <PencilSimple size={17} weight="bold" /> Sửa công việc
                 </button>
@@ -519,7 +519,7 @@ export default function TaskDetailPage() {
             <Users size={19} weight="fill" className="text-room-acorn" />
             Nhờ người khác làm
           </h2>
-          <span className="rounded-full bg-room-oat/70 px-2 py-0.5 text-[11px] font-bold text-room-ink/70 ring-1 ring-room-acorn/30">
+          <span className="rounded-full bg-room-oat/70 px-2 py-0.5 text-[11px] font-bold text-room-ink/70 ring-1 ring-room-acorn/30 dark:ring-room-acorn/50">
             PRO
           </span>
           {assignees.length > 0 && (
@@ -534,7 +534,7 @@ export default function TaskDetailPage() {
         </p>
 
         {!isPro ? (
-          <div className="mt-3 rounded-xl bg-room-oat/45 p-3 ring-1 ring-inset ring-room-acorn/15">
+          <div className="mt-3 rounded-xl bg-room-oat/45 p-3 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
             <p className="flex items-start gap-2 text-xs font-semibold text-room-ink/70">
               <LockSimple size={15} className="mt-0.5 shrink-0" />
               <span>
@@ -555,7 +555,7 @@ export default function TaskDetailPage() {
                     key={s.shareId}
                     className="flex items-center gap-3 rounded-xl bg-room-oat/50 px-3.5 py-2.5"
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-room-acorn/25 bg-room-paper">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 bg-room-paper">
                       {s.doneAt ? <SealCheck size={17} weight="bold" className="text-room-sage" /> : <Users size={17} weight="bold" className="text-room-ink/65" />}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -622,7 +622,7 @@ export default function TaskDetailPage() {
                 cùng nhận chuông rồi cùng đoán, và việc rơi vào tay người không
                 biết mình có việc. */}
             {!closed && task.repeatType !== 'NONE' && assignees.length >= 2 && (
-              <div className="mt-4 rounded-xl bg-room-oat/40 p-3 ring-1 ring-inset ring-room-acorn/15">
+              <div className="mt-4 rounded-xl bg-room-oat/40 p-3 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
                 <RoomToggle
                   checked={rotation.enabled}
                   onChange={(next) => onRotation({ enabled: next })}

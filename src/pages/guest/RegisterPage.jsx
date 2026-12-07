@@ -121,7 +121,7 @@ export default function RegisterPage() {
       subtitle="Bắt đầu quản lý thời gian và công việc đúng hạn với MN-Qronx – miễn phí."
     >
       {serverError && (
-        <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-room-rain/30 p-3.5 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25">
+        <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-room-rain/30 p-3.5 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <WarningCircle size={18} className="mt-0.5 shrink-0" weight="bold" />
           {serverError}
         </div>
@@ -161,7 +161,7 @@ export default function RegisterPage() {
         </div>
 
         {devCode && (
-          <div className="flex items-start gap-2.5 rounded-2xl bg-room-moss/70 px-4 py-3 text-[13px] font-semibold leading-relaxed text-room-ink ring-1 ring-room-acorn/25">
+          <div className="flex items-start gap-2.5 rounded-2xl bg-room-moss/70 px-4 py-3 text-[13px] font-semibold leading-relaxed text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
             <Lightbulb size={16} weight="bold" className="mt-0.5 shrink-0 text-room-acorn" />
             <span>
               Chưa gửi được email – mã xác nhận của bạn là{' '}

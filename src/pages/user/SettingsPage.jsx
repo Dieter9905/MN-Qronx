@@ -330,7 +330,7 @@ export default function SettingsPage() {
       </div>
 
       <div
-        className="flex gap-1 rounded-xl bg-room-oat/70 p-1 ring-1 ring-room-acorn/15"
+        className="flex gap-1 rounded-xl bg-room-oat/70 p-1 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35"
         role="tablist"
         aria-label="Cài đặt"
       >
@@ -343,7 +343,7 @@ export default function SettingsPage() {
             onClick={() => setTab(t.value)}
             className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 font-display text-sm font-bold transition ${
               tab === t.value
-                ? 'bg-room-paper text-room-ink shadow-[0_6px_12px_-8px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/30'
+                ? 'bg-room-paper text-room-ink shadow-[0_6px_12px_-8px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/30 dark:ring-room-acorn/50'
                 : 'text-room-ink/65 hover:text-room-ink'
             }`}
           >
@@ -393,7 +393,7 @@ export default function SettingsPage() {
 
             {/* Nhập âm thanh MP3 từ máy – Plus/Pro */}
             {isPaid ? (
-              <div className="mt-3 space-y-2 rounded-xl bg-room-oat/40 p-3 ring-1 ring-inset ring-room-acorn/15">
+              <div className="mt-3 space-y-2 rounded-xl bg-room-oat/40 p-3 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-1.5 text-xs font-bold text-room-ink/70">
                     <MusicNotes size={15} weight="bold" className="text-room-bell" />
@@ -425,7 +425,7 @@ export default function SettingsPage() {
                 ) : (
                   <ul className="grid gap-1.5 sm:grid-cols-2">
                     {customSounds.map((s) => (
-                      <li key={s.id} className="flex items-center gap-2 rounded-lg bg-room-paper px-2.5 py-2 ring-1 ring-inset ring-room-acorn/20">
+                      <li key={s.id} className="flex items-center gap-2 rounded-lg bg-room-paper px-2.5 py-2 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
                         <span
                           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                             settings?.alarmSound === `custom:${s.id}`
@@ -544,7 +544,7 @@ export default function SettingsPage() {
                   </span>
                 </div>
                 {testMailPreview && (
-                  <div className="mt-2 rounded-xl bg-room-oat/45 p-3 ring-1 ring-inset ring-room-acorn/15">
+                  <div className="mt-2 rounded-xl bg-room-oat/45 p-3 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
                     <p className="text-xs font-bold text-room-ink/85">
                       {testMailPreview.sent
                         ? `Đã gửi tới ${testMailPreview.email}`
@@ -556,7 +556,7 @@ export default function SettingsPage() {
                       </p>
                     )}
                     {testMailPreview.preview && (
-                      <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-room-paper p-2.5 text-[11px] font-semibold leading-relaxed text-room-ink/70 ring-1 ring-inset ring-room-acorn/20">
+                      <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-room-paper p-2.5 text-[11px] font-semibold leading-relaxed text-room-ink/70 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
                         {testMailPreview.preview}
                       </pre>
                     )}
@@ -606,8 +606,8 @@ export default function SettingsPage() {
               {devices.map((d) => {
                 const Icon = platformIcon(d.platform)
                 return (
-                  <li key={d.id} className="flex items-center gap-4 rounded-xl bg-room-oat/40 p-3.5 ring-1 ring-inset ring-room-acorn/10">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-room-paper text-room-acorn ring-1 ring-inset ring-room-acorn/20">
+                  <li key={d.id} className="flex items-center gap-4 rounded-xl bg-room-oat/40 p-3.5 ring-1 ring-inset ring-room-acorn/10 dark:ring-room-acorn/30">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-room-paper text-room-acorn ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
                       <Icon size={21} weight="duotone" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -619,7 +619,7 @@ export default function SettingsPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmDevice(d)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 font-display text-[13px] font-bold text-room-ink/65 ring-1 ring-room-acorn/25 transition hover:bg-room-rain/40 hover:text-room-ink"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 font-display text-[13px] font-bold text-room-ink/65 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-rain/40 hover:text-room-ink"
                     >
                       <Trash size={14} weight="bold" />
                       Gỡ
@@ -653,7 +653,7 @@ export default function SettingsPage() {
                 onFocus={(e) => e.target.select()}
                 placeholder="Đang tạo link…"
                 aria-label="Link lịch .ics"
-                className="h-11 min-w-0 flex-1 truncate rounded-xl bg-room-oat/40 px-3.5 font-mono text-xs font-semibold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 outline-none transition focus:ring-2 focus:ring-room-acorn"
+                className="h-11 min-w-0 flex-1 truncate rounded-xl bg-room-oat/40 px-3.5 font-mono text-xs font-semibold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 outline-none transition focus:ring-2 focus:ring-room-acorn"
               />
               <RoomButton variant="secondary" icon={Copy} onClick={copyIcsUrl} disabled={!icsUrl}>
                 Copy
@@ -702,7 +702,7 @@ export default function SettingsPage() {
           </span>
         </Link>
         <Link to="/app/profile" className="flex items-center gap-3 rounded-xl p-3.5 transition hover:bg-room-oat/60">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-room-oat/60 text-room-acorn ring-1 ring-inset ring-room-acorn/25">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-room-oat/60 text-room-acorn ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
             <UserCircle size={20} weight="duotone" />
           </span>
           <span className="flex-1">

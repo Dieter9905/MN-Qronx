@@ -402,16 +402,16 @@ export default function AiTaskChat({ onTasksCreated }) {
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl bg-room-paper ring-1 ring-room-acorn/25">
+    <section className="overflow-hidden rounded-2xl bg-room-paper ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
       <div className="flex items-center justify-between border-b border-room-acorn/15 bg-room-oat/35 px-5 py-4">
         <h2 className="flex items-center gap-2 font-display font-bold text-room-ink">
-          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25">
+          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
             <Brain size={18} weight="duotone" />
           </span>
           Trợ lý AI – tạo việc & ra lệnh
         </h2>
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-room-oat/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/20">
+          <span className="rounded-full bg-room-oat/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
             {usedAI === null ? 'AI + Local' : usedAI ? 'AI riêng' : 'Local AI'}
           </span>
           {messages.length > 1 && (
@@ -435,7 +435,7 @@ export default function AiTaskChat({ onTasksCreated }) {
               className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                 m.role === 'user'
                   ? 'bg-room-acorn text-room-paper shadow-[0_14px_26px_-12px_rgb(0_0_0/0.30)]'
-                  : 'bg-room-oat/40 text-room-ink/85 ring-1 ring-inset ring-room-acorn/20'
+                  : 'bg-room-oat/40 text-room-ink/85 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40'
               }`}
             >
               <p className="whitespace-pre-wrap">{m.text}</p>
@@ -450,7 +450,7 @@ export default function AiTaskChat({ onTasksCreated }) {
                     return (
                       <div
                         key={task.id}
-                        className="flex items-center justify-between gap-2 rounded-xl bg-room-paper px-3 py-2 ring-1 ring-room-acorn/20"
+                        className="flex items-center justify-between gap-2 rounded-xl bg-room-paper px-3 py-2 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40"
                       >
                         <button
                           type="button"
@@ -469,7 +469,7 @@ export default function AiTaskChat({ onTasksCreated }) {
                           </p>
                         </button>
                         {isDone ? (
-                          <span className="shrink-0 rounded-full bg-room-sage/45 px-2 py-0.5 text-[11px] font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20">{doneLabel}</span>
+                          <span className="shrink-0 rounded-full bg-room-sage/45 px-2 py-0.5 text-[11px] font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">{doneLabel}</span>
                         ) : m.command.cancelled ? (
                           <span className="shrink-0 text-[11px] font-bold text-room-ink/60">Đã bỏ qua</span>
                         ) : m.command.expired ? (
@@ -494,7 +494,7 @@ export default function AiTaskChat({ onTasksCreated }) {
                     <button
                       type="button"
                       onClick={() => cancelCommand(m.id)}
-                      className="cursor-pointer rounded-full bg-room-oat/40 px-3 py-1.5 text-[11px] font-bold text-room-ink/65 ring-1 ring-inset ring-room-acorn/15 hover:bg-room-oat/60"
+                      className="cursor-pointer rounded-full bg-room-oat/40 px-3 py-1.5 text-[11px] font-bold text-room-ink/65 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35 hover:bg-room-oat/60"
                     >
                       Bỏ qua
                     </button>
@@ -509,7 +509,7 @@ export default function AiTaskChat({ onTasksCreated }) {
               {m.tasks?.length > 0 && (
                 <div className="mt-3 space-y-2.5">
                   {m.tasks.map((t, i) => (
-                    <div key={i} className="rounded-xl bg-room-paper p-3 text-left ring-1 ring-room-acorn/20">
+                    <div key={i} className="rounded-xl bg-room-paper p-3 text-left ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-extrabold text-room-acorn">Việc {i + 1}{m.done ? ' · đã tạo' : ''}</span>
                         {!m.done && (
@@ -523,14 +523,14 @@ export default function AiTaskChat({ onTasksCreated }) {
                         disabled={m.done}
                         onChange={(e) => updateTask(m.id, i, { title: e.target.value })}
                         placeholder="Tiêu đề công việc *"
-                        className="mt-1.5 h-10 w-full rounded-lg bg-room-oat/40 px-3 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/20 transition focus:ring-2 focus:ring-room-acorn focus:outline-none"
+                        className="mt-1.5 h-10 w-full rounded-lg bg-room-oat/40 px-3 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition focus:ring-2 focus:ring-room-acorn focus:outline-none"
                       />
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
                         <select
                           value={t.categoryId}
                           disabled={m.done}
                           onChange={(e) => updateTask(m.id, i, { categoryId: e.target.value })}
-                          className="h-10 cursor-pointer rounded-lg bg-room-oat/40 px-2 text-xs font-semibold text-room-ink/75 ring-1 ring-inset ring-room-acorn/20"
+                          className="h-10 cursor-pointer rounded-lg bg-room-oat/40 px-2 text-xs font-semibold text-room-ink/75 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40"
                         >
                           <option value="">Không phân loại</option>
                           {categories.map((c) => (
@@ -542,7 +542,7 @@ export default function AiTaskChat({ onTasksCreated }) {
                           value={t.dueAtLocal}
                           disabled={m.done}
                           onChange={(e) => updateTask(m.id, i, { dueAtLocal: e.target.value })}
-                          className="h-10 rounded-lg bg-room-oat/40 px-2 text-xs font-semibold text-room-ink/75 ring-1 ring-inset ring-room-acorn/20"
+                          className="h-10 rounded-lg bg-room-oat/40 px-2 text-xs font-semibold text-room-ink/75 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40"
                         />
                       </div>
                       <div className="mt-2 flex flex-wrap gap-1.5">
@@ -555,7 +555,7 @@ export default function AiTaskChat({ onTasksCreated }) {
                             className={`rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset transition ${
                               t.priority === p
                                 ? 'bg-room-acorn text-room-paper ring-room-acorn'
-                                : 'bg-room-oat/40 text-room-ink/65 ring-room-acorn/20 hover:bg-room-oat/60'
+                                : 'bg-room-oat/40 text-room-ink/65 ring-room-acorn/20 dark:ring-room-acorn/40 hover:bg-room-oat/60'
                             }`}
                           >
                             {PRIORITY[p]?.label || p}
@@ -567,7 +567,7 @@ export default function AiTaskChat({ onTasksCreated }) {
                           value={t.repeatType}
                           disabled={m.done}
                           onChange={(e) => updateTask(m.id, i, { repeatType: e.target.value })}
-                          className="h-9 cursor-pointer rounded-lg bg-room-oat/40 px-2 text-[11px] font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/20"
+                          className="h-9 cursor-pointer rounded-lg bg-room-oat/40 px-2 text-[11px] font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40"
                         >
                           {REPEAT_TYPE_LIST.map((r) => (
                             <option key={r.value} value={r.value}>{r.label}</option>
@@ -582,7 +582,7 @@ export default function AiTaskChat({ onTasksCreated }) {
                             className={`rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset transition ${
                               t.reminderOffsets.includes(r.offset)
                                 ? 'bg-room-bell text-room-ink ring-room-bell'
-                                : 'bg-room-oat/40 text-room-ink/65 ring-room-acorn/20 hover:bg-room-oat/60'
+                                : 'bg-room-oat/40 text-room-ink/65 ring-room-acorn/20 dark:ring-room-acorn/40 hover:bg-room-oat/60'
                             }`}
                           >
                             {r.label}
@@ -629,7 +629,7 @@ export default function AiTaskChat({ onTasksCreated }) {
         ))}
         {busy && (
           <div className="flex justify-start">
-            <div className="flex items-center gap-2 rounded-2xl bg-room-oat/40 px-3.5 py-2.5 text-sm font-bold text-room-acorn ring-1 ring-inset ring-room-acorn/20">
+            <div className="flex items-center gap-2 rounded-2xl bg-room-oat/40 px-3.5 py-2.5 text-sm font-bold text-room-acorn ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-room-acorn/30 border-t-room-acorn" /> AI đang phân tích…
             </div>
           </div>
@@ -651,7 +651,7 @@ export default function AiTaskChat({ onTasksCreated }) {
               key={q}
               type="button"
               onClick={() => handleSend(q)}
-              className="cursor-pointer rounded-full bg-room-oat/40 px-2.5 py-1 text-[11px] font-semibold text-room-ink/60 ring-1 ring-inset ring-room-acorn/15 transition hover:bg-room-oat/60 hover:text-room-ink"
+              className="cursor-pointer rounded-full bg-room-oat/40 px-2.5 py-1 text-[11px] font-semibold text-room-ink/60 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35 transition hover:bg-room-oat/60 hover:text-room-ink"
             >
               {q.length > 42 ? q.slice(0, 42) + '…' : q}
             </button>
@@ -668,7 +668,7 @@ export default function AiTaskChat({ onTasksCreated }) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Nhập nhiều việc một lúc, vd: Sáng 7h tập gym. Chiều 2h họp team…"
-            className="h-11 flex-1 rounded-xl bg-room-oat/40 px-3.5 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 transition placeholder:text-room-ink/45 focus:ring-2 focus:ring-room-acorn focus:outline-none"
+            className="h-11 flex-1 rounded-xl bg-room-oat/40 px-3.5 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition placeholder:text-room-ink/60 focus:ring-2 focus:ring-room-acorn focus:outline-none"
           />
           <VoiceButton
             onText={onVoiceText}

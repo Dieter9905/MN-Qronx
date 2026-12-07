@@ -86,7 +86,7 @@ export default function MascotBot() {
         <div
           role="dialog"
           aria-label="Gợi ý từ trợ lý nhỏ"
-          className="bot-bubble mb-2 w-60 rounded-2xl bg-room-paper p-3 shadow-[0_16px_34px_-20px_rgb(0_0_0/0.35)] ring-1 ring-room-acorn/25"
+          className="bot-bubble mb-2 w-60 rounded-2xl bg-room-paper p-3 shadow-[0_16px_34px_-20px_rgb(0_0_0/0.35)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45"
         >
           <div className="flex items-start gap-2">
             <p className="flex-1 text-xs font-semibold leading-relaxed text-room-ink/85">
@@ -106,7 +106,7 @@ export default function MascotBot() {
               <Link
                 key={a.to + a.label}
                 to={a.to}
-                className="inline-flex items-center gap-1 rounded-full bg-room-paper px-2.5 py-1 text-[11px] font-bold text-room-ink ring-1 ring-room-acorn/35 transition hover:bg-room-oat/60"
+                className="inline-flex items-center gap-1 rounded-full bg-room-paper px-2.5 py-1 text-[11px] font-bold text-room-ink ring-1 ring-room-acorn/35 dark:ring-room-acorn/55 transition hover:bg-room-oat/60"
               >
                 <a.icon size={12} weight="bold" />
                 {a.label}
@@ -128,7 +128,7 @@ export default function MascotBot() {
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-label={open ? 'Thu gợi ý của trợ lý nhỏ' : 'Mở gợi ý của trợ lý nhỏ'}
-          className="bot-wander group relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full bg-room-paper shadow-[0_16px_30px_-20px_rgb(0_0_0/0.40)] ring-1 ring-room-acorn/25 transition hover:bg-room-oat/50"
+          className="bot-wander group relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full bg-room-paper shadow-[0_16px_30px_-20px_rgb(0_0_0/0.40)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-oat/50"
         >
           <svg viewBox="0 0 64 64" className="h-14 w-14" aria-hidden="true">
             {/* Thân ô ngữ màu Acorn, mặt kính Ink — cả hai theo token phòng */}
@@ -161,7 +161,7 @@ export default function MascotBot() {
           type="button"
           onClick={hide}
           aria-label="Ẩn trợ lý nhỏ"
-          className="mb-12 cursor-pointer rounded-full bg-room-paper p-1 text-room-ink/65 opacity-0 shadow-[0_8px_18px_-12px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 transition group-hover:opacity-100 hover:text-room-ink focus-visible:opacity-100"
+          className="mb-12 cursor-pointer rounded-full bg-room-paper p-1 text-room-ink/65 opacity-0 shadow-[0_8px_18px_-12px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition group-hover:opacity-100 hover:text-room-ink focus-visible:opacity-100"
         >
           <X size={10} weight="bold" />
         </button>

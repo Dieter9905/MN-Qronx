@@ -730,8 +730,8 @@ a:hover .icon-pop,
   --room-paper: 48 40 34;
   --room-ink: 233 222 208;
   --room-acorn: 199 168 133;
-  --room-oat: 76 63 52;
-  --room-moss: 55 69 58;
+  --room-oat: 108 94 81;
+  --room-moss: 88 102 91;
   --room-sage: 97 124 104;
   --room-rain: 116 132 148;
   --room-blush: 243 183 190;
@@ -814,8 +814,10 @@ body:has(.room-world)::-webkit-scrollbar-thumb {
   background-size: 18px 18px;
 }
 
-/* Chữ trên nền blush (trạng thái đến hạn) luôn là nâu đậm — không theo dark mode */
-.on-blush {
+/* Chữ trên nền blush/bell (trạng thái đến hạn / chuông) luôn là nâu đậm —
+   không theo dark mode, vì hai tông này không đảo sáng-tối như --room-ink. */
+.on-blush,
+.on-bell {
   color: #231c15;
 }
 
@@ -903,7 +905,7 @@ body:has(.room-world)::-webkit-scrollbar-thumb {
 
 /* Liên kết phụ (.btn-link) trong phòng: Ink alpha chạm Acorn thay xanh navy */
 .room-world .btn-link {
-  color: rgb(var(--room-ink) / 0.6);
+  color: rgb(var(--room-ink) / 0.75);
 }
 .room-world .btn-link:hover {
   color: rgb(var(--room-acorn));

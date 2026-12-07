@@ -84,7 +84,7 @@ export default function Modal({
         ref={panelRef}
         className={`relative w-full ${sizes[size]} max-h-[92dvh] overflow-y-auto ${
           room
-            ? 'rounded-t-2xl bg-room-paper ring-1 ring-room-acorn/25 animate-slide-up sm:rounded-2xl'
+            ? 'rounded-t-2xl bg-room-paper ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 animate-slide-up sm:rounded-2xl'
             : 'rounded-t-2xl bg-white shadow-2xl animate-slide-up dark:bg-slate-800 sm:rounded-2xl'
         } ${size === 'sm' ? 'sm:animate-scale-in' : 'sm:animate-slide-up'}`}
       >

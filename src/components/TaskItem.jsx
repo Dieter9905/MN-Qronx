@@ -35,7 +35,7 @@ export default function TaskItem({ task, onToggleComplete, compact = false, onBe
             : late
               // dark: Blush ở 45% trên nền tối thành hồng nhạt, chữ Ink sáng
               // chỉ còn ~3:1 — hạ alpha để hàng đọc như buổi đêm.
-              ? 'bg-room-blush/45 ring-room-acorn/20 hover:bg-room-blush/60 dark:bg-room-blush/30 dark:hover:bg-room-blush/40'
+              ? 'bg-room-blush/45 ring-room-acorn/20 dark:ring-room-acorn/40 hover:bg-room-blush/60 dark:bg-room-blush/30 dark:hover:bg-room-blush/40'
               : completed
                 ? 'bg-room-paper/60 ring-transparent'
                 : 'ring-transparent hover:bg-room-oat/50'

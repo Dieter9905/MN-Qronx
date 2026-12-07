@@ -36,7 +36,7 @@ const PAGE_SIZE = 8
 // Select da phòng — dùng cho sort + 4 ô lọc (token room tự bắt sáng/tối).
 const roomSelectCls =
   'h-11 w-full cursor-pointer rounded-xl bg-room-oat/45 px-3 text-sm font-bold text-room-ink ' +
-  'ring-1 ring-inset ring-room-acorn/20 transition hover:bg-room-oat/75 ' +
+  'ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition hover:bg-room-oat/75 ' +
   'focus:ring-2 focus:ring-room-acorn focus:outline-none'
 
 export default function TaskListPage() {
@@ -212,7 +212,7 @@ export default function TaskListPage() {
               type="button"
               onClick={() => setFilterOpen((o) => !o)}
               aria-expanded={filterOpen}
-              className="relative flex h-11 cursor-pointer shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-room-oat/45 px-4 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/20 transition hover:bg-room-oat/75"
+              className="relative flex h-11 cursor-pointer shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-room-oat/45 px-4 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition hover:bg-room-oat/75"
             >
               <Funnel size={17} weight="bold" />
               <span className="hidden sm:inline">Lọc</span>
@@ -230,7 +230,7 @@ export default function TaskListPage() {
               className={`flex h-11 cursor-pointer shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-bold ring-1 ring-inset transition ${
                 trashOpen
                   ? 'bg-room-rain/35 text-room-ink ring-room-rain'
-                  : 'bg-room-oat/45 text-room-ink ring-room-acorn/20 hover:bg-room-oat/75'
+                  : 'bg-room-oat/45 text-room-ink ring-room-acorn/20 dark:ring-room-acorn/40 hover:bg-room-oat/75'
               }`}
             >
               <Trash size={17} weight="bold" />
@@ -395,7 +395,7 @@ export default function TaskListPage() {
               <RoomButton variant="secondary" size="sm" icon={ArrowLeft} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Trước
               </RoomButton>
-              <span className="flex items-center gap-1 rounded-xl bg-room-paper px-3 py-2 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25">
+              <span className="flex items-center gap-1 rounded-xl bg-room-paper px-3 py-2 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
                 Trang {page} / {totalPages}
               </span>
               <RoomButton variant="secondary" size="sm" icon={ArrowRight} disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>

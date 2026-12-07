@@ -35,8 +35,8 @@ export function RoomField({ label, required, error, hint, children, className = 
 }
 
 const roomInputBase =
-  'w-full rounded-xl bg-room-paper text-room-ink ring-1 ring-inset ring-room-acorn/25 placeholder:text-room-ink/45 ' +
-  'transition-all duration-200 hover:ring-room-acorn/45 ' +
+  'w-full rounded-xl bg-room-paper text-room-ink ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45 placeholder:text-room-ink/60 ' +
+  'transition-all duration-200 hover:ring-room-acorn/45 dark:ring-room-acorn/60 ' +
   'focus:-translate-y-px focus:ring-2 focus:ring-inset focus:ring-room-acorn focus:outline-none ' +
   'focus:shadow-[0_0_0_4px_rgb(var(--room-acorn)/0.12)] ' +
   'disabled:cursor-not-allowed disabled:bg-room-oat/40 disabled:text-room-ink/60'
@@ -57,7 +57,7 @@ const ROOM_VARIANTS = {
     'bg-room-acorn text-room-paper shadow-[0_14px_26px_-12px_rgb(0_0_0/0.30)] hover:brightness-[0.96] focus-visible:ring-room-acorn',
   // CTA phụ: pill giấy trong, ring Acorn/40, hover đổ Oat
   secondary:
-    'text-room-ink ring-1 ring-room-acorn/40 hover:bg-room-oat/60 focus-visible:ring-room-acorn',
+    'text-room-ink ring-1 ring-room-acorn/40 dark:ring-room-acorn/60 hover:bg-room-oat/60 focus-visible:ring-room-acorn',
   // Xác nhận hủy/xoá: Rain trung tính — thế giới phòng không có rose đỏ
   danger:
     'bg-room-rain text-room-ink ring-1 ring-room-rain hover:brightness-[0.97] focus-visible:ring-room-rain',
@@ -131,7 +131,7 @@ export function RoomDots({ className = '' }) {
 // ---------- Card giấy phẳng — vỏ section của trang trong phòng ----------
 export function RoomCard({ as: Tag = 'section', className = '', children, ...props }) {
   return (
-    <Tag className={`rounded-2xl bg-room-paper ring-1 ring-room-acorn/25 ${className}`} {...props}>
+    <Tag className={`rounded-2xl bg-room-paper ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 ${className}`} {...props}>
       {children}
     </Tag>
   )
@@ -152,7 +152,7 @@ export function RoomEmpty({
 }) {
   return (
     <div className={`flex flex-col items-center justify-center gap-3 py-14 text-center ${className}`}>
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-room-oat/60 text-room-ink/65 ring-1 ring-room-acorn/25">
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-room-oat/60 text-room-ink/65 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
         <Icon size={30} weight="duotone" />
       </div>
       <div>
@@ -198,7 +198,7 @@ export function RoomSegmented({ options, value, onChange, size = 'md', className
   return (
     <div
       role="radiogroup"
-      className={`inline-flex flex-wrap gap-1 rounded-xl bg-room-oat/70 p-1 ring-1 ring-room-acorn/15 ${className}`}
+      className={`inline-flex flex-wrap gap-1 rounded-xl bg-room-oat/70 p-1 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35 ${className}`}
     >
       {options.map((opt) => {
         const selected = value === opt.value
@@ -217,7 +217,7 @@ export function RoomSegmented({ options, value, onChange, size = 'md', className
               opt.disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:-translate-y-px active:scale-95',
               size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm',
               selected
-                ? 'bg-room-paper text-room-ink shadow-[0_6px_12px_-8px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/30'
+                ? 'bg-room-paper text-room-ink shadow-[0_6px_12px_-8px_rgb(0_0_0/0.25)] ring-1 ring-room-acorn/30 dark:ring-room-acorn/50'
                 : 'text-room-ink/65 hover:text-room-ink',
             ].join(' ')}
           >
@@ -250,7 +250,7 @@ export function RoomToggle({ checked, onChange, label, description, disabled, cl
       <span
         aria-hidden="true"
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full ring-1 transition-all duration-300 group-hover:scale-105 ${
-          checked ? 'bg-room-acorn ring-room-acorn/40' : 'bg-room-oat ring-room-acorn/20'
+          checked ? 'bg-room-acorn ring-room-acorn/40 dark:ring-room-acorn/60' : 'bg-room-oat ring-room-acorn/20 dark:ring-room-acorn/40'
         }`}
       >
         <span

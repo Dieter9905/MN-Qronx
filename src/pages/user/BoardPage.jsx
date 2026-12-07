@@ -296,7 +296,7 @@ export default function BoardPage() {
                 {byColumn.COMPLETED.length} xong
               </span>
               {overdueCount > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-room-blush/45 px-3 py-1 text-xs font-bold text-room-ink/85 ring-1 ring-inset ring-room-acorn/20 dark:bg-room-blush/30">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-room-blush/45 px-3 py-1 text-xs font-bold on-blush ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30">
                   <Warning size={12} weight="fill" />
                   {overdueCount} quá hạn
                 </span>
@@ -348,7 +348,7 @@ export default function BoardPage() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Tìm việc trong nhóm…"
-            className="w-full rounded-xl bg-room-paper py-2 pl-9 pr-3 text-sm text-room-ink ring-1 ring-inset ring-room-acorn/25 outline-none transition placeholder:text-room-ink/45 hover:ring-room-acorn/45 focus:ring-2 focus:ring-room-acorn"
+            className="w-full rounded-xl bg-room-paper py-2 pl-9 pr-3 text-sm text-room-ink ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45 outline-none transition placeholder:text-room-ink/60 hover:ring-room-acorn/45 dark:ring-room-acorn/60 focus:ring-2 focus:ring-room-acorn"
           />
         </label>
       </div>
@@ -378,7 +378,7 @@ export default function BoardPage() {
                 col.accent,
                 isOver
                   ? 'ring-2 ring-room-acorn'
-                  : 'ring-room-acorn/25',
+                  : 'ring-room-acorn/25 dark:ring-room-acorn/45',
               ].join(' ')}
               aria-label={`Cột ${col.label}`}
             >
@@ -387,7 +387,7 @@ export default function BoardPage() {
                   <span className={`h-2 w-2 rounded-full ${col.dot}`} aria-hidden="true" />
                   <h2 className="font-display text-sm font-bold text-room-ink/90">{col.label}</h2>
                 </div>
-                <span className="rounded-full bg-room-paper px-2 py-0.5 text-[11px] font-bold text-room-ink/65 ring-1 ring-inset ring-room-acorn/20">
+                <span className="rounded-full bg-room-paper px-2 py-0.5 text-[11px] font-bold text-room-ink/65 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
                   {cardTotal(list)}
                 </span>
               </header>
@@ -411,8 +411,8 @@ export default function BoardPage() {
                       }}
                       onDragEnd={() => setDraggingId(null)}
                       className={[
-                        'group cursor-grab rounded-xl bg-room-paper p-3 ring-1 ring-room-acorn/25 transition active:cursor-grabbing',
-                        draggingId === task.id ? 'opacity-50' : 'hover:-translate-y-0.5 hover:ring-room-acorn/50',
+                        'group cursor-grab rounded-xl bg-room-paper p-3 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition active:cursor-grabbing',
+                        draggingId === task.id ? 'opacity-50' : 'hover:-translate-y-0.5 hover:ring-room-acorn/50 dark:ring-room-acorn/60',
                         busyId === task.id ? 'animate-pulse' : '',
                       ].join(' ')}
                     >
@@ -433,7 +433,7 @@ export default function BoardPage() {
                           />
                         ) : (
                           <span
-                            className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-room-oat/70 text-room-ink/60 ring-1 ring-inset ring-room-acorn/15"
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-room-oat/70 text-room-ink/60 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35"
                             title="Chưa giao cho ai"
                           >
                             <UserPlus size={13} />
@@ -451,8 +451,8 @@ export default function BoardPage() {
                             className={[
                               'rounded-md px-1.5 py-0.5 text-[10px] font-bold ring-1',
                               overdue
-                                ? 'bg-room-blush/45 text-room-ink/85 ring-room-acorn/20 dark:bg-room-blush/30 dark:ring-room-acorn/25'
-                                : 'bg-room-paper text-room-ink/65 ring-room-acorn/15',
+                                ? 'bg-room-blush/45 on-blush ring-room-acorn/20 dark:bg-room-blush/30 dark:ring-room-acorn/40'
+                                : 'bg-room-paper text-room-ink/65 ring-room-acorn/15 dark:ring-room-acorn/35',
                             ].join(' ')}
                           >
                             {formatRelativeDay(task.dueAt)}

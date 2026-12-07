@@ -227,7 +227,7 @@ export default function TeamPage() {
               type="button"
               onClick={copyCode}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-room-ink/75 ring-1 ring-inset transition ${
-                copied ? 'bg-room-sage/45 ring-room-acorn/25' : 'bg-room-oat/60 ring-room-acorn/25 hover:bg-room-oat/75'
+                copied ? 'bg-room-sage/45 ring-room-acorn/25 dark:ring-room-acorn/45' : 'bg-room-oat/60 ring-room-acorn/25 dark:ring-room-acorn/45 hover:bg-room-oat/75'
               }`}
             >
               {copied ? <Check size={14} weight="bold" /> : <Copy size={14} weight="bold" />}
@@ -239,7 +239,7 @@ export default function TeamPage() {
               type="button"
               onClick={onRegenerate}
               disabled={busy}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-room-oat/45 px-3 py-1.5 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15 transition hover:bg-room-oat/60 disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-room-oat/45 px-3 py-1.5 text-xs font-bold text-room-ink/70 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35 transition hover:bg-room-oat/60 disabled:opacity-60"
             >
               <ArrowsClockwise size={14} weight="bold" /> Tạo mã mới
             </button>
@@ -252,7 +252,7 @@ export default function TeamPage() {
       </RoomCard>
 
       {/* Tham gia nhóm khác bằng mã (ai cũng dùng được) */}
-      <form onSubmit={onJoin} className="rounded-2xl bg-room-paper p-4 ring-1 ring-room-acorn/25">
+      <form onSubmit={onJoin} className="rounded-2xl bg-room-paper p-4 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
         <RoomField label="Tham gia nhóm bằng mã" hint="Nhập mã MN-XXXXXX mà chủ nhóm gửi cho bạn">
           <div className="flex gap-2">
             <RoomInput

@@ -48,7 +48,7 @@ export default function TodayBrief() {
   if (!hasClasses && !hasTasks && !brief.overdueCount) return null
 
   return (
-    <section className="rounded-2xl bg-room-oat/30 p-4 ring-1 ring-room-acorn/15">
+    <section className="rounded-2xl bg-room-oat/30 p-4 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-display text-[15px] font-bold text-room-ink">
           <GraduationCap size={18} weight="bold" className="text-room-acorn" />
@@ -66,7 +66,7 @@ export default function TodayBrief() {
       {hasClasses && (
         <ul className="mt-3 space-y-1.5">
           {brief.classes.map((c) => (
-            <li key={c.scheduleSlotId} className="flex items-center gap-2 rounded-lg bg-room-paper/80 px-3 py-2 ring-1 ring-room-acorn/10">
+            <li key={c.scheduleSlotId} className="flex items-center gap-2 rounded-lg bg-room-paper/80 px-3 py-2 ring-1 ring-room-acorn/10 dark:ring-room-acorn/30">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.colorCode || '#7c8cff' }} aria-hidden="true" />
               <span className="text-xs font-bold tabular-nums text-room-ink/70">
                 {c.startTime}–{c.endTime}

@@ -79,7 +79,7 @@ function Bubble({ m, onOpenImage, room }) {
             room
               ? mine
                 ? 'bg-room-acorn text-room-paper shadow-[0_14px_26px_-12px_rgb(0_0_0/0.30)]'
-                : 'bg-room-paper text-room-ink/85 ring-1 ring-inset ring-room-acorn/20'
+                : 'bg-room-paper text-room-ink/85 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40'
               : mine
                 ? 'bg-brand-gradient text-white shadow-glow-blue'
                 : 'bg-white text-navy-800 ring-1 ring-inset ring-navy-100 dark:bg-slate-700 dark:text-slate-100 dark:ring-slate-600'
@@ -166,7 +166,7 @@ export default function SupportChatPanel({
   return (
     <div
       className={`flex flex-col overflow-hidden rounded-2xl ring-1 ${
-        room ? 'bg-room-oat/40 ring-room-acorn/25' : 'bg-navy-50/70 ring-navy-100 dark:bg-slate-800/60 dark:ring-slate-700'
+        room ? 'bg-room-oat/40 ring-room-acorn/25 dark:ring-room-acorn/45' : 'bg-navy-50/70 ring-navy-100 dark:bg-slate-800/60 dark:ring-slate-700'
       }`}
     >
       <div className={`flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-4 ${heightClass}`}>
@@ -175,7 +175,7 @@ export default function SupportChatPanel({
             <span
               className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
                 room
-                  ? 'bg-room-oat/60 text-room-acorn ring-1 ring-inset ring-room-acorn/25'
+                  ? 'bg-room-oat/60 text-room-acorn ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45'
                   : 'bg-brand-gradient text-white'
               }`}
             >
@@ -205,7 +205,7 @@ export default function SupportChatPanel({
               <img
                 src={p.previewUrl}
                 alt={p.name}
-                className={`h-14 w-14 rounded-lg object-cover ${room ? 'ring-1 ring-room-acorn/20' : 'ring-1 ring-navy-100'}`}
+                className={`h-14 w-14 rounded-lg object-cover ${room ? 'ring-1 ring-room-acorn/20 dark:ring-room-acorn/40' : 'ring-1 ring-navy-100'}`}
               />
               <button
                 type="button"
@@ -239,7 +239,7 @@ export default function SupportChatPanel({
           aria-label="Gửi ảnh chụp màn hình"
           className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl transition disabled:opacity-40 ${
             room
-              ? 'bg-room-oat/60 text-room-ink/60 ring-1 ring-inset ring-room-acorn/15 hover:bg-room-oat/75 hover:text-room-ink'
+              ? 'bg-room-oat/60 text-room-ink/60 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35 hover:bg-room-oat/75 hover:text-room-ink'
               : 'bg-navy-50 text-navy-500 hover:bg-navy-100 dark:bg-slate-700 dark:text-slate-300'
           }`}
         >
@@ -258,7 +258,7 @@ export default function SupportChatPanel({
           placeholder="Nhập nội dung cần hỗ trợ… (Enter để gửi, Shift+Enter xuống dòng)"
           className={
             room
-              ? 'max-h-32 min-h-10 flex-1 resize-y rounded-xl bg-room-oat/40 px-3 py-2.5 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 placeholder:text-room-ink/45 transition focus:ring-2 focus:ring-room-acorn focus:outline-none'
+              ? 'max-h-32 min-h-10 flex-1 resize-y rounded-xl bg-room-oat/40 px-3 py-2.5 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 placeholder:text-room-ink/60 transition focus:ring-2 focus:ring-room-acorn focus:outline-none'
               : 'max-h-32 min-h-10 flex-1 resize-y rounded-xl border-0 bg-navy-50 px-3 py-2.5 text-sm text-navy-900 ring-1 ring-inset ring-navy-100 focus:ring-2 focus:ring-blue-500 focus:outline-none dark:bg-slate-700 dark:text-white dark:ring-slate-600'
           }
         />

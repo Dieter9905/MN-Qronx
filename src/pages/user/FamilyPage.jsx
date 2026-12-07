@@ -37,7 +37,7 @@ function StatChip({ value, label, tone = 'default' }) {
   const tones = {
     default: 'bg-room-oat/60 text-room-ink/65',
     good: 'bg-room-sage/45 text-room-ink/75',
-    bad: 'bg-room-blush/45 text-room-ink/85 dark:bg-room-blush/30',
+    bad: 'bg-room-blush/45 on-blush dark:bg-room-blush/30',
   }
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-extrabold ${tones[tone]}`}>
@@ -64,7 +64,7 @@ function PersonCard({ person, isMe }) {
           </div>
         </div>
         {!person.shared && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-room-oat/70 px-2.5 py-1 text-[11px] font-extrabold text-room-ink/65 ring-1 ring-inset ring-room-acorn/20">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-room-oat/70 px-2.5 py-1 text-[11px] font-extrabold text-room-ink/65 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
             <EyeSlash size={13} weight="bold" /> Không chia sẻ
           </span>
         )}
@@ -86,7 +86,7 @@ function PersonCard({ person, isMe }) {
                 <li key={t.taskId} className="flex items-start gap-2 text-xs">
                   <Warning size={13} weight="fill" className="mt-0.5 shrink-0 text-room-ink/60" />
                   <span className="min-w-0 flex-1 truncate font-bold text-room-ink/90">{t.title}</span>
-                  <span className="shrink-0 rounded-md bg-room-blush/45 px-1.5 py-0.5 font-bold text-room-ink/85 dark:bg-room-blush/30">
+                  <span className="shrink-0 rounded-md bg-room-blush/45 px-1.5 py-0.5 font-bold on-blush dark:bg-room-blush/30">
                     hạn {formatDateTime(t.dueAt)}
                   </span>
                 </li>
@@ -257,7 +257,7 @@ export default function FamilyPage() {
               <p
                 className={`text-3xl font-extrabold ${
                   board.totals.overdue > 0
-                    ? 'rounded-lg bg-room-blush/45 px-2 text-room-ink dark:bg-room-blush/30'
+                    ? 'rounded-lg bg-room-blush/45 px-2 on-blush dark:bg-room-blush/30'
                     : 'text-room-ink'
                 }`}
               >

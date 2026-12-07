@@ -105,7 +105,7 @@ export default function SupportPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold text-room-ink">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
               <Headset size={21} weight="duotone" />
             </span>
             Hỗ trợ trực tiếp
@@ -117,7 +117,7 @@ export default function SupportPage() {
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider ring-1 ring-inset ${
             resolved
-              ? 'bg-room-sage/45 text-room-ink/75 ring-room-acorn/20'
+              ? 'bg-room-sage/45 text-room-ink/75 ring-room-acorn/20 dark:ring-room-acorn/40'
               : 'bg-room-bell/25 text-room-ink/80 ring-room-bell/40'
           }`}
         >

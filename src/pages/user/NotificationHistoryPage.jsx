@@ -13,7 +13,7 @@ const PAGE_SIZE = 10
 const ACTION_TONES = {
   SENT: 'bg-room-bell/25 text-room-ink/75 ring-room-bell/40',
   SNOOZED: 'bg-room-rain/40 text-room-ink/70 ring-room-rain',
-  DISMISSED: 'bg-room-oat/60 text-room-ink/65 ring-room-acorn/20',
+  DISMISSED: 'bg-room-oat/60 text-room-ink/65 ring-room-acorn/20 dark:ring-room-acorn/40',
   CANCELLED: 'bg-room-rain/60 text-room-ink/75 ring-room-rain',
 }
 

@@ -25,7 +25,7 @@ export default function ResetPasswordPage() {
   if (!token) {
     return (
       <AuthLayout title="Liên kết không hợp lệ" subtitle="Không tìm thấy mã đặt lại mật khẩu.">
-        <div className="rounded-2xl bg-room-rain/30 p-5 ring-1 ring-room-acorn/25">
+        <div className="rounded-2xl bg-room-rain/30 p-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <div className="flex items-start gap-2.5">
             <WarningCircle size={18} className="mt-0.5 shrink-0" weight="bold" />
             <p className="text-sm font-bold text-room-ink">
@@ -67,7 +67,7 @@ export default function ResetPasswordPage() {
   if (done) {
     return (
       <AuthLayout title="Đặt lại mật khẩu thành công" subtitle="Bạn có thể đăng nhập với mật khẩu mới.">
-        <div className="rounded-2xl bg-room-sage/45 p-5 ring-1 ring-room-acorn/25">
+        <div className="rounded-2xl bg-room-sage/45 p-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <div className="flex items-start gap-3">
             <CheckCircle size={22} className="mt-0.5 shrink-0 text-room-acorn" weight="bold" />
             <p className="text-sm font-bold text-room-ink">
@@ -87,7 +87,7 @@ export default function ResetPasswordPage() {
   return (
     <AuthLayout title="Đặt lại mật khẩu" subtitle="Tạo mật khẩu mới cho tài khoản của bạn.">
       {serverError && (
-        <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-room-rain/30 p-3.5 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25">
+        <div role="alert" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-room-rain/30 p-3.5 text-sm font-bold text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           <WarningCircle size={18} className="mt-0.5 shrink-0" weight="bold" />
           {serverError}
         </div>
