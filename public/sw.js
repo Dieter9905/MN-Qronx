@@ -8,9 +8,10 @@
  *  3. Offline: giữ trang mở được khi mất mạng — app shell lưu lại, tài sản tĩnh
  *     dùng lại bản đã cache, API thì KHÔNG BAO GIỜ cache để không hiện dữ liệu cũ.
  */
-// v3: bump sau khi đổi brand — /icons/* đang cache-first nên user cũ giữ icon
-// logo cũ vô thời hạn cho tới khi VERSION đổi (activate sẽ xoá cache cũ).
-const VERSION = 'mnq-shell-v3'
+// v4: bump sau khi đổi logo (icon phẳng Porcelain/Acorn thay bản gradient navy–tím
+// cũ) — /icons/* đang cache-first nên user cũ giữ icon logo cũ vô thời hạn cho
+// tới khi VERSION đổi (activate sẽ xoá cache cũ).
+const VERSION = 'mnq-shell-v4'
 const SHELL = ['/index.html']
 
 self.addEventListener('install', (event) => {
