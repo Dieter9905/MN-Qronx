@@ -182,10 +182,11 @@ export function RoomTextarea({ invalid, className = '', rows = 3, ...props }) {
   )
 }
 
-export function RoomSelect({ invalid, className = '', children, ...props }) {
+export function RoomSelect({ invalid, className = '', style, children, ...props }) {
   return (
     <select
-      className={`${roomInputBase} h-11 cursor-pointer appearance-none bg-[url('${ROOM_ARROW_URL}')] bg-[position:right_0.75rem_center] bg-no-repeat pr-10 pl-3.5 text-sm ${invalid ? 'ring-room-rain focus:ring-room-rain' : ''} ${className}`}
+      className={`${roomInputBase} h-11 cursor-pointer appearance-none bg-[position:right_0.75rem_center] bg-no-repeat pr-10 pl-3.5 text-sm ${invalid ? 'ring-room-rain focus:ring-room-rain' : ''} ${className}`}
+      style={{ backgroundImage: `url("${ROOM_ARROW_URL}")`, ...style }}
       {...props}
     >
       {children}
