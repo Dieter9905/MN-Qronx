@@ -10,6 +10,27 @@
 ;(() => {
   if (window.__mnqScrapeTimetable) return
 
+  // Bảng tiết→giờ cho cổng chỉ ghi "Tiết: N - M" chứ không có giờ cụ thể —
+  // tra theo domain đang mở. Giữ đồng bộ với backend/src/services/schools/periodTables.js
+  // (2 bản tách biệt vì extension không import được ES module của backend).
+  const PERIOD_TABLES_BY_HOST = {
+    'ntt.edu.vn': [
+      ['07:00', '07:50'], ['07:50', '08:40'], ['08:40', '09:30'],
+      ['09:40', '10:30'], ['10:30', '11:20'], ['11:20', '12:10'],
+      ['13:00', '13:50'], ['13:50', '14:40'], ['14:40', '15:30'],
+      ['15:40', '16:30'], ['16:30', '17:20'], ['17:20', '18:10'],
+      ['18:15', '19:05'], ['19:05', '19:55'], ['20:05', '20:55'],
+      ['20:55', '21:45'],
+    ],
+  }
+  function periodTableForHost(hostname) {
+    const h = String(hostname || '').toLowerCase()
+    for (const suffix of Object.keys(PERIOD_TABLES_BY_HOST)) {
+      if (h === suffix || h.endsWith('.' + suffix)) return PERIOD_TABLES_BY_HOST[suffix]
+    }
+    return null
+  }
+
   const WEEKDAY_NAMES = {
     '2': 1, hai: 1, t2: 1, 'thu 2': 1, monday: 1, mon: 1,
     '3': 2, ba: 2, t3: 2, 'thu 3': 2, tuesday: 2, tue: 2,
@@ -32,13 +53,29 @@
 
   function weekdayOf(text) {
     const t = plain(text)
-    if (!t) return null
-    // Chỉ nhận ô NGẮN là tên thứ — tránh nhầm tiêu đề trang có chữ "thứ"
-    const compact = t.replace(/^(thu|t)\s*/, (m) => (m === 't' ? 't' : ''))
+    if (!t || t.length > 24) return null
     if (WEEKDAY_NAMES[t]) return WEEKDAY_NAMES[t]
-    if (WEEKDAY_NAMES[compact]) return WEEKDAY_NAMES[compact]
-    const m = t.match(/^(?:thu|t)\s*([2-7])$/)
+    // Một số cổng ghép tên thứ với ngày tháng trong cùng 1 ô header, vd
+    // "Thứ 2 07/12/2026" — chỉ xét 1-2 token đầu, bỏ qua phần ngày theo sau.
+    const tokens = t.split(' ')
+    const firstTwo = tokens.slice(0, 2).join(' ')
+    if (WEEKDAY_NAMES[firstTwo]) return WEEKDAY_NAMES[firstTwo]
+    if (WEEKDAY_NAMES[tokens[0]]) return WEEKDAY_NAMES[tokens[0]]
+    const m = t.match(/^(?:thu|t)\s*([2-7])\b/)
     return m ? Number(m[1]) : null
+  }
+
+  // "Tiết: 7 - 11" → giờ thật, tra theo bảng tiết của trường (nếu có).
+  function tietRangeIn(text, periodTable) {
+    if (!periodTable) return null
+    const m = plain(text).match(/tiet\s*:?\s*(\d{1,2})\s*-\s*(\d{1,2})/)
+    if (!m) return null
+    const from = Number(m[1])
+    const to = Number(m[2])
+    const startRow = periodTable[from - 1]
+    const endRow = periodTable[to - 1]
+    if (!startRow || !endRow) return null
+    return [startRow[0], endRow[1]]
   }
 
   // "07:30", "7h30", "7:30 - 9:15" → ['07:30','09:15']
@@ -93,7 +130,7 @@
   }
 
   // ── Kiểu lưới: cột = thứ, dòng = tiết ────────────────────────────────
-  function scrapeGrid(table) {
+  function scrapeGrid(table, periodTable) {
     const rows = [...table.querySelectorAll('tr')].map((tr) =>
       [...tr.querySelectorAll('th,td')].map(readCell)
     )
@@ -128,11 +165,15 @@
         // Một ô có thể chứa nhiều buổi (học ghép) — tách theo dòng trống
         const segments = cellText.split(/\n{2,}/).filter((s) => s.trim().length >= 4)
         for (const segment of segments.length ? segments : [cellText]) {
-          const clocks = clocksIn(segment)
-          // Không có giờ cụ thể thì KHÔNG đoán bừa giờ tiết — bỏ ô đó
+          let clocks = clocksIn(segment)
+          if (clocks.length < 2) {
+            const tiet = tietRangeIn(segment, periodTable)
+            if (tiet) clocks = tiet
+          }
+          // Không có giờ cụ thể (kể cả quy đổi từ tiết) thì KHÔNG đoán bừa — bỏ ô đó
           if (clocks.length < 2) continue
           const lines = segment.split('\n').map((l) => l.trim()).filter(Boolean)
-          const title = cleanTitle(lines.find((l) => !clocksIn(l).length && !/^(phòng|room|gv|giảng)/i.test(l)) || lines[0])
+          const title = cleanTitle(lines.find((l) => !clocksIn(l).length && !/^(phòng|room|gv|giảng|ti[ếêe]t)/i.test(l)) || lines[0])
           if (!title || title.length < 3) continue
           slots.push({
             title,
@@ -149,7 +190,7 @@
   }
 
   // ── Kiểu dòng: mỗi dòng một buổi ─────────────────────────────────────
-  function scrapeRows(table) {
+  function scrapeRows(table, periodTable) {
     const rows = [...table.querySelectorAll('tr')].map((tr) =>
       [...tr.querySelectorAll('th,td')].map(readCell)
     )
@@ -192,6 +233,13 @@
         start = start || merged[0]
         end = end || merged[1]
       }
+      if (!start || !end) {
+        const tiet = tietRangeIn(row.join(' '), periodTable)
+        if (tiet) {
+          start = start || tiet[0]
+          end = end || tiet[1]
+        }
+      }
       if (!start || !end || start >= end) continue
       slots.push({
         title,
@@ -214,11 +262,12 @@
       .map((a) => a.href)
       .find((href) => /\.ics(\?|#|$)/i.test(href))
 
+    const periodTable = periodTableForHost(location.hostname)
     const tables = [...document.querySelectorAll('table')]
     let slots = []
     for (const table of tables) {
-      const grid = scrapeGrid(table)
-      const found = grid.length ? grid : scrapeRows(table)
+      const grid = scrapeGrid(table, periodTable)
+      const found = grid.length ? grid : scrapeRows(table, periodTable)
       // Chọn bảng đọc được NHIỀU tiết nhất: trang cổng trường thường có
       // nhiều bảng phụ (menu, thông báo) và chỉ một bảng là TKB thật.
       if (found.length > slots.length) slots = found

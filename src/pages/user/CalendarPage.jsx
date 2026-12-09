@@ -287,10 +287,13 @@ export default function CalendarPage() {
     return res
   }
   // ── Kết nối tài khoản trường (OneUni-style) ──
-  const handleConnectSchool = async ({ schoolCode, username, password }) => {
+  const handleConnectSchool = async ({ schoolCode, username, password, loginUrl, timetableUrl }) => {
     setSchedBusy(true)
     const wsId = schedules[0]?.workspaceId
-    const res = await connectSchool({ schoolCode, username, password }, { 'X-Workspace': String(wsId) })
+    const res = await connectSchool(
+      { schoolCode, username, password, loginUrl, timetableUrl },
+      { 'X-Workspace': String(wsId) }
+    )
     setSchedBusy(false)
     if (res.success) {
       toast.success(res.message || `Đã kết nối và cập nhật ${res.data?.imported ?? 0} tiết`)
@@ -1003,7 +1006,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
   // ── Kết nối tài khoản trường (kiểu OneUni): chọn trường → nhập tài khoản
   // + mật khẩu trường → hệ thống tự đồng bộ TKB mỗi ngày.
   const [schools, setSchools] = useState([])
-  const [connect, setConnect] = useState({ schoolCode: '', username: '', password: '', show: false })
+  const [connect, setConnect] = useState({ schoolCode: '', username: '', password: '', loginUrl: '', timetableUrl: '', show: false })
   const [manualOpen, setManualOpen] = useState(false)
 
   useEffect(() => {
@@ -1030,6 +1033,7 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
   // extension gửi phiên về (không nhập mật khẩu trong app).
   const selectedSchool = schools.find((s) => s.code === connect.schoolCode)
   const sessionSchool = !!selectedSchool?.requiresSession
+  const needsLoginUrl = !!selectedSchool?.requiresLoginUrl
 
   const submitCreate = async (ev) => {
     ev.preventDefault()
@@ -1042,10 +1046,13 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
   const submitConnect = async (ev) => {
     ev.preventDefault()
     if (!connect.schoolCode || !connect.username.trim() || !connect.password) return
+    if (needsLoginUrl && (!connect.loginUrl.trim() || !connect.timetableUrl.trim())) return
     const res = await onConnectSchool({
       schoolCode: connect.schoolCode,
       username: connect.username.trim(),
       password: connect.password,
+      loginUrl: needsLoginUrl ? connect.loginUrl.trim() : undefined,
+      timetableUrl: needsLoginUrl ? connect.timetableUrl.trim() : undefined,
     })
     // Xoá mật khẩu khỏi state ngay sau khi gửi — không giữ trong bộ nhớ UI
     if (res?.success) setConnect((c) => ({ ...c, password: '' }))
@@ -1197,7 +1204,24 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
                             value={connect.password} onChange={(e) => setConnect({ ...connect, password: e.target.value })}
                             className={roomFieldCls} />
                         </div>
-                        <RoomButton type="submit" size="sm" disabled={busy || !connect.schoolCode || !connect.username.trim() || !connect.password}>
+                        {needsLoginUrl && (
+                          <>
+                            <div className="min-w-[220px] flex-1">
+                              <label htmlFor="school-login-url" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-room-ink/65">Link trang đăng nhập trường</label>
+                              <input id="school-login-url" type="url" value={connect.loginUrl}
+                                onChange={(e) => setConnect({ ...connect, loginUrl: e.target.value })}
+                                placeholder="https://..." className={roomFieldCls} />
+                            </div>
+                            <div className="min-w-[220px] flex-1">
+                              <label htmlFor="school-tkb-url" className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-room-ink/65">Link trang thời khoá biểu</label>
+                              <input id="school-tkb-url" type="url" value={connect.timetableUrl}
+                                onChange={(e) => setConnect({ ...connect, timetableUrl: e.target.value })}
+                                placeholder="https://..." className={roomFieldCls} />
+                            </div>
+                          </>
+                        )}
+                        <RoomButton type="submit" size="sm"
+                          disabled={busy || !connect.schoolCode || !connect.username.trim() || !connect.password || (needsLoginUrl && (!connect.loginUrl.trim() || !connect.timetableUrl.trim()))}>
                           {busy ? 'Đang đăng nhập…' : 'Đăng nhập & đồng bộ'}
                         </RoomButton>
                       </>
@@ -1213,6 +1237,12 @@ function SchedulePanel({ open, onToggle, schedules, busy, onImport, onImportCsv,
                         Hệ thống dùng tài khoản này để <strong>chỉ đọc thời khoá biểu</strong>, không đăng ký môn hay sửa gì trên cổng trường.
                         Mật khẩu được mã hoá khi lưu và chỉ dùng để tự đồng bộ mỗi ngày; bạn có thể ngắt kết nối bất cứ lúc nào.
                       </p>
+                      {needsLoginUrl && (
+                        <p className="text-[11px] font-semibold leading-relaxed text-room-ink/60">
+                          Hệ thống thử tự đăng nhập bằng form thường của cổng trường — có thể không thành công với cổng dùng
+                          JavaScript/captcha/OTP. Nếu báo lỗi, dùng cách <strong>"qua tiện ích mở rộng"</strong> bên dưới thay thế.
+                        </p>
+                      )}
                     </>
                   )}
                   {!schools.length && (

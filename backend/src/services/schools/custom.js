@@ -11,20 +11,13 @@
 //     bấm kết nối lại, không phải nhập gì thêm.
 import ApiError from '../../utils/ApiError.js'
 import { parseTimetableHtml } from './htmlTimetable.js'
+import { isPublicHttpsUrl } from '../../utils/publicUrl.js'
+import { periodTableForHost } from './periodTables.js'
 
-const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|::1|\[?fd)/i
 const MAX_BYTES = 4 * 1024 * 1024
 const TIMEOUT_MS = 20_000
 
-export function isAllowedTimetableUrl(rawUrl) {
-  try {
-    const u = new URL(String(rawUrl))
-    if (u.protocol !== 'https:') return false
-    return !PRIVATE_HOST_RE.test(u.hostname)
-  } catch {
-    return false
-  }
-}
+export const isAllowedTimetableUrl = isPublicHttpsUrl
 
 function sanitizeCookie(raw) {
   const cookie = String(raw || '').trim()
@@ -40,7 +33,7 @@ export const meta = {
   usernameLabel: 'Tên trường (để phân biệt)',
   usernamePlaceholder: 'vd: ĐH Công nghệ Thông tin',
   requiresSession: true,
-  note: 'Mở cổng trường, đăng nhập, vào trang thời khoá biểu rồi bấm “Kết nối trường này” trên extension. Không lưu mật khẩu — chỉ giữ cookie phiên đã mã hoá.',
+  note: 'Dùng khi cách "đăng nhập trực tiếp" ở trên không được (cổng trường dùng JavaScript/captcha/OTP). Mở cổng trường, đăng nhập, vào trang thời khoá biểu rồi bấm "Kết nối trường này" trên extension. Không lưu mật khẩu — chỉ giữ cookie phiên đã mã hoá.',
 }
 
 /** Tải trang TKB bằng cookie phiên và đọc bảng. Trả { slots }. */
@@ -84,7 +77,8 @@ export async function fetchTimetable({ cookie, timetableUrl }) {
   const buf = Buffer.from(await res.arrayBuffer())
   if (buf.length > MAX_BYTES) throw ApiError.badRequest('Trang TKB quá lớn để đọc an toàn')
 
-  const slots = parseTimetableHtml(buf.toString('utf8'))
+  const periodTable = periodTableForHost(new URL(timetableUrl).hostname)
+  const slots = parseTimetableHtml(buf.toString('utf8'), periodTable)
   if (!slots.length) {
     throw ApiError.badRequest(
       'Không đọc được bảng TKB trên trang này — hãy mở đúng trang thời khoá biểu (có bảng Thứ/Tiết) rồi kết nối lại'

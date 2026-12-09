@@ -38,8 +38,10 @@ export async function listSchools() {
 
 // Kết nối tài khoản trường: { schoolCode, username, password } — backend tự
 // đăng nhập, lấy TKB và lưu mật khẩu đã mã hoá. Mật khẩu không bao giờ trả về.
-export async function connectSchool({ schoolCode, username, password }, headers) {
-  return api('POST', '/student/connect', { body: { schoolCode, username, password }, headers })
+// loginUrl/timetableUrl chỉ cần khi trường chọn là GENERIC (đăng nhập trực tiếp
+// bằng form HTML thường) — adapter khác bỏ qua 2 field này.
+export async function connectSchool({ schoolCode, username, password, loginUrl, timetableUrl }, headers) {
+  return api('POST', '/student/connect', { body: { schoolCode, username, password, loginUrl, timetableUrl }, headers })
 }
 
 export async function disconnectSchool(headers) {

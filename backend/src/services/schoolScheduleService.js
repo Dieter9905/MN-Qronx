@@ -18,21 +18,7 @@ import ApiError from '../utils/ApiError.js'
 import { parseIcs, expandRrule, fetchIcs } from './externalCalendarService.js'
 import { sealSecret, openSecret } from '../utils/secretBox.js'
 import { getSchool as getSchoolAdapter, listSchools as listSchoolAdapters } from './schools/index.js'
-
-// Ký tự chặn SSRF giống lịch ngoài: chỉ https + không host loopback/LAN.
-// (Ngược với isAllowedIcsUrl — ở đó allowlist 3 nhà cung cấp vì lịch cá nhân;
-// lịch trường thì tên miền đa dạng nên coi https công khai là đủ an toàn.)
-const PRIVATE_HOST_RE = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|::1|\[?fd)/i
-
-function isAllowedSchoolUrl(rawUrl) {
-  try {
-    const u = new URL(String(rawUrl))
-    if (u.protocol !== 'https:') return false
-    return !PRIVATE_HOST_RE.test(u.hostname)
-  } catch {
-    return false
-  }
-}
+import { isPublicHttpsUrl as isAllowedSchoolUrl } from '../utils/publicUrl.js'
 
 const MAX_SLOTS = 800
 const IMPORT_HORIZON_DAYS = 180 // đủ che 1 học kỳ
@@ -108,18 +94,20 @@ async function writeSlots(schoolLinkId, slots) {
 // ── Kết nối tài khoản trường (OneUni-style) ─────────────────────────
 // Đăng nhập thử NGAY để báo sai mật khẩu liền; chỉ khi thành công mới lưu
 // bản mã hoá mật khẩu. Lần đồng bộ sau (hằng ngày) dùng lại bản mã hoá đó.
-export async function connectSchool(req, { schoolCode, username, password, timetableUrl, cookie }) {
+export async function connectSchool(req, { schoolCode, username, password, timetableUrl, cookie, loginUrl }) {
   assertWritable(req)
   const adapter = getSchoolAdapter(schoolCode)
   if (!adapter) throw ApiError.badRequest('Trường này chưa được hỗ trợ đăng nhập tự động')
 
   const workspaceId = req.workspace.workspaceId
   const bySession = !!adapter.meta.requiresSession
+  const needsLoginUrl = !!adapter.meta.requiresLoginUrl
 
-  // Hai kiểu xác thực:
-  //  • PASSWORD — connector riêng của trường (HCMUT): nhập tài khoản/mật khẩu.
-  //  • COOKIE   — trường chưa có connector: dùng phiên đăng nhập sẵn từ trình
-  //               duyệt (extension gửi lên), KHÔNG lưu mật khẩu.
+  // Ba kiểu xác thực:
+  //  • PASSWORD — connector riêng (HCMUT) hoặc tổng quát (GENERIC): nhập tài
+  //               khoản/mật khẩu; GENERIC cần thêm link trang đăng nhập.
+  //  • COOKIE   — trường chưa tự đăng nhập được: dùng phiên đăng nhập sẵn từ
+  //               trình duyệt (extension gửi lên), KHÔNG lưu mật khẩu.
   const user = String(username || '').trim()
   let result
   if (bySession) {
@@ -139,8 +127,18 @@ export async function connectSchool(req, { schoolCode, username, password, timet
   } else {
     if (!user) throw ApiError.badRequest('Nhập tài khoản trường (BKNetID/MSSV)')
     if (!password) throw ApiError.badRequest('Nhập mật khẩu tài khoản trường')
+    if (needsLoginUrl) {
+      if (!loginUrl) throw ApiError.badRequest('Cần link trang đăng nhập của trường')
+      if (!timetableUrl) throw ApiError.badRequest('Cần link trang thời khoá biểu của trường')
+      if (!isAllowedSchoolUrl(loginUrl)) {
+        throw ApiError.badRequest('Link trang đăng nhập phải là https:// công khai của trường (không nhận địa chỉ nội bộ)')
+      }
+      if (!isAllowedSchoolUrl(timetableUrl)) {
+        throw ApiError.badRequest('Link trang thời khoá biểu phải là https:// công khai của trường (không nhận địa chỉ nội bộ)')
+      }
+    }
     try {
-      result = await adapter.fetchTimetable({ username: user, password })
+      result = await adapter.fetchTimetable({ username: user, password, loginUrl, timetableUrl })
     } catch (err) {
       // Không lưu mật khẩu khi đăng nhập thất bại
       throw err instanceof ApiError
@@ -163,7 +161,8 @@ export async function connectSchool(req, { schoolCode, username, password, timet
     authType: bySession ? 'COOKIE' : 'PASSWORD',
     passwordEnc: bySession ? null : sealSecret(password),
     cookieEnc: bySession ? sealSecret(cookie) : null,
-    timetableUrl: bySession ? String(timetableUrl).slice(0, 1000) : null,
+    loginUrl: needsLoginUrl ? String(loginUrl).slice(0, 1000) : null,
+    timetableUrl: bySession || needsLoginUrl ? String(timetableUrl).slice(0, 1000) : null,
     mssv: result.studentId || null,
     status: 'CONNECTED',
     lastSyncedAt: new Date(),
@@ -223,7 +222,12 @@ async function syncAccount(account) {
   try {
     const result = bySession
       ? await adapter.fetchTimetable({ cookie: secret, timetableUrl: account.timetableUrl })
-      : await adapter.fetchTimetable({ username: account.username, password: secret })
+      : await adapter.fetchTimetable({
+          username: account.username,
+          password: secret,
+          loginUrl: account.loginUrl,
+          timetableUrl: account.timetableUrl,
+        })
     const imported = await writeSlots(school.schoolLinkId, result.slots)
     await prisma.schoolAccount.update({
       where: { schoolAccountId: account.schoolAccountId },
@@ -258,6 +262,7 @@ export async function syncAllConnectedSchools() {
       authType: true,
       passwordEnc: true,
       cookieEnc: true,
+      loginUrl: true,
       timetableUrl: true,
       mssv: true,
     },

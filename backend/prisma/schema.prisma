@@ -644,6 +644,8 @@ model SchoolAccount {
   authType        String   @default("PASSWORD") @map("auth_type") @db.VarChar(20)
   passwordEnc     String?  @map("password_enc") @db.VarChar(500)
   cookieEnc       String?  @map("cookie_enc") @db.VarChar(4000)
+  // Link trang đăng nhập — chỉ GENERIC cần (HCMUT tự biết host CAS, CUSTOM dùng cookie có sẵn)
+  loginUrl        String?  @map("login_url") @db.VarChar(1000)
   timetableUrl    String?  @map("timetable_url") @db.VarChar(1000)
   mssv            String?  @db.VarChar(30)                    // MSSV lấy từ hồ sơ trường
   status          String   @default("CONNECTED") @db.VarChar(20) // CONNECTED | ERROR

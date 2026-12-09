@@ -8,7 +8,7 @@
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
 
-function decodeEntities(text) {
+export function decodeEntities(text) {
   return String(text).replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, code) => {
     const key = String(code).toLowerCase()
     if (key.startsWith('#x')) {
@@ -61,10 +61,29 @@ function weekdayOf(text) {
   const t = plain(text)
   if (!t || t.length > 24) return null
   if (WEEKDAY_NAMES[t]) return WEEKDAY_NAMES[t]
-  const compact = t.replace(/^(thu|t)\s*/, (m) => (m === 't' ? 't' : ''))
-  if (WEEKDAY_NAMES[compact]) return WEEKDAY_NAMES[compact]
-  const m = t.match(/^(?:thu|t)\s*([2-7])$/)
+  // Một số cổng ghép tên thứ với ngày tháng trong cùng 1 ô header, vd
+  // "Thứ 2 07/12/2026" — chỉ xét 1-2 token đầu, bỏ qua phần ngày theo sau.
+  const tokens = t.split(' ')
+  const firstTwo = tokens.slice(0, 2).join(' ')
+  if (WEEKDAY_NAMES[firstTwo]) return WEEKDAY_NAMES[firstTwo]
+  if (WEEKDAY_NAMES[tokens[0]]) return WEEKDAY_NAMES[tokens[0]]
+  const m = t.match(/^(?:thu|t)\s*([2-7])\b/)
   return m ? Number(m[1]) : null
+}
+
+// "Tiết: 7 - 11" / "Tiết 1-3" → giờ thật, tra theo bảng tiết của trường (nếu
+// có); không có bảng thì bỏ qua (giữ đúng triết lý "không đoán giờ").
+function tietRangeIn(text, periodTable) {
+  if (!periodTable) return null
+  const normalized = plain(text)
+  const m = normalized.match(/tiet\s*:?\s*(\d{1,2})\s*-\s*(\d{1,2})/)
+  if (!m) return null
+  const from = Number(m[1])
+  const to = Number(m[2])
+  const startRow = periodTable[from - 1]
+  const endRow = periodTable[to - 1]
+  if (!startRow || !endRow) return null
+  return [startRow[0], endRow[1]]
 }
 
 function clocksIn(text) {
@@ -120,7 +139,7 @@ function readTables(html) {
   return tables
 }
 
-function scrapeGrid(rows) {
+function scrapeGrid(rows, periodTable) {
   let headerIndex = -1
   let columnDays = {}
   for (let i = 0; i < Math.min(rows.length, 4); i += 1) {
@@ -148,11 +167,15 @@ function scrapeGrid(rows) {
       if (!text || text.length < 4) continue
       const segments = text.split(/\n{2,}/).filter((s) => s.trim().length >= 4)
       for (const segment of segments.length ? segments : [text]) {
-        const clocks = clocksIn(segment)
+        let clocks = clocksIn(segment)
+        if (clocks.length < 2) {
+          const tiet = tietRangeIn(segment, periodTable)
+          if (tiet) clocks = tiet
+        }
         if (clocks.length < 2) continue
         const lines = segment.split('\n').map((l) => l.trim()).filter(Boolean)
         const title = cleanTitle(
-          lines.find((l) => !clocksIn(l).length && !/^(phòng|room|gv|giảng)/i.test(l)) || lines[0]
+          lines.find((l) => !clocksIn(l).length && !/^(phòng|room|gv|giảng|ti[ếêe]t)\b/i.test(l)) || lines[0]
         )
         if (!title || title.length < 3) continue
         slots.push({
@@ -169,7 +192,7 @@ function scrapeGrid(rows) {
   return slots
 }
 
-function scrapeRows(rows) {
+function scrapeRows(rows, periodTable) {
   let header = null
   let headerRow = -1
   for (let i = 0; i < Math.min(rows.length, 4); i += 1) {
@@ -205,6 +228,13 @@ function scrapeRows(rows) {
       start = start || merged[0]
       end = end || merged[1]
     }
+    if (!start || !end) {
+      const tiet = tietRangeIn(row.join(' '), periodTable)
+      if (tiet) {
+        start = start || tiet[0]
+        end = end || tiet[1]
+      }
+    }
     if (!start || !end || start >= end) continue
     slots.push({
       title,
@@ -218,13 +248,17 @@ function scrapeRows(rows) {
   return slots
 }
 
-/** HTML trang TKB → danh sách tiết (đã khử trùng). */
-export function parseTimetableHtml(html) {
+/**
+ * HTML trang TKB → danh sách tiết (đã khử trùng).
+ * periodTable (tuỳ chọn): bảng tiết→giờ của trường — xem periodTables.js —
+ * dùng khi cổng trường chỉ ghi "Tiết: N - M" chứ không có giờ cụ thể.
+ */
+export function parseTimetableHtml(html, periodTable = null) {
   const tables = readTables(String(html || ''))
   let best = []
   for (const rows of tables) {
-    const grid = scrapeGrid(rows)
-    const found = grid.length ? grid : scrapeRows(rows)
+    const grid = scrapeGrid(rows, periodTable)
+    const found = grid.length ? grid : scrapeRows(rows, periodTable)
     if (found.length > best.length) best = found
   }
   const seen = new Set()
@@ -236,4 +270,4 @@ export function parseTimetableHtml(html) {
   })
 }
 
-export default { parseTimetableHtml }
+export default { parseTimetableHtml, decodeEntities }

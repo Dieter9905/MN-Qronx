@@ -11,41 +11,16 @@
 // Chỉ đọc thời khoá biểu. Không gọi endpoint ghi (đăng ký môn, huỷ phiếu…),
 // không lưu cookie của trường, không log tài khoản/mật khẩu.
 import ApiError from '../../utils/ApiError.js'
+import { createCookieClient } from './httpClient.js'
 
 const BASE = 'https://mybk.hcmut.edu.vn'
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) MN-Qronx/1.2'
-const TIMEOUT_MS = 15_000
 
-// Cookie jar tối giản: CAS đặt TGC qua Set-Cookie, mỗi request phải gửi lại.
-function createClient() {
-  const jar = new Map()
-
-  async function request(url, { method = 'GET', headers = {}, body } = {}) {
-    const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ')
-    const res = await fetch(url, {
-      method,
-      headers: {
-        'User-Agent': UA,
-        ...(cookie ? { cookie } : {}),
-        ...headers,
-      },
-      body,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    // Node 20+: getSetCookie() trả về từng header riêng
-    for (const raw of res.headers.getSetCookie?.() || []) {
-      const pair = raw.split(';')[0]
-      const i = pair.indexOf('=')
-      if (i > 0) jar.set(pair.slice(0, i).trim(), pair.slice(i + 1).trim())
-    }
-    return res
-  }
-
-  return request
-}
-
-const absolute = (url) => (url.startsWith('http') ? url : new URL(url, BASE).href)
+// Base mặc định là app shell (mybk); nhưng trang CAS redirect sang HẲN một
+// host khác (sso.hcmut.edu.vn) — action="/cas/login;jsessionid=..." trên
+// trang đó phải nối với CHÍNH host CAS, không phải app shell, kẻo POST đi
+// nhầm server (mybk cũng tình cờ có /cas/login riêng nhưng không phải nơi
+// giữ phiên đăng nhập vừa lấy) và luôn báo sai mật khẩu dù nhập đúng.
+const absolute = (url, base = BASE) => (url.startsWith('http') ? url : new URL(url, base).href)
 
 function pick(html, re) {
   const m = html.match(re)
@@ -54,7 +29,7 @@ function pick(html, re) {
 
 // CAS: đăng nhập, trả về JWT của app shell
 async function casLogin(username, password) {
-  const request = createClient()
+  const request = createCookieClient()
 
   const entry = await request(`${BASE}/app/login?type=cas`)
   const location = entry.headers.get('location') || ''
@@ -80,7 +55,7 @@ async function casLogin(username, password) {
     _eventId: 'submit',
     submit: 'Login',
   })
-  const post = await request(absolute(action || casUrl), {
+  const post = await request(absolute(action || casUrl, casUrl), {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),
