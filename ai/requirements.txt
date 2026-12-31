@@ -1,12 +1,19 @@
 # Serve (chạy API) — bắt buộc
 fastapi>=0.110
 uvicorn>=0.29
+# Muốn serve CHẠY MODEL (không bắt buộc) cần thêm: torch (bản CPU trên VPS),
+# transformers==4.48.3, sentencepiece.
 
 # Train / eval — chỉ cần trên máy train (transformers ghim 4.48: bản v5 không đọc được tokenizer ViT5)
 # torch --index-url https://download.pytorch.org/whl/cu124  (xem README)
 transformers==4.48.3
 datasets>=2.20
-peft>=0.11
+# peft: chặn trần < 1.0. Không phải vì tên khoá `modules_to_save` (đã ĐO: bản
+# 0.22 cảnh báo "unexpected adapter keys" nhưng vẫn nạp đúng hai hàng embedding
+# '{' '}'), mà vì peft 1.0 bỏ hỗ trợ transformers < 5.6 — trong khi dòng trên
+# ghim cứng transformers 4.48.3 (bản v5 không đọc được tokenizer ViT5).
+# Đã train/chấm điểm thật trên peft 0.22.0.
+peft>=0.11,<1.0
 sentencepiece>=0.2
 evaluate>=0.4
 scikit-learn>=1.4

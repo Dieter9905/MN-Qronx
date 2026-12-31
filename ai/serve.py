@@ -11,7 +11,11 @@ import json
 import os
 import re
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+
+# Lớp 2 (xung đột lịch + đề xuất) nằm riêng file để test được không cần torch
+from analyze import analyze as analyze_schedule, set_ml_hooks  # noqa: F401
 
 VN_TZ = timezone(timedelta(hours=7))
 MODEL_VERSION = os.environ.get("AI_MODEL_VERSION", "mn-qronx-parser-v1")
@@ -22,17 +26,58 @@ CKPT = os.environ.get("AI_CKPT") or os.path.join(
 # nên json.loads luôn thất bại dù ngoặc đã học đúng. Đo trên data/eval: độ dài
 # target trung bình 345 token, mẫu 5 việc vượt 500 ⇒ để 600.
 MAX_NEW_TOKENS = int(os.environ.get("AI_MAX_NEW_TOKENS", "600"))
-# Giải mã: ĐO ĐƯỢC mới chọn, không phải phỏng đoán (checkpoint v6, 4 mẫu eval):
-#   greedy            → JSON 3/4 nhưng LẶP việc ("Đọc sách" hai lần)
-#   beams=4           → JSON 3/4, có mẫu đứt giữa chừng
-#   beams=4 + no_repeat_ngram=8 → JSON 4/4, không trùng việc  ← chọn
+# Giải mã: ĐO ĐƯỢC mới chọn, không phải phỏng đoán.
+#   Đo lần 1 (checkpoint v6, 4 mẫu): beams=4 + no_repeat_ngram=8 → JSON 4/4.
+#   Đo lần 2 (checkpoint v7, 20 mẫu eval) — ngược hẳn:
+#       no_repeat_ngram=8 → JSON hợp lệ  2/20 = 10 %
+#       no_repeat_ngram=0 → JSON hợp lệ 19/20 = 95 %
+#   Vì sao: output JSON lặp lại chính nó rất nhiều ("remindAt" gần như trùng
+#   "dueAt" tới từng chữ số). Cấm lặp 8-gram là CẤM model viết đúng cái mốc
+#   thời gian đó, nên nó đứt giữa chuỗi: …"remindAt": "20], "categoryName"…
+#   4 mẫu của lần đo đầu quá ít để thấy chuyện này.
 NUM_BEAMS = int(os.environ.get("AI_NUM_BEAMS", "4"))
-NO_REPEAT_NGRAM = int(os.environ.get("AI_NO_REPEAT_NGRAM", "8"))
+NO_REPEAT_NGRAM = int(os.environ.get("AI_NO_REPEAT_NGRAM", "0"))
 # Trên CPU (Render free) sinh 500 token mất hàng chục giây ⇒ hết hạn rồi lùi về
 # parser luật. Chỉnh qua AI_MODEL_TIMEOUT khi chạy trên GPU.
 MODEL_TIMEOUT = float(os.environ.get("AI_MODEL_TIMEOUT", "8"))
 
+_EXECUTOR = ThreadPoolExecutor(max_workers=1)
+MODEL_MIN_TITLE_WORDS = int(os.environ.get("AI_MODEL_MIN_TITLE_WORDS", "5"))
 _model, _tok = None, None
+# Model thời lượng của LỚP 2 (train bằng train_duration.py). Khác hẳn model
+# lớp 1: nhỏ, chạy CPU vài mili-giây, nên nạp được ngay cả trên VPS không GPU.
+DURATION_CKPT = os.environ.get("AI_DURATION_CKPT") or os.path.join(
+    os.path.dirname(__file__), "checkpoints", "duration", "model.joblib")
+_duration_model = None
+_duration_tried = False
+
+
+def try_load_duration_model():
+    """Nạp model đoán thời lượng (nếu có) và cắm vào lớp 2. Trả True/False."""
+    global _duration_model, _duration_tried
+    if _duration_tried:
+        return _duration_model is not None
+    _duration_tried = True
+    if not os.path.isfile(DURATION_CKPT):
+        return False
+    try:
+        import joblib
+        mdl = joblib.load(DURATION_CKPT)
+
+        def predict_minutes(title):
+            # Cùng cách featurize như lúc train (train_duration.featurize):
+            # ở đây chỉ có tiêu đề, không có bối cảnh giờ/thứ — model vẫn nhận
+            # vì TF-IDF bỏ qua token thiếu.
+            import math
+            val = float(mdl.predict([str(title or "")])[0])
+            return int(round(min(max(math.expm1(val), 5), 8 * 60)))
+
+        _duration_model = predict_minutes
+        set_ml_hooks(duration_fn=predict_minutes)
+        return True
+    except Exception:
+        _duration_model = None
+        return False
 
 
 def try_load_model():
@@ -66,11 +111,13 @@ def try_load_model():
                 base.resize_token_embeddings(len(_tok))
             _model = PeftModel.from_pretrained(base, CKPT)
         else:
+            _model = AutoModelForSeq2SeqLM.from_pretrained(CKPT)
             if use_cuda:
-                _model = AutoModelForSeq2SeqLM.from_pretrained(
-                    CKPT, device_map="auto")
-            else:
-                _model = AutoModelForSeq2SeqLM.from_pretrained(CKPT)
+                _model = _model.to("cuda")
+            elif os.environ.get("AI_INT8", "1") == "1":
+                # VPS không GPU: lượng tử hoá int8 các lớp Linear → nhanh ~2 lần
+                _model = torch.ao.quantization.quantize_dynamic(
+                    _model, {torch.nn.Linear}, dtype=torch.qint8)
         _model.eval()
         _model.config.use_cache = True  # train tắt cache để tiết kiệm VRAM, infer bật lại cho nhanh
         return True
@@ -85,47 +132,76 @@ def _valid_tasks(tasks):
                     for t in tasks))
 
 
-def _merge_hybrid(ml_tasks, rule_tasks):
-    """Ghép điểm mạnh của hai bên: model làm TIÊU ĐỀ, luật làm NGÀY GIỜ.
+# ── Ghép model + luật ───────────────────────────────────────────────
+# Model CHỈ làm đúng một việc luật không làm được: chỉ ra câu này có mấy việc và
+# việc sau bắt đầu ở đâu ("đi ăn lúc 7h tối ĐI CHƠI với bạn"). Sau đó chèn dấu
+# chấm vào đúng chỗ rồi để parser luật đọc lại từ chính chữ người dùng gõ. Nhờ
+# vậy giờ, ngày, nhắc nhở, tiêu đề không bao giờ là thứ model tự nghĩ ra: tiêu đề
+# model đưa mà không tìm thấy trong câu (bịa) thì bỏ, giữ nguyên kết quả luật.
+_TIME_BEFORE_RX = re.compile(
+    r"(?:(?<![\wà-ỹ])(?:lúc|luc|vào|vao|sáng|sang|trưa|trua|chiều|chieu|tối|toi|mai|nay|"
+    r"\d{1,2}\s*(?:h|giờ|gio)(?:\s?\d{2})?|\d{1,2}:\d{2})\s*)+$", re.I)
 
-    ĐO ĐƯỢC (6 câu thật, xem README): model giỏi đặt tiêu đề nhưng yếu phần
-    thời gian — trên chính những câu mà nó được chọn, nó trả `dueAt: null`
-    ("Sáng 7h tập gym" → không có 7h), bỏ `nhắc trước 10 phút`, biến "hàng ngày"
-    thành NONE và "quan trọng" thành MEDIUM — đều là thứ parser luật làm đúng.
 
-    Vì vậy với mỗi việc của model, nếu luật có việc cùng tiêu đề (hoặc cùng vị
-    trí khi số lượng bằng nhau) thì lấy bổ sung các trường model để trống/yếu.
-    Không bao giờ XOÁ dữ liệu luật đã tìm được.
-    """
-    def key(s):
-        return re.sub(r"[^a-z0-9]+", "", _norm(str(s or "")))
+def split_by_model(text, ml_tasks):
+    """Chèn ". " trước mỗi việc từ việc thứ hai → chuỗi mới, None nếu không chắc."""
+    text = unicodedata.normalize("NFC", text)
+    low = _norm_keep(text)
+    starts, pos = [], 0
+    for t in ml_tasks:
+        words = _norm_keep(str(t.get("title") or "")).split()
+        if not words:
+            return None
+        rx = r"(?<!\w)" + r"\s+".join(map(re.escape, words[:2])) + r"(?!\w)"
+        m = re.compile(rx).search(low, pos)
+        if not m:
+            return None  # tiêu đề không có trong câu → model bịa, đừng tin
+        starts.append(m.start())
+        pos = m.end()
+    # "8h đi chợ 9h nấu cơm": giờ đứng TRƯỚC việc thì mốc "9h" thuộc việc sau
+    time_first = bool(_HAS_CLOCK.search(text[:starts[0]]))
+    out = text
+    for at in reversed(starts[1:]):
+        if time_first:
+            m = _TIME_BEFORE_RX.search(out[:at])
+            if m:
+                at = m.start()
+        left = out[:at].rstrip(" ,.;")
+        if not left:
+            return None
+        out = left + ". " + out[at:]
+    return out
 
-    by_title = {key(t.get("title")): t for t in rule_tasks}
-    same_len = len(ml_tasks) == len(rule_tasks)
-    merged = []
-    for i, mt in enumerate(ml_tasks):
-        t = dict(mt)
-        rt = by_title.get(key(t.get("title")))
-        if rt is None and same_len:
-            rt = rule_tasks[i]
-        if rt:
-            # NGÀY GIỜ: luật là nguồn chính, không chỉ khi model để trống. Đo
-            # được cả trường hợp model TRẢ SAI: "Uống thuốc hàng ngày lúc 8h
-            # sáng" → 20:00 (giờ mặc định) trong khi luật ra đúng 08:00.
-            if rt.get("dueAt"):
-                t["dueAt"] = rt["dueAt"]
-            if rt.get("reminders"):
-                t["reminders"] = rt["reminders"]
-            if (t.get("priority") or "MEDIUM") == "MEDIUM" \
-                    and rt.get("priority") not in (None, "MEDIUM"):
-                t["priority"] = rt["priority"]
-            if (t.get("repeatType") or "NONE") == "NONE" \
-                    and rt.get("repeatType") not in (None, "NONE"):
-                t["repeatType"] = rt["repeatType"]
-            if not t.get("categoryName") and rt.get("categoryName"):
-                t["categoryName"] = rt["categoryName"]
-        merged.append(t)
-    return merged
+
+def apply_model(text, now, rule_tasks, rule_cons, ml_tasks, ml_cons):
+    """→ (tasks, constraints, model_đã_góp_phần)."""
+    tasks, cons, used = rule_tasks, rule_cons, False
+    if _valid_tasks(ml_tasks) and len(ml_tasks) > len(rule_tasks):
+        cut_text = split_by_model(text, ml_tasks)
+        if cut_text:
+            t2, c2 = rule_parse(cut_text, now=now, with_constraints=True)
+            if len(t2) == len(ml_tasks):
+                tasks, cons, used = t2, c2, True
+    if not cons and ml_cons:
+        # Luật không nhận ra lời kể mệt/ốm thì tin model, nhưng CHỈ loại mềm: bịa
+        # một khung "bận" cứng sẽ chặn mất lịch của người dùng.
+        day = str(tasks[0]["dueAt"])[:10] if tasks else (now or datetime.now(VN_TZ)).date().isoformat()
+        cons = [{"kind": c["kind"], "when": c.get("when") or "ca_ngay", "date": day,
+                 "endDate": None, "source": ""}
+                for c in ml_cons if isinstance(c, dict) and c.get("kind") in ("low_energy", "sick")][:3]
+        used = used or bool(cons)
+    return tasks, cons, used
+
+
+def needs_model(rule_tasks):
+    """Chỉ gọi model khi CÓ KHẢ NĂNG luật gộp nhầm (tiêu đề dài). Câu bình thường
+    trả ngay trong vài mili-giây thay vì chờ model vài giây trên CPU."""
+    return any(len(t["title"].split()) >= MODEL_MIN_TITLE_WORDS for t in rule_tasks)
+
+
+def _norm_keep(s):
+    """Thường hoá, GIỮ dấu và độ dài — để vị trí khớp được trên chuỗi gốc."""
+    return unicodedata.normalize("NFC", str(s or "")).lower()
 
 
 # ── Parser luật (fallback / dùng trước khi train) ─────────────
@@ -213,7 +289,8 @@ _PRI = [("not urgent", "LOW"), ("not important", "LOW"),
         ("thap", "LOW"), ("low", "LOW"), ("chua gap", "LOW")]
 _REP = [("hang ngay", "DAILY"), ("moi ngay", "DAILY"), ("daily", "DAILY"),
         ("hang tuan", "WEEKLY"), ("moi tuan", "WEEKLY"), ("weekly", "WEEKLY"),
-        ("hang thang", "MONTHLY"), ("monthly", "MONTHLY")]
+        ("hang thang", "MONTHLY"), ("moi thang", "MONTHLY"), ("monthly", "MONTHLY"), ("moi sang", "DAILY"), ("moi trua", "DAILY"),
+        ("moi chieu", "DAILY"), ("moi toi", "DAILY"), ("moi buoi", "DAILY")]
 
 
 def _extract_time(clause, now=None):
@@ -375,12 +452,27 @@ def _extract_offset_date(clause, now):
 
 
 def _extract_date(clause, now):
+    m = re.search(r"(?<![\wà-ỹ])(?:cuối|cuoi)\s+(tuần|tuan|tháng|thang)(?:\s+(sau|tới|toi|này|nay))?(?![\wà-ỹ])",
+                  clause, re.I)
+    if m:
+        today = now.date()
+        later = _norm(m.group(2) or "") in ("sau", "toi")
+        if _norm(m.group(1)) == "tuan":
+            d = today + timedelta(days=(5 - today.weekday()) % 7 + (7 if later else 0))
+        else:
+            base = _add_months(today, 1) if later else today
+            d = base.replace(day=calendar.monthrange(base.year, base.month)[1])
+        return d, m.group(0)
     # "6 tháng nữa", "sau 3 ngày", "tuần sau" — xét TRƯỚC các mốc tuyệt đối
     off_d, off_sp = _extract_offset_date(clause, now)
     if off_d is not None:
         return off_d, off_sp
     for pat, off in _REL_RX:
-        m = re.search(pat, clause, re.I)
+        # Chữ "Mai" viết hoa giữa câu là TÊN ("đi ăn với chị Mai") — bỏ qua,
+        # nếu không tiêu đề mất tên và việc bị hiểu là ngày mai.
+        m = next((x for x in re.finditer(pat, clause, re.I)
+                  if not (x.group(0) == "Mai" and clause[:x.start()].rstrip()[-1:].isalpha())),
+                 None)
         if m:
             # Nuốt luôn từ chỉ buổi đứng ngay trước ("sáng mai", "chiều nay"):
             # không nuốt thì tiêu đề còn "Tập gym sáng" vì span ngày chỉ là "mai".
@@ -474,7 +566,13 @@ def _clean_title(clause, spans):
         if sp and len(sp) > 1:
             # Span ngắn (vd "mai", "CN") phải khớp nguyên từ — tránh lẹm vào "email"
             pat = rf"\b{re.escape(sp)}\b" if len(sp) <= 4 else re.escape(sp)
-            s = re.sub(pat, " ", s, flags=re.I)
+            # span "mai" chỉ xoá chữ thường: xoá cả hoa/thường là mất tên "Mai"
+            s = re.sub(pat, " ", s, flags=0 if sp == "mai" else re.I)
+    # "14h30 chiều nay": span giờ ăn mất "chiều", span ngày "chiều nay" không
+    # còn khớp → trơ lại "nay" ("Họp team nay", "Tập gym mai"). Phân biệt hoa
+    # thường để tên người ("chị Mai") không bị cắt.
+    if any(re.search(r"(?<![\wà-ỹ])(?:mai|nay)(?![\wà-ỹ])", sp or "", re.I) for sp in spans):
+        s = re.sub(r"(?<![\wà-ỹ])(?:mai|nay)\s*(?=$|[,.;])", " ", s.rstrip())
     s = re.sub(r"\b(vào lúc|vao luc|vào ngày|vao ngay|vào|vao|tại|tai|lúc|luc|at|on)\b",
                " ", s, flags=re.I)
     # Ngày còn sót — "ngày 23/9", "ngày 26"
@@ -508,11 +606,12 @@ def _clean_title(clause, spans):
                    r"(?:\s+(?:sẽ|se|cần|can|phải|phai|muốn|muon|đi|di))?", " ", s, flags=re.I).strip()
         # Từ nối đầu câu
         s = re.sub(r"^(?:và|va|rồi|roi|sau đó|sau do|kế tiếp|ke tiep|tiếp theo|tiep theo|xong"
-                   r"|hãy|hay|cần|can|phải|phai|sẽ|se|every)\b", " ", s, flags=re.I).strip()
+                   r"|còn|con|mà|ma|thì|thi|hãy|hay|cần|can|phải|phai|sẽ|se|every)\b",
+                   " ", s, flags=re.I).strip()
         s = re.sub(r"^(?:có|co)\s+", "", s, flags=re.I).strip()
         # "nhắc tôi", "mỗi" còn sót ở đầu câu, và "với" mồ côi sau khi bỏ ngày
         # trong tuần ("mỗi tối với đi học thêm" → "đi học thêm")
-        s = re.sub(r"^(?:nhắc|nhac|mỗi|moi)(?![a-zà-ỹ0-9])\s*", " ", s, flags=re.I).strip()
+        s = re.sub(r"^(?:nhắc|nhac|(?:mỗi|moi)(?!\s+(?:ngày|ngay|tuần|tuan|tháng|thang)))(?![a-zà-ỹ0-9])\s*", " ", s, flags=re.I).strip()
         s = re.sub(r"^(?:với|voi)(?![a-zà-ỹ0-9])\s*", " ", s, flags=re.I).strip()
         if s == prev:
             break
@@ -520,7 +619,7 @@ def _clean_title(clause, spans):
     # thường", "báo thức đúng giờ" có trong bộ sinh nhãn nên chắc chắn gặp.
     # "hằng ngày" (hằng) là cách viết người dùng rất hay dùng — thiếu thì tiêu đề
     # giữ lại "hằng ngày" dù repeatType đã đúng là DAILY.
-    s = re.sub(r"\b(not urgent|not important|not before|khẩn cấp|khan cap|quan trọng|quan trong|important|trung bình|trung binh|binh thuong|bình thường|binh thuong|chưa gấp|chua gap|thấp|thap|urgent|high|medium|low|hàng ngày|hằng ngày|hang ngay|hàng tuần|hằng tuần|hang tuan|hàng tháng|hằng tháng|hang thang|daily(?!\s+standup)|weekly|monthly|báo thức đúng giờ|bao thuc dung gio|báo thức|bao thuc|đúng giờ|dung gio|mỗi việc|moi viec|mỗi cái|moi cai|tất cả|tat ca|mọi việc|moi viec)\b",
+    s = re.sub(r"\b(not urgent|not important|not before|khẩn cấp|khan cap|quan trọng|quan trong|important|trung bình|trung binh|binh thuong|bình thường|binh thuong|chưa gấp|chua gap|thấp|thap|urgent|high|medium|low|mỗi ngày|moi ngay|mỗi tuần|moi tuan|mỗi tháng|moi thang|hàng ngày|hằng ngày|hang ngay|hàng tuần|hằng tuần|hang tuan|hàng tháng|hằng tháng|hang thang|daily(?!\s+standup)|weekly|monthly|báo thức đúng giờ|bao thuc dung gio|báo thức|bao thuc|đúng giờ|dung gio|mỗi việc|moi viec|mỗi cái|moi cai|tất cả|tat ca|mọi việc|moi viec)\b",
                " ", s, flags=re.I)
     # Cụm "ưu tiên cao/thấp…" đã đọc vào priority → bỏ hẳn khỏi tiêu đề
     s = re.sub(r"\b(?:ưu tiên|uu tien)\s+(?:cao|thấp|thap|trung bình|trung binh|khẩn cấp|khan cap|urgent|high|low)\b",
@@ -556,12 +655,15 @@ _TASK_START = re.compile(
     r"|^(?:ngày\s+|ngay\s+)?(?:mai|nay|kia)\b"
     r"|^(?:lúc|luc)\s*\d|^\d{1,2}\s*[:h]"
     r"|^(?:thứ\s*\d|thu\s*\d|chủ nhật|chu nhat)\b", re.I)
-_SEP_RES = [re.compile(r","),
-            re.compile(r"\s+(?:sau\s*đó|sau\s*do|rồi|roi|xong|tiếp\s*theo|tiep\s*theo)\s+",
-                       re.I),
-            # "…8h30 và …9h" — hai vế cùng có giờ → tách; "An, Lan và Bình
-            # lúc 9h" không tách vì vế trái chưa có giờ (guard trong _split_clauses)
-            re.compile(r"\s+(?:và|va)\s+", re.I)]
+# Mỗi dấu tách kèm LOẠI, vì luật tách khác nhau hẳn theo loại (xem _split_clauses):
+#   comma — dấu phẩy: yếu, cần vế trái có giờ hoặc vế phải mở đầu như một việc mới
+#   chain — "sau đó/rồi/xong": mạnh, bản thân nó đã là "việc tiếp theo"
+#   and   — "và": yếu nhất, bắt buộc vế trái có giờ ("An, Lan và Bình lúc 9h"
+#           không được tách thành 3 việc)
+_SEP_RES = [(re.compile(r","), "comma"),
+            (re.compile(r"\s+(?:sau\s*đó|sau\s*do|rồi|roi|xong|tiếp\s*theo|tiep\s*theo)\s+",
+                        re.I), "chain"),
+            (re.compile(r"\s+(?:và|va)\s+", re.I), "and")]
 # Ngày của câu trước chỉ được "mang sang" câu KHÔNG nêu ngày khi câu trước nói
 # bằng từ ngữ tương đối gần ("Sáng mai 7h đi chợ…, trưa 12h họp" → cùng ngày
 # mai). Thứ trong tuần / "ngày kia" / ngày số thì KHÔNG mang: "Buy milk today…
@@ -625,19 +727,31 @@ def _ctx_anchor(clause):
 
 def _find_seps(text):
     seps = []
-    for rx in _SEP_RES:
-        seps += [(m.start(), m.end()) for m in rx.finditer(text)]
+    for rx, kind in _SEP_RES:
+        seps += [(m.start(), m.end(), kind) for m in rx.finditer(text)]
     return sorted(seps)
 
 
 def _split_clauses(text):
     chunks, pos = [], 0
-    for start, end in _find_seps(text):
+    for start, end, kind in _find_seps(text):
         if start < pos:
             continue
         left, rest = text[pos:start], text[end:]
-        if len(rest.strip()) < 4 or not _HAS_CLOCK.search(left):
+        if len(rest.strip()) < 4:
             continue
+        # Câu kể chuyện KHÔNG có giờ nào ("…tiếp khách, chiều còn đi ăn với gia
+        # đình, sau đó về làm việc") trước đây không tách được vì luật đòi vế
+        # trái phải có giờ ⇒ cả câu dính thành một việc tên dài loằng ngoằng.
+        # Nới đúng hai chỗ an toàn: dấu nối "sau đó/rồi/xong", và dấu phẩy mà
+        # vế phải mở đầu đúng kiểu một việc mới ("chiều…", "mai…", "lúc 9h…").
+        if not _HAS_CLOCK.search(left):
+            if kind == "and":
+                continue
+            if kind == "comma" and not _TASK_START.match(rest.strip()):
+                continue
+            if len(left.strip()) < 6:
+                continue
         nxt = _find_seps(rest)
         head = rest[:nxt[0][0]] if nxt else rest
         # "Đóng tiền điện 20h, nhắc trước 1 giờ": phần sau dấu phẩy là nhắc nhở chứ
@@ -645,7 +759,7 @@ def _split_clauses(text):
         # gốc mất nhắc nhở. Vẫn tách khi là chỉ thị chung ("… mỗi việc").
         if _REMINDER_ONLY.match(head) and not _GLOBAL_RX.search(head):
             continue
-        if _HAS_CLOCK.search(head) or _TASK_START.match(rest.strip()):
+        if kind == "chain" or _HAS_CLOCK.search(head) or _TASK_START.match(rest.strip()):
             chunks.append(left.strip())
             pos = end
     chunks.append(text[pos:].strip())
@@ -669,7 +783,221 @@ def _drop_words(norm_text, words):
     return " ".join(out)
 
 
-def rule_parse(text, now=None):
+# ─── Câu KỂ TRẠNG THÁI (ràng buộc), không phải công việc ────────────
+# "ngày mai có lịch tiếp khách mà trưa mệt quá, bị thiếu ngủ, chiều còn đi ăn
+# với gia đình" — bản trước dính cả câu thành MỘT việc tên dài loằng ngoằng vì
+# không có mốc giờ nào để cắt. Hai việc phải làm: (1) KHÔNG sinh task từ mệnh
+# đề đó, (2) trả nó ra `constraints` để lớp 2 né khung giờ (xem analyze.py).
+# Khớp trên chuỗi đã bỏ dấu (_norm).
+_CONSTRAINT_RX = [
+    (r"(?<!\w)(thieu ngu|met moi|met qua|met ra roi|met lam|met ri|uể oai|ue oai|"
+     r"buon ngu|kiet suc|duoi suc|thuc khuya|khong tap trung|met)(?!\w)", "low_energy"),
+    (r"(?<!\w)(bi om|dang om|phat om|bi sot|dang sot|sot cao|dau dau|dau bung|"
+     r"bi benh|benh roi|bi cam|cam cum)(?!\w)", "sick"),
+    (r"(?<!\w)(ban dot xuat|ban roi|ban lam|khong ranh|khong con ranh|co viec gap|"
+     r"phai truc|ket lich|vuong viec)(?!\w)", "unavailable"),
+    (r"(?<!\w)(di cong tac|cong tac|di xa|bay som|di tinh)(?!\w)", "travel"),
+]
+_WHEN_RX = [
+    (r"(?<!\w)(sang)(?!\w)", "sang"), (r"(?<!\w)(trua)(?!\w)", "trua"),
+    (r"(?<!\w)(chieu)(?!\w)", "chieu"), (r"(?<!\w)(toi|dem|khuya)(?!\w)", "toi"),
+]
+# Mệnh đề vừa có trạng thái vừa có GIỜ CỤ THỂ thì vẫn là việc ("họp 9h xong mệt")
+# — chỉ coi là ràng buộc khi không có mốc giờ nào và câu ngắn gọn.
+_CONSTRAINT_MAX_LEN = 70
+
+
+# Ranh giới trái của một mệnh đề trạng thái: dấu câu hoặc từ nối tương phản.
+# "mà" rất hay mở đầu mệnh đề kiểu này ("có lịch tiếp khách MÀ trưa mệt quá")
+# nhưng KHÔNG được dùng làm dấu tách việc nói chung ("mua đồ mà sếp dặn" chỉ là
+# một việc) — nên nó chỉ có hiệu lực ở đây, khi vế phải đúng là trạng thái.
+_CON_LEFT_RX = re.compile(r"[,.;]|\s+(?:mà|ma|nhưng|nhung|còn|con|rồi|roi|và|va|nên|nen)\s+", re.I)
+# Biên phải: dấu câu HOẶC từ nối sang mệnh đề mới — thiếu vế sau thì
+    # "mai đi công tác nên dời họp team sang thứ 6 9h" bị nuốt cả câu và mất
+    # luôn việc "dời họp team".
+_CON_RIGHT_RX = re.compile(r"[,.;]|\s+(?:nên|nen|rồi|roi|nhưng|nhung|còn|con|sau đó|sau do)\s+", re.I)
+
+
+def strip_constraints(text, now):
+    """Cắt các mệnh đề kể trạng thái khỏi câu → (câu còn lại, list constraint).
+
+    Phải làm TRƯỚC khi tách việc, và phải cắt theo CỤM TỪ chứ không theo cả
+    mệnh đề đã tách: để nguyên thì cụm không có mốc giờ dính vào tên việc bên
+    cạnh, còn cắt cả mệnh đề thì nuốt mất việc thật nằm chung
+    ("ngày mai có lịch tiếp khách mà trưa mệt quá" — phải giữ "tiếp khách").
+    """
+    out, found, guard = text, [], 0
+    while guard < 5:
+        guard += 1
+        n = _norm(out)
+        hit = None
+        for pat, kind in _CONSTRAINT_RX:
+            m = re.search(pat, n)
+            if m and (hit is None or m.start() < hit[0].start()):
+                hit = (m, kind)
+        if not hit:
+            break
+        m, kind = hit
+        lefts = list(_CON_LEFT_RX.finditer(out, 0, m.start()))
+        start = lefts[-1].start() if lefts else 0
+        rm = _CON_RIGHT_RX.search(out, m.end())
+        end = rm.start() if rm else len(out)
+        span = out[start:end]
+        # Cụm có MỐC GIỜ thì không phải lời kể trạng thái thuần ("họp 9h xong
+        # mệt") — thà để nguyên thành việc còn hơn nuốt mất việc của người dùng.
+        if HAS_CLOCK_RX.search(span):
+            break
+        # Buổi nêu ngay trước trạng thái thuộc về trạng thái ("TRƯA mệt quá")
+        when = next((w for pat, w in _WHEN_RX if re.search(pat, _norm(span))), "ca_ngay")
+        day, _ = _extract_date(span, now)
+        found.append({"kind": kind, "when": when,
+                      "date": day.isoformat() if day else None,
+                      "endDate": None, "source": span.strip(" ,.;")})
+        out = (out[:start] + out[end:]).strip()
+        if not out.strip(" ,.;"):
+            break
+    return out, found
+
+
+def detect_constraint(clause, now):
+    """Mệnh đề này là câu kể trạng thái? → dict constraint, không thì None."""
+    n = _norm(clause)
+    if len(clause) > _CONSTRAINT_MAX_LEN or HAS_CLOCK_RX.search(clause):
+        return None
+    kind = next((k for pat, k in _CONSTRAINT_RX if re.search(pat, n)), None)
+    if not kind:
+        return None
+    when = next((w for pat, w in _WHEN_RX if re.search(pat, n)), "ca_ngay")
+    day, _span = _extract_date(clause, now)
+    return {"kind": kind, "when": when,
+            "date": (day or now.date()).isoformat(),
+            "endDate": None, "source": clause.strip()}
+
+
+# Có mốc giờ thật trong câu ("7h", "14:30", "2 giờ", "9am") — dùng để phân biệt
+# "chiều 5h đi ăn" (việc) với "chiều bận đột xuất" (trạng thái).
+HAS_CLOCK_RX = re.compile(
+    r"(?<!\d)\d{1,2}\s*(?:[:h](?![a-zà-ỹ])|(?:giờ|gio|tiếng|tieng|hour)\b|(?:am|pm)\b)", re.I)
+
+
+# ─── Câu quên dấu phẩy: tự chèn chỗ ngắt ───────────────────────────
+# "…đi ăn với ku Đạt lúc 11h chiều làm báo cáo…" — người gõ quên dấu phẩy sau
+# "11h", nên luật đọc "11h chiều" = 23:00 và nuốt luôn việc "làm báo cáo" vào
+# tiêu đề. Cứu được vì tổ hợp giờ+buổi đó VÔ LÝ trong tiếng Việt: "chiều" là
+# 13–18h, không ai nói "11h chiều" (họ nói "11h trưa").
+#
+# Luật: thấy <số>h + <buổi> KHÔNG khớp nhau, mà phía sau còn ≥ 2 chữ → từ chỉ
+# buổi đó thuộc về MỆNH ĐỀ SAU, chèn dấu phẩy trước nó rồi để bộ tách câu sẵn
+# có lo tiếp. Còn ≥ 2 chữ là điều kiện bắt buộc: "họp lúc 11h chiều" đứng cuối
+# câu thì vẫn hiểu là 23:00 như cũ, không đụng vào.
+_PERIOD_HOURS = {
+    "sang": range(1, 12),            # sáng 1–11h
+    "trua": range(10, 14),           # trưa 10–13h
+    "chieu": set(range(1, 7)) | set(range(13, 19)),   # chiều: "2h chiều" hoặc 13–18h
+    "toi": set(range(6, 12)) | set(range(18, 24)),    # tối: "8h tối" hoặc 18–23h
+    "dem": set(range(9, 13)) | set(range(1, 5)) | set(range(21, 25)),
+    "khuya": set(range(10, 13)) | set(range(1, 5)) | set(range(22, 25)),
+}
+_PERIOD_ALIAS = {"sáng": "sang", "trưa": "trua", "chiều": "chieu", "tối": "toi",
+                 "đêm": "dem", "sang": "sang", "trua": "trua", "chieu": "chieu",
+                 "toi": "toi", "dem": "dem", "khuya": "khuya"}
+# Mốc giờ BẮT BUỘC có chữ "h"/"giờ" và không được đứng sau "ngày/mùng":
+# "Đọc sách ngày 13 tối 8h30" có "13 tối" trông y hệt giờ+buổi, chèn phẩy vào
+# đó là tách đôi một việc duy nhất (đã làm hỏng 2 test trước khi siết lại).
+_HOUR_PERIOD_RX = re.compile(
+    r"(?<![a-zà-ỹ0-9])(?<!ngày )(?<!ngay )(?<!mùng )(?<!mung )"
+    r"(\d{1,2})\s*(?:h|giờ|gio)\s*"
+    r"(sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem|khuya)"
+    r"(?=\s+\S+\s+\S)", re.I)
+
+
+_CLOCK_TOKEN_RX = re.compile(
+    r"(?<![\wà-ỹ:/])\d{1,2}\s*(?:h(?![a-zà-ỹ])(?:\s?\d{2})?|giờ(?![a-zà-ỹ])|:\d{2})", re.I)
+_PERIOD_WORD = r"(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem|khuya)"
+# Từ chỉ ngày/buổi/nối đứng quanh mốc giờ — không tính là "tên việc"
+_TIME_FILLER_RX = re.compile(
+    r"(?<![\wà-ỹ])(?:ngày|ngay|mai|nay|mốt|kia|hôm|hom|thứ|thu|chủ nhật|chu nhat|cn|t[2-7]|"
+    r"lúc|luc|vào|vao|từ|tu|" + _PERIOD_WORD[3:-1] + r"|\d{1,2}(?:/\d{1,2})?)(?![\wà-ỹ])", re.I)
+# Đứng ngay trước mốc giờ thì mốc đó thuộc về việc ĐANG NÓI ("học đến 10h")
+_BEFORE_TIME = {"đến", "den", "tới", "từ", "tu", "trước", "truoc", "sau", "lúc", "luc",
+                "nhắc", "nhac", "khoảng", "khoang", "là", "la", "hạn", "han", "-", "và", "va"}
+# Động từ mở đầu một việc mới ngay sau "<giờ> <buổi>"
+_NEW_ACTION = r"(?:về|ve|xong|đi|di|ăn|an|làm|lam|học|hoc|họp|hop|gọi|goi|đến|qua|ghé|ghe)"
+
+
+def _words(chunk):
+    return [w for w in _TIME_FILLER_RX.sub(" ", chunk).split() if w.strip(" ,.;-")]
+
+
+def _break_between_clocks(text):
+    """Chỗ ngắt suy ra từ HAI mốc giờ trong một câu không dấu phẩy.
+
+    Người Việt nói theo một trong hai thứ tự, và mỗi thứ tự ngắt một chỗ khác:
+      · giờ trước  : "8h họp khách 10h30 review code"  → ngắt TRƯỚC mốc thứ hai
+      · việc trước : "đi học 7h sáng về ăn cơm lúc 12h" → ngắt SAU mốc + buổi
+    Không đoán được thứ tự thì để nguyên — tách sai còn tệ hơn không tách.
+    """
+    clocks = list(_CLOCK_TOKEN_RX.finditer(text))
+    if len(clocks) < 2:
+        return text
+    cuts = []
+    time_first = not _words(text[:clocks[0].start()])
+    for prev, cur in zip(clocks, clocks[1:]):
+        gap = text[prev.end():cur.start()]
+        if any(ch in gap for ch in ",.;") or "nhắc" in gap.lower():
+            continue
+        if time_first:
+            before = gap.split()
+            if before and before[-1].lower() in _BEFORE_TIME:
+                continue
+            tail = text[cur.end():]
+            if len(_words(gap)) >= 2 and len(_words(tail)) >= 2:
+                lead = re.search(_PERIOD_WORD + r"\s+$", text[:cur.start()], re.I)
+                cuts.append(lead.start() if lead else cur.start())
+        else:
+            m = re.match(r"\s*" + _PERIOD_WORD + r"(?=\s+" + _NEW_ACTION + r"(?![\wà-ỹ]))",
+                         text[prev.end():], re.I)
+            if m:
+                cuts.append(prev.end() + m.end())
+    for cut in sorted(set(cuts), reverse=True):
+        text = text[:cut].rstrip() + ", " + text[cut:].lstrip()
+    return text
+
+
+def normalize_spoken_time(text):
+    """"7 giờ rưỡi" → "7h30", "10h kém 15" → "9h45" (cách nói giờ rất thường gặp)."""
+    text = re.sub(r"(?<![\d:])(\d{1,2})\s*(?:h|giờ|gio)\s*(?:rưỡi|ruoi)(?![\wà-ỹ])",
+                  r"\1h30", text, flags=re.I)
+
+    def minus(m):
+        h, mi = int(m.group(1)), int(m.group(2))
+        if not (1 <= h <= 23 and 0 < mi < 60):
+            return m.group(0)
+        return f"{h - 1}h{60 - mi:02d}"
+
+    return re.sub(r"(?<![\d:])(\d{1,2})\s*(?:h|giờ|gio)\s*(?:kém|kem)\s*(\d{1,2})(?:\s*(?:phút|phut))?",
+                  minus, text, flags=re.I)
+
+
+def insert_missing_breaks(text):
+    """Chèn dấu phẩy ở chỗ người gõ quên, khi giờ và buổi không thể đi cùng nhau."""
+    out, shift = text, 0
+    for m in list(_HOUR_PERIOD_RX.finditer(text)):
+        hour = int(m.group(1))
+        period = _PERIOD_ALIAS.get(m.group(2).lower())
+        if not period or hour in _PERIOD_HOURS[period]:
+            continue  # giờ khớp buổi → đúng là "2h chiều", không đụng
+        cut = m.start(2) + shift
+        out = out[:cut] + ", " + out[cut:]
+        shift += 2
+    # "12h trưa chiều đi làm" — hai từ chỉ buổi liền nhau: từ sau mở mệnh đề mới
+    out = re.sub(r"(\d{1,2}\s*(?:h|giờ)(?:\s?\d{2})?\s*" + _PERIOD_WORD + r")\s+(?="
+                 + _PERIOD_WORD + r"\s+\S+\s+\S)", r"\1, ", out, flags=re.I)
+    return _break_between_clocks(out)
+
+
+def rule_parse(text, now=None, with_constraints=False):
+    text = normalize_spoken_time(text)
     clauses = [c.strip() for c in re.split(r"[.;!?]+\n*|\n+", text) if c.strip()]
     # Câu ngữ cảnh ngày ở đầu: vừa không phải công việc (nếu không sẽ thành
     # việc rác "Is Friday"), vừa là MỐC NEO cho mọi ngày tương đối phía sau.
@@ -677,12 +1005,30 @@ def rule_parse(text, now=None):
         now = now or _ctx_anchor(clauses[0])
         clauses = clauses[1:]
     now = now or datetime.now(VN_TZ)
+    # Người gõ quên dấu phẩy → chèn lại trước khi tách (xem insert_missing_breaks)
+    clauses = [insert_missing_breaks(c) for c in clauses]
     # Ngoài dấu kết thúc câu, tách thêm theo dấu phẩy / "sau đó" / "rồi"…
     # ("…lên trường lúc 7h…, trưa đi ăn lúc 12h sau đó chiều 2h…" → 3 việc)
-    clauses = [x for c in clauses for x in _split_clauses(c)]
+    # Cắt mệnh đề kể trạng thái RA TRƯỚC — phần còn lại mới đi tách việc
+    constraints, kept = [], []
+    for c in clauses:
+        rest, cons = strip_constraints(c, now)
+        constraints += cons
+        if cons:  # "mai đau bụng nên nghỉ, …" → phần "nên nghỉ" không phải việc
+            rest = re.sub(r"(?<![\wà-ỹ])(?:nên|nen|đành|danh)\s+(?:nghỉ|nghi|ở nhà|o nha)(?:\s+thôi|\s+thoi)?"
+                          r"(?![\wà-ỹ])", " ", rest, flags=re.I)
+        if rest.strip(" ,.;"):
+            kept.append(rest)
+    clauses = [x for c in kept for x in _split_clauses(c)]
     glob_off = None
     infos = []
     for c in clauses:
+        # Sau khi tách, mệnh đề nào CHỈ còn là lời kể trạng thái thì cũng bỏ
+        # ("họp 9h xong mệt quá" → việc "Họp", không sinh việc rác "Mệt quá").
+        con = detect_constraint(c, now)
+        if con:
+            constraints.append(con)
+            continue
         t, tm, tpos = _extract_time(c, now)
         r, rm, rpos, rend = _extract_reminder(c)
         # Cụm chỉ thị chung ("Nhắc trước 10 phút mỗi cái"): có nhắc nhở +
@@ -710,6 +1056,12 @@ def rule_parse(text, now=None):
     # nhắc ở giữa đoạn (bản cũ mang tất ⇒ 3/254 việc lệch ngày, có việc lệch 6 ngày).
     carry = None     # ngày NÊU RÕ ở câu trước
     carry_near = False   # ngày đó có phải từ tương đối gần không
+    # "MAI đau bụng, 4h chiều đi khám" — chữ "mai" nằm trong câu trạng thái đã
+    # bị cắt, nhưng việc phía sau vẫn là của ngày mai.
+    for con in constraints:
+        if con.get("date") and _CARRY_RX.search(con.get("source") or ""):
+            carry, carry_near = datetime.fromisoformat(con["date"]).date(), True
+            break
     prev_title = None    # tiêu đề việc trước (để nhận ra câu nhắc lại)
     prev_day = None      # NGÀY THỰC của việc trước (dù câu đó không nêu ngày)
     carry_h = None   # giờ đã resolve ở câu trước (dùng để quyết định kế thừa buổi)
@@ -731,6 +1083,17 @@ def rule_parse(text, now=None):
                    or (prev_day if repeat_title else None))
         hh = t[0] if t else None
         due = None
+        # Giờ này do người dùng NÓI RA hay do luật tự điền? UI hỏi lại chỉ khi
+        # là "default" — hỏi "mấy giờ?" trong khi người ta đã gõ "7h" thì phiền.
+        #   clock  — có mốc giờ rõ ("7h30", "14:00", "2pm")
+        #   period — chỉ nêu buổi ("sáng", "tối") → luật lấy giờ mặc định của buổi
+        #   default— không nêu gì, luật điền 18:00
+        time_source = "default"
+        if t:
+            # Chuỗi khớp được (tm) có mốc giờ thật không? "7h30" có, "sáng" không
+            # — "sáng" chỉ làm luật lấy 08:00 mặc định của buổi, chưa phải người
+            # dùng chốt giờ.
+            time_source = "clock" if (tm and HAS_CLOCK_RX.search(tm)) else "period"
         if t:
             # Giờ lõm (không nêu buổi) sau câu buổi tối/trưa/chiều → kế thừa
             # buổi khi vẫn đi tiếp về phía sau; buổi sáng/"ngủ" và câu có ngày
@@ -788,7 +1151,17 @@ def rule_parse(text, now=None):
         prev_title, prev_day = title, (due.date() if due else None)
         tasks.append({"title": title, "description": "", "dueAt": due.isoformat() if due else None,
                       "priority": pri, "repeatType": rep, "repeatDays": rep_days,
-                      "reminders": rems, "categoryName": cat})
+                      "reminders": rems, "categoryName": cat,
+                      "timeSource": time_source})
+    if with_constraints:
+        # Ràng buộc không tự nêu ngày ("trưa mệt quá") thì hiểu theo NGÀY ĐANG
+        # NÓI TỚI trong câu, không phải hôm nay: "ngày mai có lịch tiếp khách
+        # mà trưa mệt quá" là mệt vào trưa MAI.
+        day0 = tasks[0]["dueAt"][:10] if tasks and tasks[0].get("dueAt") else now.date().isoformat()
+        for c in constraints:
+            if not c.get("date"):
+                c["date"] = day0
+        return tasks[:20], constraints[:5]
     return tasks[:20]
 
 
@@ -826,10 +1199,17 @@ def model_parse(text):
         raw = _tok.decode(out[0], skip_special_tokens=True)
     try:
         data = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
-        tasks = data.get("tasks", data) if isinstance(data, dict) else data
-        return tasks if isinstance(tasks, list) else []
+        if isinstance(data, dict):
+            tasks = data.get("tasks", [])
+            # Bộ dữ liệu từ bản này trở đi có thêm `constraints` (câu kể trạng
+            # thái). Checkpoint cũ không sinh trường đó → rỗng, không sao.
+            cons = data.get("constraints", [])
+        else:
+            tasks, cons = data, []
+        return (tasks if isinstance(tasks, list) else [],
+                cons if isinstance(cons, list) else [])
     except Exception:
-        return []
+        return [], []
 
 
 # ── FastAPI app ────────────────────────────────────────────────
@@ -847,39 +1227,88 @@ try:
         # "finetuned" phải nói THẬT là model đã nạp được chưa. Trước đây chỉ
         # kiểm tra thư mục tồn tại nên luôn báo true kể cả khi model không dùng.
         loaded = try_load_model()
+        dur = try_load_duration_model()
         return {"status": "ok", "model": MODEL_VERSION,
                 "finetuned": bool(loaded),
                 "engine": "model+rule" if loaded else "rule-only",
                 "checkpoint": CKPT,
-                "checkpoint_present": os.path.isdir(CKPT)}
+                "checkpoint_present": os.path.isdir(CKPT),
+                # Lớp 2: model đoán thời lượng (xem train_duration.py)
+                "durationModel": bool(dur),
+                "durationCheckpoint": DURATION_CKPT}
+
+    class AnalyzeIn(BaseModel):
+        """Đầu vào lớp 2: câu người dùng gõ + lịch đang bận của chính họ.
+
+        `busy`     — khối có giờ bắt đầu/kết thúc thật (tiết học trong TKB, sự
+                     kiện lịch ngoài): [{title, startAt, endAt, kind, id}]
+        `existing` — việc đã có trong app, chỉ có dueAt: [{title, dueAt, id,
+                     priority, durationMin?}] — thời lượng do lớp 2 ước lượng.
+        Backend là chỗ DUY NHẤT biết hai danh sách này (nó có DB); AI riêng
+        không giữ dữ liệu người dùng nên phải nhận kèm theo mỗi lượt gọi.
+        """
+        text: str
+        now: str | None = None
+        busy: list[dict] | None = None
+        existing: list[dict] | None = None
+
+    class CheckIn(BaseModel):
+        """Chấm lại lịch cho bản nháp ĐÃ CÓ việc (người dùng vừa đổi giờ)."""
+        tasks: list[dict]
+        now: str | None = None
+        busy: list[dict] | None = None
+        existing: list[dict] | None = None
+        constraints: list[dict] | None = None
+
+    @app.post("/check")
+    def check_endpoint(body: CheckIn):
+        return analyze_schedule(body.tasks[:20], busy=body.busy, existing=body.existing,
+                                now=body.now, constraints=body.constraints)
+
+    def parse_pipeline(text):
+        """Lớp 1 dùng chung cho /parse và /analyze → (tasks, constraints, engine)."""
+        now = datetime.now(VN_TZ)
+        # Luật chạy trước: nhanh, ổn định, không bao giờ crash
+        tasks, cons = rule_parse(text, now=now, with_constraints=True)
+        if needs_model(tasks) and try_load_model():
+            try:
+                # Không dùng `with ThreadPoolExecutor`: thoát khối with là CHỜ
+                # luồng chạy xong, timeout thành vô nghĩa.
+                ml_tasks, ml_cons = _EXECUTOR.submit(model_parse, text).result(timeout=MODEL_TIMEOUT)
+                tasks, cons, used = apply_model(text, now, tasks, cons, ml_tasks, ml_cons)
+                if used:
+                    return tasks, cons, MODEL_VERSION + "-hybrid"
+            except Exception:
+                pass
+        return tasks, cons, MODEL_VERSION + "-rulebased"
+
+    @app.post("/analyze")
+    def analyze_endpoint(body: AnalyzeIn):
+        """Phân tích câu → việc, rồi CHẤM vào lịch: đụng chỗ nào, dời đi đâu.
+
+        Không bao giờ ném lỗi vì phần gỡ xung đột: nếu lớp 2 hỏng thì vẫn trả
+        danh sách việc (người dùng tạo được như thường), chỉ thiếu gợi ý.
+        """
+        text = (body.text or "").strip()[:2000]
+        if not text:
+            raise HTTPException(400, "Vui lòng nhập nội dung công việc")
+        try_load_duration_model()  # cắm model thời lượng cho lớp 2 (nếu có)
+        tasks, cons, engine = parse_pipeline(text)
+        out = {"tasks": tasks, "model": engine}
+        try:
+            out.update(analyze_schedule(tasks, busy=body.busy, existing=body.existing,
+                                        now=body.now, constraints=cons))
+        except Exception as exc:  # lớp 2 hỏng không được làm chết lớp 1
+            out["analysisError"] = str(exc)[:200]
+        return out
 
     @app.post("/parse")
     def parse(body: ParseIn):
         text = (body.text or "").strip()[:2000]
         if not text:
             raise HTTPException(400, "Vui lòng nhập nội dung công việc")
-        # Ưu tiên luật: nhanh, ổn định, không bao giờ crash
-        tasks = rule_parse(text)
-        # Thử ML nếu có checkpoint, nhưng timeout 8s, lỗi thì bỏ qua
-        if try_load_model():
-            try:
-                from concurrent.futures import ThreadPoolExecutor, TimeoutError
-                with ThreadPoolExecutor(max_workers=1) as ex:
-                    future = ex.submit(model_parse, text)
-                    ml_tasks = future.result(timeout=MODEL_TIMEOUT)
-                # Chỉ dùng model khi nó KHÔNG bỏ sót việc nào so với luật; phần
-                # ngày giờ/nhắc nhở/ưu tiên luật tìm được thì giữ lại
-                # (_merge_hybrid). Trước đây điều kiện là `>=` mà không ghép, nên
-                # khi hai bên hoà số việc thì kết quả TỆ ĐI: model trả về
-                # "Tập gym" không có 7h trong khi luật có.
-                if _valid_tasks(ml_tasks) and len(ml_tasks) >= len(tasks):
-                    merged = _merge_hybrid(ml_tasks, tasks)[:20]
-                    if merged != ml_tasks[:20]:
-                        return {"tasks": merged, "model": MODEL_VERSION + "-hybrid"}
-                    return {"tasks": merged, "model": MODEL_VERSION}
-            except Exception:
-                pass
-        return {"tasks": tasks, "model": MODEL_VERSION + "-rulebased"}
+        tasks, cons, engine = parse_pipeline(text)
+        return {"tasks": tasks, "constraints": cons, "model": engine}
 except ImportError:  # thiếu fastapi khi chỉ train
     app = None
 

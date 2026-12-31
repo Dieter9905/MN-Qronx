@@ -4,6 +4,8 @@ import config from '../config/index.js'
 // Backend chỉ làm proxy mỏng: gửi text → POST {inferUrl}/parse → sanitize output.
 // Không còn phụ thuộc gateway AI thuê ngoài.
 const parseUrl = () => `${config.ai.inferUrl}/parse`
+const analyzeUrl = () => `${config.ai.inferUrl}/analyze`
+const checkUrl = () => `${config.ai.inferUrl}/check`
 
 const VALID_PRIORITY = ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
 const VALID_REPEAT = ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY']
@@ -14,18 +16,84 @@ const VALID_REPEAT = ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY']
  * @returns {Promise<Array>} tasks
  */
 export async function parseTasks(text) {
+  const data = await callAi(parseUrl(), { text: String(text).slice(0, 2000) })
+  const tasks = sanitizeTasks(Array.isArray(data?.tasks) ? data.tasks : [])
+  if (!tasks.length) {
+    const e = new Error('AI không nhận diện được công việc nào')
+    e.code = 'AI_EMPTY'
+    throw e
+  }
+  return tasks
+}
+
+/**
+ * Phân tích + CHẤM LỊCH: ngoài danh sách việc còn trả xung đột và cách gỡ.
+ * `context` = {busy, existing} do aiScheduleContextService gom từ DB — AI riêng
+ * không có database nên phải nhận kèm mỗi lượt.
+ */
+export async function analyzeTasks(text, context = {}) {
+  const data = await callAi(analyzeUrl(), {
+    text: String(text).slice(0, 2000),
+    now: new Date().toISOString(),
+    busy: Array.isArray(context.busy) ? context.busy.slice(0, 500) : [],
+    existing: Array.isArray(context.existing) ? context.existing.slice(0, 500) : [],
+  })
+  const tasks = sanitizeTasks(Array.isArray(data?.tasks) ? data.tasks : [])
+  if (!tasks.length) {
+    const e = new Error('AI không nhận diện được công việc nào')
+    e.code = 'AI_EMPTY'
+    throw e
+  }
+  // Phần gợi ý chỉ là TRỢ GIÚP: hỏng thì vẫn trả việc, không ném lỗi
+  return {
+    tasks,
+    conflicts: sanitizeConflicts(data?.conflicts),
+    suggestions: sanitizeSuggestions(data?.suggestions, tasks.length),
+    constraints: sanitizeConstraints(data?.constraints),
+    restSuggestions: sanitizeRest(data?.restSuggestions),
+    analysis: sanitizeAnalysis(data?.analysis),
+  }
+}
+
+/**
+ * Chấm lại lịch cho bản nháp đã sửa giờ (không tách câu lại, không tốn lượt AI).
+ * @param {Array} tasks       [{title, dueAt}]
+ * @param {Array} constraints ràng buộc nhận được từ lượt analyze trước
+ */
+export async function checkSchedule(tasks, constraints, context = {}) {
+  const rows = (Array.isArray(tasks) ? tasks : []).slice(0, 20).map((t) => ({
+    title: String(t?.title || '').slice(0, 200),
+    dueAt: validDate(t?.dueAt) ? new Date(t.dueAt).toISOString() : null,
+  }))
+  const data = await callAi(checkUrl(), {
+    tasks: rows,
+    now: new Date().toISOString(),
+    busy: Array.isArray(context.busy) ? context.busy.slice(0, 500) : [],
+    existing: Array.isArray(context.existing) ? context.existing.slice(0, 500) : [],
+    constraints: sanitizeConstraints(constraints).map((c) => ({
+      kind: c.kind, when: c.when, date: c.startAt, source: c.source,
+    })),
+  })
+  return {
+    conflicts: sanitizeConflicts(data?.conflicts),
+    suggestions: sanitizeSuggestions(data?.suggestions, rows.length),
+  }
+}
+
+/** Gọi AI riêng: timeout 25s, lỗi mạng/HTTP đổi thành mã lỗi app hiểu được. */
+async function callAi(url, payload) {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 25000)
 
   let res
   try {
-    res = await fetch(parseUrl(), {
+    res = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(config.ai.apiKey ? { Authorization: `Bearer ${config.ai.apiKey}` } : {}),
       },
-      body: JSON.stringify({ text: String(text).slice(0, 2000) }),
+      body: JSON.stringify(payload),
       signal: controller.signal,
     })
   } catch (err) {
@@ -58,14 +126,7 @@ export async function parseTasks(text) {
     throw e
   }
 
-  const list = Array.isArray(data?.tasks) ? data.tasks : []
-  const tasks = sanitizeTasks(list)
-  if (!tasks.length) {
-    const e = new Error('AI không nhận diện được công việc nào')
-    e.code = 'AI_EMPTY'
-    throw e
-  }
-  return tasks
+  return data
 }
 
 /**
@@ -115,10 +176,131 @@ function sanitizeTasks(list) {
         repeatDays,
         reminders,
         categoryName: t.categoryName ? String(t.categoryName).trim() : null,
+        // Giờ này do người dùng nói ra hay luật tự điền — trợ lý hội thoại chỉ
+        // hỏi lại "mấy giờ?" khi là 'default' (xem src/lib/taskDialogue.js).
+        timeSource: ['clock', 'period', 'default'].includes(t.timeSource) ? t.timeSource : null,
       }
     })
     .filter(Boolean)
     .slice(0, 20) // an toàn: tối đa 20 công việc / lần
+}
+
+// ─── Làm sạch phần gợi ý lịch (lớp 2 của AI) ─────────────────────────
+// Giữ ĐÚNG những trường UI dùng, đúng kiểu, và chặn số lượng: dữ liệu này đi
+// thẳng ra màn hình nên không được tin AI trả về cái gì cũng nhận.
+const VALID_CONFLICT_KIND = ['class', 'event', 'task', 'new', 'busy']
+const VALID_SUGGESTION_KIND = ['shift_later', 'shift_earlier', 'next_day']
+
+function sanitizeConflicts(list) {
+  return (Array.isArray(list) ? list : [])
+    .map((c) => {
+      const taskIndex = Number.parseInt(c?.taskIndex, 10)
+      const w = c?.with
+      if (!Number.isInteger(taskIndex) || taskIndex < 0 || !w) return null
+      if (!validDate(w.startAt) || !validDate(w.endAt)) return null
+      return {
+        taskIndex,
+        overlapMinutes: Math.max(0, Math.round(Number(c.overlapMinutes) || 0)),
+        severity: c.severity === 'high' ? 'high' : 'medium',
+        with: {
+          title: String(w.title || '').slice(0, 200),
+          kind: VALID_CONFLICT_KIND.includes(w.kind) ? w.kind : 'busy',
+          startAt: new Date(w.startAt).toISOString(),
+          endAt: new Date(w.endAt).toISOString(),
+          durationMin: Math.max(0, Math.round(Number(w.durationMin) || 0)),
+          durationSource: String(w.durationSource || 'default').slice(0, 20),
+          id: Number.isInteger(w.id) ? w.id : null,
+          taskIndex: Number.isInteger(w.taskIndex) ? w.taskIndex : null,
+        },
+      }
+    })
+    .filter(Boolean)
+    .slice(0, 40)
+}
+
+function sanitizeSuggestions(list, taskCount) {
+  return (Array.isArray(list) ? list : [])
+    .map((s) => {
+      const taskIndex = Number.parseInt(s?.taskIndex, 10)
+      if (!Number.isInteger(taskIndex) || taskIndex < 0 || taskIndex >= taskCount) return null
+      if (!VALID_SUGGESTION_KIND.includes(s?.kind) || !validDate(s?.dueAt)) return null
+      const dueAt = new Date(s.dueAt)
+      // Đề xuất rơi vào quá khứ thì bấm vào là backend từ chối tạo việc —
+      // thà bỏ hẳn còn hơn để người dùng bấm xong ăn lỗi 400.
+      if (dueAt <= new Date()) return null
+      return {
+        taskIndex,
+        kind: s.kind,
+        dueAt: dueAt.toISOString(),
+        shiftMinutes: Math.round(Number(s.shiftMinutes) || 0),
+        label: String(s.label || '').slice(0, 120),
+      }
+    })
+    .filter(Boolean)
+    .slice(0, 12)
+}
+
+// Ràng buộc trạng thái người dùng tự kể ("trưa mệt quá") — AI trả lại để UI
+// nói rõ nó đã nghe thấy gì; chữ `source` là CHÍNH LỜI NGƯỜI DÙNG nên vẫn cắt
+// độ dài phòng model bịa ra một đoạn dài.
+const VALID_CONSTRAINT_KIND = ['low_energy', 'sick', 'unavailable', 'travel']
+const VALID_WHEN = ['sang', 'trua', 'chieu', 'toi', 'ca_ngay']
+
+function sanitizeConstraints(list) {
+  return (Array.isArray(list) ? list : [])
+    .map((c) => {
+      if (!c || !VALID_CONSTRAINT_KIND.includes(c.kind)) return null
+      if (!validDate(c.startAt) || !validDate(c.endAt)) return null
+      return {
+        kind: c.kind,
+        when: VALID_WHEN.includes(c.when) ? c.when : 'ca_ngay',
+        hard: Boolean(c.hard),
+        startAt: new Date(c.startAt).toISOString(),
+        endAt: new Date(c.endAt).toISOString(),
+        source: String(c.source || '').slice(0, 200),
+      }
+    })
+    .filter(Boolean)
+    .slice(0, 10)
+}
+
+function sanitizeRest(list) {
+  return (Array.isArray(list) ? list : [])
+    .map((r) => {
+      if (!r || !validDate(r.startAt) || !validDate(r.endAt)) return null
+      const startAt = new Date(r.startAt)
+      // Khối nghỉ cũng tạo thành công việc thật nếu người dùng bấm "Thêm" →
+      // quá khứ là backend từ chối, bỏ luôn cho khỏi bấm hụt.
+      if (startAt <= new Date()) return null
+      return {
+        title: String(r.title || 'Nghỉ ngơi').slice(0, 100),
+        startAt: startAt.toISOString(),
+        endAt: new Date(r.endAt).toISOString(),
+        durationMin: Math.max(0, Math.round(Number(r.durationMin) || 0)),
+        reason: String(r.reason || '').slice(0, 200),
+        label: String(r.label || '').slice(0, 120),
+      }
+    })
+    .filter(Boolean)
+    .slice(0, 3)
+}
+
+function sanitizeAnalysis(a) {
+  if (!a || typeof a !== 'object') return { summary: '', dayLoad: [] }
+  return {
+    summary: String(a.summary || '').slice(0, 300),
+    dayLoad: (Array.isArray(a.dayLoad) ? a.dayLoad : [])
+      .filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(String(d.date)))
+      .map((d) => ({
+        date: String(d.date),
+        count: Math.max(0, Math.round(Number(d.count) || 0)),
+        level: d.level === 'warn' ? 'warn' : 'ok',
+      }))
+      .slice(0, 14),
+    busyCount: Math.max(0, Math.round(Number(a.busyCount) || 0)),
+    newCount: Math.max(0, Math.round(Number(a.newCount) || 0)),
+    softConstraints: Math.max(0, Math.round(Number(a.softConstraints) || 0)),
+  }
 }
 
 function validDate(v) {
@@ -127,4 +309,4 @@ function validDate(v) {
   return !Number.isNaN(d.getTime())
 }
 
-export default { parseTasks }
+export default { parseTasks, analyzeTasks, checkSchedule }

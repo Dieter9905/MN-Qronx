@@ -157,8 +157,15 @@ def continue_train(ckpt, steps=1500, lr=2e-4, out=None, batch_pairs=80,
     model.save_pretrained(out)
     for f in TOKENIZER_FILES:
         src_f = os.path.join(ckpt, f)
-        if os.path.exists(src_f):
-            shutil.copy(src_f, os.path.join(out, f))
+        dst_f = os.path.join(out, f)
+        # train.py gọi với out == ckpt (ghi đè tại chỗ) → copy chính nó lên
+        # chính nó, shutil ném SameFileError và cả buổi train đổ ở bước cuối
+        # cùng, sau khi model ĐÃ lưu xong. Bỏ qua khi trùng đường dẫn.
+        if not os.path.exists(src_f):
+            continue
+        if os.path.exists(dst_f) and os.path.samefile(src_f, dst_f):
+            continue
+        shutil.copy(src_f, dst_f)
     log(f"→ đã ghi {out}")
     if measure:
         _measure(tok, model, n=measure, log=log)

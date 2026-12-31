@@ -48,6 +48,40 @@ REMINDERS = [(None, None, 0.40), ("nhắc trước 10 phút", -10, 0.20),
 GLOBAL_REM = [("Nhắc trước 10 phút mỗi cái", -10),
               ("Nhắc trước 30 phút mỗi việc", -30)]
 
+# ── Câu KỂ TRẠNG THÁI — không phải công việc ────────────────────────
+# Đây là loại câu làm parser luật gãy nặng nhất: "trưa mệt quá, bị thiếu ngủ"
+# không có mốc giờ nào để cắt, nên bị dính vào tên việc bên cạnh. Model phải
+# học hai thứ cùng lúc: (1) ĐỪNG sinh task từ câu này, (2) trả nó ra ở
+# `constraints` để lớp 2 biết mà né khung giờ.
+# (mẫu câu, kind, buổi bị ảnh hưởng)
+CONSTRAINT_PHRASES = [
+    ("trưa mệt quá, bị thiếu ngủ", "low_energy", "trua"),
+    ("trưa nay mệt rã rời", "low_energy", "trua"),
+    ("tối qua thức khuya nên sáng uể oải", "low_energy", "sang"),
+    ("chiều buồn ngủ lắm", "low_energy", "chieu"),
+    ("hôm nay thiếu ngủ", "low_energy", "ca_ngay"),
+    ("đang mệt, không tập trung nổi", "low_energy", "ca_ngay"),
+    ("tối nay kiệt sức rồi", "low_energy", "toi"),
+    ("mai bị ốm", "sick", "ca_ngay"),
+    ("đang sốt, người mệt", "sick", "ca_ngay"),
+    ("sáng đau đầu quá", "sick", "sang"),
+    ("chiều bận đột xuất", "unavailable", "chieu"),
+    ("sáng có việc gấp không rảnh", "unavailable", "sang"),
+    ("tối nay bận rồi", "unavailable", "toi"),
+    ("trưa phải trực nên không rảnh", "unavailable", "trua"),
+    ("mai đi công tác", "travel", "ca_ngay"),
+    ("chiều đi công tác xa", "travel", "chieu"),
+    ("tuần này đi công tác", "travel", "ca_ngay"),
+]
+
+EN_CONSTRAINT_PHRASES = [
+    ("I am exhausted today", "low_energy", "ca_ngay"),
+    ("feeling sleepy this afternoon", "low_energy", "chieu"),
+    ("I am sick today", "sick", "ca_ngay"),
+    ("busy in the morning", "unavailable", "sang"),
+    ("travelling tomorrow", "travel", "ca_ngay"),
+]
+
 EN_ACTS = [
     ("Gym", "Sức khỏe"), ("Go running", "Sức khỏe"), ("Take medicine", "Sức khỏe"),
     ("Team meeting", "Công việc"), ("Review code", "Công việc"),
@@ -271,6 +305,30 @@ def gen_task(rng, anchor):
     return sent, task, (rem_off is None)
 
 
+# Tỉ lệ mẫu có câu kể trạng thái. Để 0.25: đủ để model học nhận ra, không
+# nhiều tới mức nó thấy câu nào cũng nghĩ là trạng thái và bỏ mất việc thật.
+CONSTRAINT_RATE = 0.25
+
+# Tỉ lệ nối hai mệnh đề mà KHÔNG có dấu câu nào ("…đi ăn lúc 11h chiều làm báo
+# cáo…"). Trước đây mọi mẫu đều nối bằng ". " nên model CHƯA BAO GIỜ thấy câu
+# chạy liền — gặp ngoài đời là gãy, trong khi người thật gõ nhanh thì quên dấu
+# phẩy là chuyện thường. Đây đúng là việc chỉ model làm được: luật phải dựa vào
+# tổ hợp giờ+buổi vô lý mới đoán được chỗ ngắt, còn chỗ ngắt KHÔNG có dấu hiệu
+# hình thức nào ("…7h tối đi chơi với bạn") thì chỉ ngữ nghĩa mới tách nổi.
+RUNON_RATE = 0.22
+
+
+def _constraint_date(phrase, anchor):
+    """Ngày của ràng buộc, suy từ chính chữ trong câu (mai → anchor + 1)."""
+    import datetime as _dt
+    y, m, d = anchor
+    base = _dt.date(y, m, d)
+    low = phrase.lower()
+    if low.startswith("mai") or "tomorrow" in low or "mai " in low:
+        base = base + _dt.timedelta(days=1)
+    return base.isoformat()
+
+
 def gen_sample(rng):
     import datetime as _dt
     y = 2026
@@ -284,6 +342,7 @@ def gen_sample(rng):
         ctx = f"Today is {EN_WD[_dt.date(y, m, d).weekday()]}, {m:02d}/{d:02d}/{y}. "
     n = rng.choices([1, 2, 3, 4, 5], weights=[0.35, 0.30, 0.17, 0.10, 0.08])[0]
     sents, tasks = [], []
+    constraints = []
     has_global = n > 1 and rng.random() < 0.5
     for _ in range(n):
         if en:
@@ -334,9 +393,26 @@ def gen_sample(rng):
                 dd = _dt2.datetime.fromisoformat(t["dueAt"]) + \
                     _dt2.timedelta(minutes=goff)
                 t["reminders"] = [{"remindAt": dd.isoformat()}]
-    # strip nhắc riêng khỏi câu khi đã có nhắc chung (tránh nhiễu)
-    return {"input": ctx + ". ".join(sents),
-            "output": {"tasks": tasks}}
+    # Câu kể trạng thái: chèn vào GIỮA các việc (đúng chỗ khó nhất — người
+    # thật kể xen kẽ: "mai tiếp khách mà trưa mệt quá, chiều đi ăn…"), và nhãn
+    # chỉ có ở `constraints`, KHÔNG được sinh thêm task nào.
+    if rng.random() < CONSTRAINT_RATE:
+        phrase, kind, when = rng.choice(EN_CONSTRAINT_PHRASES if en else CONSTRAINT_PHRASES)
+        date = _constraint_date(phrase, anchor)
+        pos = rng.randint(1, len(sents)) if len(sents) > 1 else len(sents)
+        sents.insert(pos, phrase)
+        constraints.append({"kind": kind, "when": when, "date": date,
+                            "endDate": None, "source": phrase})
+
+    # Nối câu: phần lớn dùng ". ", một phần CỐ Ý bỏ dấu để dạy model tách câu
+    # chạy liền (xem RUNON_RATE). Nhãn không đổi — cùng một danh sách việc, chỉ
+    # khác cách gõ.
+    body = sents[0] if sents else ""
+    for nxt in sents[1:]:
+        body += (" " if rng.random() < RUNON_RATE else ". ") + nxt
+
+    return {"input": ctx + body,
+            "output": {"tasks": tasks, "constraints": constraints}}
 
 
 def main():

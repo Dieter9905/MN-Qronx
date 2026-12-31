@@ -34,3 +34,11 @@ dist-web.tar.gz
 tmp-*.png
 tmp-*.svg
 backend/.tmp-*
+
+# AI riêng: checkpoint và dữ liệu train sinh lại được, không đưa vào git
+ai/checkpoints/*
+!ai/checkpoints/.gitkeep
+ai/data/train_big.jsonl
+ai/data/train_split.jsonl
+ai/data/duration.jsonl
+__pycache__/

@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, X, Lightning, Brain, CheckCircle, Sparkle, ListChecks, Crown, Lock } from '@phosphor-icons/react'
+import { Plus, X, Lightning, Brain, CheckCircle, Sparkle, ListChecks, Crown, Lock, Warning, Moon } from '@phosphor-icons/react'
 import { useLanguage } from '../context/LanguageContext'
 import { useToast } from './common/Toast'
 import { useAuth } from '../context/AuthContext'
 import { isProPlan } from '../lib/constants'
 import { createTask } from '../services/taskService'
 import { getCategories } from '../services/categoryService'
-import { parseNaturalLanguageTasks, suggestTaskBreakdown, fetchAIParseTasks } from '../services/aiService'
+import { parseNaturalLanguageTasks, suggestTaskBreakdown, fetchAIParseTasks, fetchAIAnalyze, fetchAICheck } from '../services/aiService'
 import VoiceButton from './common/VoiceButton'
 import { RoomButton, RoomInput, RoomSelect, RoomTextarea } from './common/RoomUI'
 
@@ -15,6 +15,15 @@ import { RoomButton, RoomInput, RoomSelect, RoomTextarea } from './common/RoomUI
 // slate/blue/rose của bản navy cũ vì chói trên nền giấy.
 const PRIORITY_DOT = { LOW: 'bg-room-rain', MEDIUM: 'bg-room-sage', HIGH: 'bg-room-bell', URGENT: 'bg-room-blush' }
 const PRIORITY_LABEL = { LOW: 'Thấp', MEDIUM: 'Trung bình', HIGH: 'Cao', URGENT: 'Khẩn cấp' }
+// Loại lịch đang bị đụng — gọi đúng tên để người dùng biết nên nhường cái nào
+const CONFLICT_KIND_LABEL = {
+  class: 'tiết học',
+  event: 'sự kiện lịch ngoài',
+  task: 'việc đã có',
+  new: 'việc cũng vừa tạo',
+}
+const formatClock = (iso) =>
+  new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 
 export default function QuickCapture({ onClose, onCreated }) {
   const { lang } = useLanguage()
@@ -26,6 +35,17 @@ export default function QuickCapture({ onClose, onCreated }) {
   const [mode, setMode] = useState(isPro ? 'ai' : 'form') // 'ai' (Pro only) or 'form'
   const [inputText, setInputText] = useState('')
   const [parsedTasks, setParsedTasks] = useState([])
+  // Lớp 2 của AI: chỗ đụng giờ với lịch thật + cách gỡ (xem ai/analyze.py).
+  // Chỉ có khi gọi được backend; parser cục bộ không biết lịch nên để rỗng.
+  const [conflicts, setConflicts] = useState([])
+  const [suggestions, setSuggestions] = useState([])
+  const [analysis, setAnalysis] = useState(null)
+  // Lời mời chèn khối nghỉ khi người dùng kể là mệt/ốm (lớp 2 sinh ra)
+  const [restSuggestions, setRestSuggestions] = useState([])
+  // Ràng buộc trạng thái của lượt phân tích — gửi lại khi chấm lại lịch
+  const [constraints, setConstraints] = useState([])
+  // Việc đã bấm nhận đề xuất dời giờ → hiện dấu "đã dời", không hỏi lại nữa
+  const [resolved, setResolved] = useState({})
   const [parsing, setParsing] = useState(false)
   const [showBreakdown, setShowBreakdown] = useState(false)
   const [suggestedSubtasks, setSuggestedSubtasks] = useState([])
@@ -75,6 +95,27 @@ export default function QuickCapture({ onClose, onCreated }) {
     if (mode === 'ai' && inputText.trim()) {
       const timer = setTimeout(async () => {
         setParsing(true)
+        setResolved({})
+        try {
+          // Đường chính: phân tích + chấm vào lịch thật (xung đột, cách gỡ)
+          const res = await fetchAIAnalyze(inputText)
+          if (res.tasks.length) {
+            applyParsedTasks(res.tasks)
+            setConflicts(res.conflicts)
+            setSuggestions(res.suggestions)
+            setAnalysis(res.analysis)
+            setRestSuggestions(res.restSuggestions)
+            setConstraints(res.constraints)
+            setParsing(false)
+            return
+          }
+        } catch {
+          // AI chưa deploy bản có /analyze, hoặc lỗi mạng → thử endpoint cũ
+        }
+        setConflicts([])
+        setSuggestions([])
+        setAnalysis(null)
+        setRestSuggestions([])
         try {
           const aiTasks = await fetchAIParseTasks(inputText)
           if (aiTasks.length) {
@@ -93,6 +134,10 @@ export default function QuickCapture({ onClose, onCreated }) {
       return () => clearTimeout(timer)
     } else {
       setParsedTasks([])
+      setConflicts([])
+      setSuggestions([])
+      setAnalysis(null)
+      setRestSuggestions([])
       setParsing(false)
     }
   }, [inputText, mode, categories, applyParsedTasks])
@@ -102,6 +147,42 @@ export default function QuickCapture({ onClose, onCreated }) {
   // khi gõ tay. Nhờ vậy giọng nói không có luật riêng nào để lệch, và khách vẫn
   // đọc lại được trước khi tạo.
   const onVoiceText = (text) => setInputText((prev) => (prev ? `${prev} ${text}` : text))
+
+  // Bấm một đề xuất → dời giờ việc đó ngay trong bản xem trước. Giờ đề xuất
+  // do engine tính từ khe TRỐNG nên coi như xung đột của việc này đã gỡ xong;
+  // không gọi lại AI để khỏi tốn thêm một lượt hạn mức của người dùng.
+  const applySuggestion = async (sug) => {
+    setParsedTasks((prev) =>
+      prev.map((tk, i) => (i === sug.taskIndex ? { ...tk, dueAt: sug.dueAt } : tk))
+    )
+    if (parsedTasks.length === 1) setDueAt(toLocalInput(sug.dueAt))
+    setConflicts((prev) => prev.filter((c) => c.taskIndex !== sug.taskIndex))
+    setSuggestions((prev) => prev.filter((x) => x.taskIndex !== sug.taskIndex))
+    setResolved((prev) => ({ ...prev, [sug.taskIndex]: sug.dueAt }))
+
+    // Đề xuất của các việc còn lại được tính trên lịch CŨ — chấm lại, nếu không
+    // hai việc có thể được mời dời vào đúng một khe.
+    try {
+      const next = parsedTasks.map((tk, i) => (i === sug.taskIndex ? { ...tk, dueAt: sug.dueAt } : tk))
+      const res = await fetchAICheck(next, constraints)
+      setConflicts(res.conflicts)
+      setSuggestions(res.suggestions)
+    } catch {
+      // Không chấm lại được thì bỏ đề xuất cũ, giữ cảnh báo đụng lịch
+      setSuggestions([])
+    }
+  }
+
+  // "Thêm" khối nghỉ: biến lời mời thành một việc thật trong bản xem trước,
+  // ưu tiên LOW vì đây là việc chăm sóc bản thân, không phải deadline.
+  const addRestTask = (rest) => {
+    setParsedTasks((prev) => [
+      ...prev,
+      { title: rest.title, description: rest.reason, dueAt: rest.startAt,
+        priority: 'LOW', repeatType: 'NONE', repeatDays: [], reminders: [], categoryId: null },
+    ])
+    setRestSuggestions((prev) => prev.filter((x) => x !== rest))
+  }
 
   const handleSuggestBreakdown = useCallback(() => {
     if (title) {
@@ -205,6 +286,15 @@ export default function QuickCapture({ onClose, onCreated }) {
     onClose()
   }
 
+  // input datetime-local cần "YYYY-MM-DDTHH:mm" theo GIỜ ĐỊA PHƯƠNG — cắt
+  // thẳng chuỗi ISO (UTC) sẽ lệch 7 tiếng.
+  const toLocalInput = (iso) => {
+    const d = new Date(iso)
+    if (isNaN(d.getTime())) return ''
+    const pad = (n) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
+
   const formatDateTime = (isoString) => {
     if (!isoString) return ''
     const date = new Date(isoString)
@@ -298,7 +388,7 @@ export default function QuickCapture({ onClose, onCreated }) {
             <div className="p-5">
               {/* Natural language input */}
               <div className="relative">
-                <div className="absolute left-3 top-3 text-room-acorn">
+                <div className="pointer-events-none absolute left-3 top-3 z-10 text-room-acorn">
                   <Brain size={20} weight="bold" />
                 </div>
                 <RoomTextarea
@@ -356,6 +446,16 @@ export default function QuickCapture({ onClose, onCreated }) {
                     )}
                   </div>
 
+                  {analysis?.summary && (
+                    <p className="mt-1.5 text-[11px] font-semibold leading-snug text-room-ink/65">
+                      {Object.keys(resolved).length === 0
+                        ? analysis.summary
+                        : conflicts.length
+                          ? `Còn ${conflicts.length} chỗ đụng lịch.`
+                          : 'Đã gỡ hết chỗ đụng lịch.'}
+                    </p>
+                  )}
+
                   <ul className="mt-3 space-y-2">
                     {parsedTasks.map((tk, i) => (
                       <li key={i} className="rounded-xl bg-room-paper p-3 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
@@ -377,9 +477,76 @@ export default function QuickCapture({ onClose, onCreated }) {
                             <span>🔄 {repeatOptions.find((r) => r.value === tk.repeatType)?.label}</span>
                           )}
                         </div>
+
+                        {/* Đụng lịch: nói RÕ đụng cái gì, lúc nào, bao nhiêu phút —
+                            "có xung đột" chung chung thì người dùng vẫn phải tự đi tra. */}
+                        {conflicts
+                          .filter((c) => c.taskIndex === i)
+                          .map((c, ci) => (
+                            <p
+                              key={ci}
+                              className={`mt-2 flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${
+                                c.severity === 'high'
+                                  ? 'bg-room-blush/45 text-room-ink/85'
+                                  : 'bg-room-bell/20 text-room-ink/80'
+                              }`}
+                            >
+                              <Warning size={13} weight="fill" className="mt-px shrink-0 text-room-bell" />
+                              <span>
+                                Đụng {CONFLICT_KIND_LABEL[c.with.kind] || 'lịch'} “{c.with.title}”{' '}
+                                ({formatClock(c.with.startAt)}–{formatClock(c.with.endAt)}) — trùng {c.overlapMinutes} phút
+                              </span>
+                            </p>
+                          ))}
+
+                        {suggestions.filter((sg) => sg.taskIndex === i).length > 0 && (
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-bold text-room-ink/60">Dời sang:</span>
+                            {suggestions
+                              .filter((sg) => sg.taskIndex === i)
+                              .map((sg, si) => (
+                                <button
+                                  key={si}
+                                  type="button"
+                                  onClick={() => applySuggestion(sg)}
+                                  className="cursor-pointer rounded-full bg-room-moss/60 px-2.5 py-1 text-[11px] font-bold text-room-ink/85 ring-1 ring-inset ring-room-acorn/20 transition hover:bg-room-moss dark:ring-room-acorn/40"
+                                >
+                                  {sg.label}
+                                </button>
+                              ))}
+                          </div>
+                        )}
+
+                        {resolved[i] && (
+                          <p className="mt-2 flex items-center gap-1.5 text-[11px] font-bold text-room-sage">
+                            <CheckCircle size={13} weight="fill" />
+                            Đã dời sang {formatDateTime(resolved[i])} — hết đụng lịch
+                          </p>
+                        )}
                       </li>
                     ))}
                   </ul>
+
+                  {/* Lời mời chèn khối nghỉ — chỉ hiện khi người dùng tự kể là mệt/ốm */}
+                  {restSuggestions.map((rest, ri) => (
+                    <div
+                      key={ri}
+                      className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-room-moss/55 px-3 py-2 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40"
+                    >
+                      <Moon size={14} weight="fill" className="shrink-0 text-room-sage" />
+                      <span className="flex-1 text-[11px] font-bold text-room-ink/80">
+                        {rest.label}
+                        <span className="font-semibold text-room-ink/60"> — bạn vừa nói “{rest.reason}”</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => addRestTask(rest)}
+                        className="cursor-pointer rounded-full bg-room-sage px-3 py-1 text-[11px] font-bold text-room-ink transition hover:brightness-[0.97]"
+                      >
+                        Thêm
+                      </button>
+                    </div>
+                  ))}
 
                   {/* Suggest breakdown button — chỉ khi 1 công việc */}
                   {parsedTasks.length === 1 && (

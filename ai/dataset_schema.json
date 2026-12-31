@@ -38,6 +38,31 @@
           "categoryName": { "type": ["string", "null"], "description": "VD Học tập, Công việc, Cá nhân, Sức khỏe" }
         }
       }
+    },
+    "constraints": {
+      "type": "array",
+      "maxItems": 5,
+      "description": "Câu KỂ TRẠNG THÁI, không phải việc: 'trưa mệt quá, bị thiếu ngủ', 'mai ốm', 'chiều đi công tác'. Không bao giờ sinh ra task; lớp 2 (ai/analyze.py) dùng để né khung giờ và xếp hạng lại các cách dời giờ.",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["low_energy", "sick", "unavailable", "travel"],
+            "description": "low_energy = mệt/thiếu ngủ/buồn ngủ · sick = ốm/sốt/đau · unavailable = bận đột xuất, không rảnh · travel = đi công tác/đi xa"
+          },
+          "when": {
+            "type": "string",
+            "enum": ["sang", "trua", "chieu", "toi", "ca_ngay"],
+            "default": "ca_ngay",
+            "description": "Buổi bị ảnh hưởng"
+          },
+          "date": { "type": ["string", "null"], "description": "YYYY-MM-DD; null = không nói rõ ngày (hiểu là hôm nay)" },
+          "endDate": { "type": ["string", "null"], "description": "Chỉ dùng khi kéo dài nhiều ngày (đi công tác 3 ngày)" },
+          "source": { "type": "string", "description": "Đoạn chữ gốc sinh ra ràng buộc này — để UI hiện lại cho người dùng đối chiếu" }
+        }
+      }
     }
   }
 }

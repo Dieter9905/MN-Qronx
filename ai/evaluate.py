@@ -35,6 +35,7 @@ LƯU Ý về mấy cái bẫy đã từng làm sai kết quả:
 """
 import argparse
 import json
+import os
 import re
 import sys
 import urllib.request
@@ -72,7 +73,7 @@ def call_parse(url, text):
     )
     with urllib.request.urlopen(req, timeout=120) as r:
         body = json.load(r)
-    return body.get("tasks", []), body.get("model", "")
+    return body.get("tasks", []), body.get("model", ""), body.get("constraints", [])
 
 
 def make_ckpt_parse(ckpt, max_new=500, default_max=None,
@@ -95,14 +96,18 @@ def make_ckpt_parse(ckpt, max_new=500, default_max=None,
         kw = dict(quantization_config=BitsAndBytesConfig(
             load_in_4bit=True, bnb_4bit_quant_type="nf4",
             bnb_4bit_compute_dtype=torch.float16), device_map="auto")
-    base = AutoModelForSeq2SeqLM.from_pretrained(base_id, **kw)
-    if base.config.vocab_size != len(tok):
-        # checkpoint mới thêm token '{' '}' → phải khớp vocab trước khi nạp adapter
-        base.resize_token_embeddings(len(tok))
-    try:
+    if os.path.exists(os.path.join(ckpt, "adapter_config.json")):
+        base = AutoModelForSeq2SeqLM.from_pretrained(base_id, **kw)
+        if base.config.vocab_size != len(tok):
+            # checkpoint mới thêm token '{' '}' → phải khớp vocab trước khi nạp adapter
+            base.resize_token_embeddings(len(tok))
         model = PeftModel.from_pretrained(base, ckpt)
-    except Exception:
-        model = base
+    else:
+        # Checkpoint FULL (train.py --full). Bản trước vẫn nạp model GỐC rồi nuốt
+        # lỗi PeftModel → chấm điểm một model chưa hề train mà không báo gì.
+        model = AutoModelForSeq2SeqLM.from_pretrained(ckpt)
+        if torch.cuda.is_available():
+            model = model.to("cuda")
     model.eval()
     model.config.use_cache = True
     device = next(model.parameters()).device
@@ -128,10 +133,13 @@ def make_ckpt_parse(ckpt, max_new=500, default_max=None,
         raw = tok.decode(out[0], skip_special_tokens=True)
         try:
             data = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
-            tasks = data.get("tasks", data) if isinstance(data, dict) else data
-            return (tasks if isinstance(tasks, list) else []), raw
+            if isinstance(data, dict):
+                tasks, cons = data.get("tasks", []), data.get("constraints", [])
+            else:
+                tasks, cons = data, []
+            return (tasks if isinstance(tasks, list) else []), raw,                 (cons if isinstance(cons, list) else [])
         except Exception:
-            return [], raw
+            return [], raw, []
 
     return parse
 
@@ -158,7 +166,11 @@ def same_hour(a, b):
 
 
 KEYS = ["task_count", "json_ok", "title", "due_day", "due_hour", "priority",
-        "repeat", "reminder", "category"]
+        "repeat", "reminder", "category",
+        # Câu kể trạng thái ("trưa mệt quá") — model phải KHÔNG biến nó thành
+        # việc, và phải nhận đúng loại/buổi. Đây là phần dễ sai nhất ở bản mới:
+        # sinh thêm một task rác là hỏng cả lịch của người dùng.
+        "constraint_count", "constraint_kind", "constraint_when"]
 
 
 def main():
@@ -170,7 +182,10 @@ def main():
     ap.add_argument("--max-new", type=int, default=600,
                     help="trần token sinh ra (target trung bình 345, mẫu 5 việc >500)")
     ap.add_argument("--num-beams", type=int, default=4)
-    ap.add_argument("--no-repeat-ngram", type=int, default=8)
+    # 0 = TẮT. Đo trên v7/20 mẫu: bật 8 thì JSON hợp lệ 10 %, tắt thì 95 % —
+    # vì mốc thời gian trong JSON lặp lại nhau nên cấm lặp n-gram làm model
+    # đứt ngang chuỗi. Phải TRÙNG mặc định của serve.py.
+    ap.add_argument("--no-repeat-ngram", type=int, default=0)
     ap.add_argument("--strip-date", action="store_true",
                     help="bỏ câu ngữ cảnh ngày tổng hợp trước khi gửi (chế độ --url)")
     ap.add_argument("--dump", default=None, help="ghi JSON kết quả ra file")
@@ -196,19 +211,32 @@ def main():
                                  args.num_beams, args.no_repeat_ngram)
                   if args.ckpt else None)
 
+    # Checkpoint "compact" (từ v9) cố ý KHÔNG sinh dueAt/reminders — phần đó do
+    # parser luật lo. Chấm model trên những trường nó không được dạy thì mọi
+    # con số đều là 0 % và che mất thứ cần đo.
+    target_format = "full"
+    if args.ckpt:
+        fp = os.path.join(args.ckpt, "target_format.txt")
+        if os.path.exists(fp):
+            target_format = open(fp, encoding="utf-8").read().strip() or "full"
+    skip = {"due_day", "due_hour", "reminder"} if target_format == "compact" else set()
+    if skip:
+        print(f"target={target_format} → bỏ qua {', '.join(sorted(skip))} (luật lo phần này)")
+
     totals = {k: [0, 0] for k in KEYS}
     n = 0
     fails = 0
     samples = []
     for obj in rows:
         exp = obj["output"]["tasks"]
+        exp_cons = obj["output"].get("constraints", [])
         text = strip_date(obj["input"]) if (args.url and args.strip_date) else obj["input"]
         try:
             if ckpt_parse:
-                got, raw = ckpt_parse(text)
+                got, raw, got_cons = ckpt_parse(text)
                 ok_json = True
             else:
-                got, _ = call_parse(args.url, text)
+                got, _, got_cons = call_parse(args.url, text)
                 raw = ""
                 ok_json = True
         except Exception as e:
@@ -236,13 +264,30 @@ def main():
                 ("reminder", len(e.get("reminders") or []) == len(g.get("reminders") or [])),
                 ("category", (e.get("categoryName") or None) == (g.get("categoryName") or None)),
             ]:
+                if key in skip:
+                    continue
                 totals[key][1] += 1
                 totals[key][0] += bool(ok)
+        # Ràng buộc trạng thái: CHỈ chấm khi JSON đọc được. Chấm cả mẫu hỏng
+        # thì "rỗng == rỗng" cũng tính là đúng → chỉ số đẹp giả (đo được 90 %
+        # trong lần chạy mà JSON hỏng 18/20).
+        if ok_json:
+            totals["constraint_count"][1] += 1
+            totals["constraint_count"][0] += (len(got_cons) == len(exp_cons))
+        for ec, gc in zip(exp_cons, got_cons if ok_json else []):
+            gc = gc if isinstance(gc, dict) else {}
+            totals["constraint_kind"][1] += 1
+            totals["constraint_kind"][0] += (ec.get("kind") == gc.get("kind"))
+            totals["constraint_when"][1] += 1
+            totals["constraint_when"][0] += (
+                (ec.get("when") or "ca_ngay") == (gc.get("when") or "ca_ngay"))
+
         # Dump ĐỦ mẫu: bản trước chỉ lưu 10 mẫu đầu, nên khi phân tích lỗi người
         # đọc tưởng đã xem hết mà thực ra bỏ qua 110/120 mẫu (mọi kết luận "còn
         # lại lỗi gì" đều dựa trên 8 % dữ liệu).
-        samples.append({"input": obj["input"][:300], "exp": exp,
-                        "got": got, "raw": raw[:600]})
+        samples.append({"input": obj["input"][:300], "exp": exp, "got": got,
+                        "expConstraints": exp_cons, "gotConstraints": got_cons,
+                        "raw": raw[:600]})
         if args.ckpt and n % 10 == 0:
             print(f"  ... {n}/{len(rows)} mẫu | JSON hỏng {fails}", flush=True)
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import config from '../src/config/index.js'
-import { parseTasks } from '../src/services/aiService.js'
+import { parseTasks, analyzeTasks } from '../src/services/aiService.js'
 
 /**
  * Backend chỉ là proxy mỏng tới AI tự host (xem thư mục ai/):
@@ -223,5 +223,138 @@ describe('parseTasks — báo lỗi rõ ràng cho app', () => {
     vi.stubGlobal('fetch', vi.fn(async () => okResponse([{ title: '' }, null])))
 
     await expect(parseTasks('...')).rejects.toMatchObject({ code: 'AI_EMPTY' })
+  })
+})
+
+// ─── Lớp 2: chấm lịch (POST /analyze) ────────────────────────────────
+const analyzeResponse = (over = {}) => ({
+  ok: true,
+  status: 200,
+  json: async () => ({
+    tasks: [baseTask()],
+    model: 'test',
+    conflicts: [],
+    suggestions: [],
+    analysis: { summary: 'ok', dayLoad: [] },
+    ...over,
+  }),
+})
+
+const future = (hours) => new Date(Date.now() + hours * 3600000).toISOString()
+
+describe('analyzeTasks — phân tích kèm xung đột lịch', () => {
+  it('gọi /analyze và gửi kèm lịch bận lấy từ DB', async () => {
+    const fetchMock = vi.fn(async () => analyzeResponse())
+    vi.stubGlobal('fetch', fetchMock)
+
+    await analyzeTasks('họp team 9h mai', {
+      busy: [{ title: 'Tiết học', startAt: future(20), endAt: future(22), kind: 'class' }],
+      existing: [{ id: 3, title: 'Đọc sách', dueAt: future(30) }],
+    })
+
+    const [url, opts] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://ai.test/analyze')
+    const body = JSON.parse(opts.body)
+    expect(body.busy).toHaveLength(1)
+    expect(body.existing[0].id).toBe(3)
+    expect(body.now).toBeTruthy()
+  })
+
+  it('giữ lại xung đột hợp lệ và chuẩn hoá mức độ', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => analyzeResponse({
+      conflicts: [{
+        taskIndex: 0, overlapMinutes: 45.4, severity: 'high',
+        with: {
+          title: 'Công nghệ phần mềm', kind: 'class',
+          startAt: future(20), endAt: future(22),
+          durationMin: 105, durationSource: 'given', id: 9,
+        },
+      }],
+    })))
+
+    const res = await analyzeTasks('họp team 9h mai')
+    expect(res.conflicts).toHaveLength(1)
+    expect(res.conflicts[0].overlapMinutes).toBe(45)
+    expect(res.conflicts[0].with.kind).toBe('class')
+    expect(res.conflicts[0].with.id).toBe(9)
+  })
+
+  it('bỏ xung đột thiếu mốc giờ và loại lịch lạ thì quy về "busy"', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => analyzeResponse({
+      conflicts: [
+        { taskIndex: 0, with: { title: 'Không có giờ' } },
+        {
+          taskIndex: 0, overlapMinutes: 10, severity: 'lạ',
+          with: { title: 'X', kind: 'hacker', startAt: future(5), endAt: future(6) },
+        },
+      ],
+    })))
+
+    const res = await analyzeTasks('họp team')
+    expect(res.conflicts).toHaveLength(1)
+    expect(res.conflicts[0].with.kind).toBe('busy')
+    expect(res.conflicts[0].severity).toBe('medium')
+  })
+
+  it('bỏ đề xuất rơi vào quá khứ hoặc trỏ sai việc (bấm vào sẽ ăn lỗi 400)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => analyzeResponse({
+      suggestions: [
+        { taskIndex: 0, kind: 'shift_later', dueAt: future(3), label: 'Dời sang 10:00', shiftMinutes: 60 },
+        { taskIndex: 0, kind: 'shift_later', dueAt: '2020-01-01T09:00:00.000Z', label: 'Quá khứ' },
+        { taskIndex: 5, kind: 'shift_later', dueAt: future(4), label: 'Việc không tồn tại' },
+        { taskIndex: 0, kind: 'teleport', dueAt: future(4), label: 'Kiểu lạ' },
+      ],
+    })))
+
+    const res = await analyzeTasks('họp team')
+    expect(res.suggestions).toHaveLength(1)
+    expect(res.suggestions[0].kind).toBe('shift_later')
+  })
+
+  it('AI không trả việc nào → báo AI_EMPTY như parse-tasks', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => analyzeResponse({ tasks: [] })))
+    await expect(analyzeTasks('abc')).rejects.toMatchObject({ code: 'AI_EMPTY' })
+  })
+
+  it('giữ ràng buộc trạng thái hợp lệ, bỏ loại lạ', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => analyzeResponse({
+      constraints: [
+        { kind: 'low_energy', when: 'trua', hard: false,
+          startAt: future(20), endAt: future(22), source: 'trưa mệt quá' },
+        { kind: 'quá-vui', when: 'trua', startAt: future(20), endAt: future(22) },
+        { kind: 'sick', when: 'xyz', startAt: 'hỏng', endAt: future(22) },
+      ],
+    })))
+
+    const res = await analyzeTasks('mai tiếp khách mà trưa mệt quá')
+    expect(res.constraints).toHaveLength(1)
+    expect(res.constraints[0].kind).toBe('low_energy')
+    expect(res.constraints[0].hard).toBe(false)
+  })
+
+  it('bỏ lời mời nghỉ rơi vào quá khứ (bấm Thêm sẽ ăn lỗi 400)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => analyzeResponse({
+      restSuggestions: [
+        { title: 'Ngủ bù', startAt: future(5), endAt: future(6), durationMin: 60,
+          reason: 'trưa mệt quá', label: 'Chèn “Ngủ bù” 12:00–13:00' },
+        { title: 'Ngủ bù', startAt: '2020-01-01T12:00:00.000Z', endAt: '2020-01-01T13:00:00.000Z' },
+      ],
+    })))
+
+    const res = await analyzeTasks('trưa mệt quá')
+    expect(res.restSuggestions).toHaveLength(1)
+    expect(res.restSuggestions[0].title).toBe('Ngủ bù')
+  })
+
+  it('phần phân tích hỏng/thiếu thì vẫn trả được danh sách việc', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, status: 200,
+      json: async () => ({ tasks: [baseTask()], analysisError: 'lỗi lớp 2' }),
+    })))
+
+    const res = await analyzeTasks('họp team')
+    expect(res.tasks).toHaveLength(1)
+    expect(res.conflicts).toEqual([])
+    expect(res.analysis.summary).toBe('')
   })
 })

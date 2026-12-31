@@ -332,6 +332,27 @@ check("'2 tiếng nữa' = bây giờ + 2 tiếng (không phải 02:00)",
 check("chữ 'nữa' không dính lại trong tiêu đề",
       bool(t) and t[0]["title"] == "Gọi khách", t[0]["title"] if t else "")
 
+print("Quên dấu phẩy: giờ và buổi không khớp thì buổi thuộc mệnh đề sau")
+t = rule_parse("ngày mai tôi phải đi học lớp thầy Bảo lúc 7h sáng, trưa đi ăn với ku Đạt "
+               "lúc 11h chiều làm báo cáo để nộp thầy Bảo xong tối còn đi chơi với người iu")
+check("tách đủ 4 việc dù thiếu dấu phẩy", len(t) == 4, str([x["title"] for x in t]))
+check("'11h' là 11 giờ trưa, không phải 23h",
+      len(t) > 1 and t[1]["dueAt"][11:16] == "11:00", str([x["dueAt"][11:16] for x in t]))
+check("việc 'làm báo cáo' không bị nuốt vào tiêu đề việc trước",
+      len(t) > 2 and t[2]["title"] == "Làm báo cáo để nộp thầy Bảo",
+      str([x["title"] for x in t]))
+check("'chiều' thành giờ của việc báo cáo (15:00)",
+      len(t) > 2 and t[2]["dueAt"][11:16] == "15:00", str([x["dueAt"][11:16] for x in t]))
+
+# Không được đụng vào tổ hợp giờ+buổi HỢP LÝ
+t = rule_parse("Tập gym 2h chiều mai")
+check("'2h chiều' vẫn là 14:00", len(t) == 1 and t[0]["dueAt"][11:16] == "14:00",
+      str([(x["title"], x["dueAt"]) for x in t]))
+t = rule_parse("Họp khách lúc 11h chiều")
+check("'11h chiều' ở CUỐI câu thì vẫn hiểu 23:00 như cũ (không đủ chữ phía sau)",
+      len(t) == 1 and t[0]["dueAt"][11:16] == "23:00",
+      str([(x["title"], x["dueAt"]) for x in t]))
+
 print()
 if FAILED:
     print(f"❌ {len(FAILED)} kiểm tra KHÔNG đạt: " + "; ".join(FAILED))

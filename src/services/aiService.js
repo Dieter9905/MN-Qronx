@@ -17,6 +17,46 @@ export async function fetchAIParseTasks(text) {
 }
 
 /**
+ * Gọi AI riêng kèm CHẤM LỊCH: ngoài danh sách việc còn trả chỗ đụng giờ với
+ * tiết học / lịch ngoài / việc đã có, và các cách dời giờ.
+ * Ngữ cảnh lịch do backend gom từ DB (xem aiScheduleContextService) nên lời
+ * gọi ở đây vẫn chỉ gửi mỗi đoạn chữ.
+ * @param {string} text
+ * @returns {Promise<{tasks: Array, conflicts: Array, suggestions: Array, analysis: object}>}
+ */
+export async function fetchAIAnalyze(text) {
+  const res = await api('POST', '/ai/analyze', { body: { text } })
+  if (!res.success) {
+    const err = new Error(res.message || 'Dịch vụ AI lỗi')
+    err.code = 'AI_ERROR'
+    throw err
+  }
+  const d = res.data || {}
+  return {
+    tasks: Array.isArray(d.tasks) ? d.tasks : [],
+    conflicts: Array.isArray(d.conflicts) ? d.conflicts : [],
+    suggestions: Array.isArray(d.suggestions) ? d.suggestions : [],
+    // Câu kể trạng thái AI nghe được ("trưa mệt quá") + lời mời chèn khối nghỉ
+    constraints: Array.isArray(d.constraints) ? d.constraints : [],
+    restSuggestions: Array.isArray(d.restSuggestions) ? d.restSuggestions : [],
+    analysis: d.analysis || null,
+  }
+}
+
+/**
+ * Chấm lại xung đột cho bản nháp đã đổi giờ (không tốn lượt AI).
+ * @returns {Promise<{conflicts: Array, suggestions: Array}>}
+ */
+export async function fetchAICheck(tasks, constraints = []) {
+  const res = await api('POST', '/ai/check', { body: { tasks, constraints } })
+  if (!res.success) throw new Error(res.message || 'Không chấm lại được lịch')
+  return {
+    conflicts: Array.isArray(res.data?.conflicts) ? res.data.conflicts : [],
+    suggestions: Array.isArray(res.data?.suggestions) ? res.data.suggestions : [],
+  }
+}
+
+/**
  * AI Natural Language Parser for Task Creation
  * Parses natural language input like:
  * - "Gọi điện cho sếp thứ 6 lúc 2h, nhắc trước 30 phút"

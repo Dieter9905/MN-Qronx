@@ -8,12 +8,37 @@ repeatType + repeatDays, reminders, subtasks`).
 ai/
 ├── dataset_schema.json   # Schema output chuẩn (form tạo công việc)
 ├── seed_dataset.jsonl    # 24 mẫu khởi đầu (input → output)
-├── train.py              # Fine-tune ViT5 + LoRA (text → JSON)
+├── train.py              # Fine-tune ViT5 + LoRA (text → JSON) + ghi log cuối buổi
+├── generate_split_data.py # Dữ liệu dạy tách câu chạy liền
+├── test_sentences.py     # Rổ câu người thật (hồi quy)
+├── test_holdout.py       # Câu lạ + bất biến theo thời điểm
+├── test_hybrid.py        # So luật với luật + model (cần torch)
+├── train_duration.py     # Lớp 2: model đoán thời lượng việc (TF-IDF + Ridge, CPU)
 ├── evaluate.py           # Chấm accuracy theo từng field
-├── serve.py              # API inference: POST /parse
+├── serve.py              # API inference: POST /parse, POST /analyze
+├── analyze.py            # Lớp 2: xung đột lịch + đề xuất dời giờ (giải thuật + chỗ cắm ML)
+├── test_rules.py         # Test hồi quy parser luật (lớp 1)
+├── test_analyze.py       # Test hồi quy lớp 2 (không cần torch)
+├── TRAINING.md           # Hướng dẫn train + cách đọc log
 ├── requirements.txt
 └── Dockerfile            # Deploy inference server (Render/VPS)
 ```
+
+Hai lớp, chỉ lớp 1 cần GPU — xem [TRAINING.md](TRAINING.md) mục 1 cho sơ đồ và
+nguyên tắc phân vai giữa giải thuật và mô hình.
+
+## 0. Model được dùng thế nào
+
+Parser luật luôn chạy trước. Model chỉ được gọi khi có tiêu đề dài từ 5 chữ
+(`AI_MODEL_MIN_TITLE_WORDS`) — dấu hiệu luật có thể đã gộp hai việc. Model chỉ
+quyết **cắt câu ở đâu**; giờ, ngày, tiêu đề do luật đọc lại từ chữ người dùng
+gõ. Tiêu đề model đưa mà không có trong câu thì bỏ cả đề xuất.
+
+Biến môi trường: `AI_CKPT` (thư mục checkpoint), `AI_NUM_BEAMS` (VPS nên 1),
+`AI_INT8` (mặc định 1: nén int8 khi chạy CPU), `AI_MODEL_TIMEOUT` (giây).
+
+`POST /check` — chấm lại xung đột cho bản nháp đã đổi giờ:
+`{tasks:[{title,dueAt}], busy, existing, constraints}` → `{conflicts, suggestions, …}`.
 
 ## 1. API contract
 
@@ -39,6 +64,57 @@ ai/
 
 `priority` ∈ `LOW|MEDIUM|HIGH|URGENT`, `repeatType` ∈ `NONE|DAILY|WEEKLY|MONTHLY`
 (`WEEKLY` kèm `repeatDays` 1–7, 1 = Thứ 2). `reminders ≤ dueAt`, tối đa 5.
+
+### `POST /analyze` — phân tích + chấm vào lịch thật
+
+Như `/parse` nhưng nhận thêm lịch đang bận của người dùng và trả về chỗ đụng
+giờ + cách gỡ. AI riêng **không có database**: backend (`aiScheduleContextService`)
+gom tiết học, sự kiện lịch ngoài và việc đã có rồi gửi kèm từng lượt.
+
+```jsonc
+// request
+{
+  "text": "mai 9h họp team",
+  "now": "2026-12-31T07:00:00+07:00",
+  "busy":     [{ "title": "Công nghệ phần mềm", "kind": "class",
+                 "startAt": "2027-01-01T08:00:00+07:00", "endAt": "2027-01-01T09:45:00+07:00" }],
+  "existing": [{ "id": 12, "title": "Đọc sách", "dueAt": "2027-01-01T20:00:00+07:00" }]
+}
+
+// response (ngoài `tasks` và `model` như /parse)
+{
+  "blocks":      [{ "taskIndex": 0, "startAt": "...", "endAt": "...",
+                    "durationMin": 60, "durationSource": "keyword" }],
+  "conflicts":   [{ "taskIndex": 0, "overlapMinutes": 45, "severity": "high",
+                    "with": { "title": "Công nghệ phần mềm", "kind": "class", "startAt": "...", "endAt": "..." } }],
+  "suggestions": [{ "taskIndex": 0, "kind": "shift_later",
+                    "dueAt": "2027-01-01T09:55:00+07:00", "shiftMinutes": 55,
+                    "label": "Dời sang 09:55 ngày mai" }],
+  "constraints": [{ "kind": "low_energy", "when": "trua", "hard": false,
+                    "startAt": "2027-01-01T11:00:00+07:00", "endAt": "2027-01-01T13:30:00+07:00",
+                    "source": "mà trưa mệt quá" }],
+  "restSuggestions": [{ "title": "Ngủ bù", "startAt": "...", "endAt": "...", "durationMin": 60,
+                        "reason": "mà trưa mệt quá", "label": "Chèn “Ngủ bù” 11:00–12:00" }],
+  "analysis":    { "summary": "...", "dayLoad": [{ "date": "2027-01-01", "count": 6, "level": "warn" }] }
+}
+```
+
+**Ràng buộc trạng thái** (`constraints`) đến từ chính câu người dùng gõ — "trưa
+mệt quá", "chiều bận đột xuất", "mai đi công tác". Lớp 1 tách chúng ra khỏi
+danh sách việc (không sinh task rác), lớp 2 xử theo hai mức:
+
+| `kind` | Mức | Lớp 2 làm gì |
+| --- | --- | --- |
+| `unavailable`, `travel` | cứng (`hard: true`) | Khối bận như tiết học → bắt xung đột, chặn khe trống |
+| `low_energy`, `sick` | mềm | Trừ điểm đề xuất rơi vào khung đó, mở lựa chọn `next_morning`, mời chèn khối nghỉ |
+
+`kind` của đề xuất: `shift_later` · `shift_earlier` · `next_morning` · `next_day`.
+
+`kind` của `with`: `class` (tiết học) · `event` (lịch ngoài) · `task` (việc đã
+có) · `new` (việc khác trong cùng câu). `durationSource` cho biết thời lượng ở
+đâu ra: `given` (có sẵn giờ kết thúc) · `model` · `keyword` · `default`.
+Lớp 2 hỏng không bao giờ làm hỏng lớp 1 — khi đó response chỉ có `tasks` kèm
+`analysisError`.
 
 ## 2. Chạy API local (chưa cần train)
 
@@ -287,4 +363,6 @@ Ba điều cần biết trước khi trông đợi production dùng model:
    Muốn dùng model thật thì cần GPU (hoặc lượng tử hoá int8/ONNX cho CPU).
 3. `GET /health` giờ báo `engine`: `rule-only` hay `model+rule`, kèm
    `checkpoint_present` — trước đây chỉ kiểm tra thư mục tồn tại nên báo
-   `finetuned: true` một cách sai.
+   `finetuned: true` một cách sai. Lớp 2 có cờ riêng: `durationModel` (model
+   đoán thời lượng, `checkpoints/duration/model.joblib`) — nhỏ, chạy CPU vài
+   mili-giây nên VPS không GPU vẫn dùng được.

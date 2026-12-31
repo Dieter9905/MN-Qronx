@@ -6,7 +6,8 @@ import { createTask, getAllTasks, completeTask, deleteTask } from '../services/t
 import { TASK_COMMAND, detectTaskCommand, findTaskMatches, doneMessage, noMatchMessage } from '../lib/aiCommand'
 import { loadChatMessages, saveChatMessages, clearChatMessages, lastMentionedFrom } from '../lib/chatHistory'
 import { getCategories } from '../services/categoryService'
-import { parseNaturalLanguageTasks, fetchAIParseTasks, suggestTaskBreakdown } from '../services/aiService'
+import { parseNaturalLanguageTasks, fetchAIParseTasks, fetchAIAnalyze, fetchAICheck, suggestTaskBreakdown } from '../services/aiService'
+import { QUESTION, nextQuestion, applyAnswer } from '../lib/taskDialogue'
 import { PRIORITY, REPEAT_TYPE_LIST } from '../lib/constants'
 import VoiceButton from './common/VoiceButton'
 
@@ -106,7 +107,25 @@ export default function AiTaskChat({ onTasksCreated }) {
     saveChatMessages(messages)
   }, [messages])
 
-  const pushMsg = (msg) => setMessages((ms) => [...ms, { id: Date.now() + Math.random(), ...msg }])
+  // Id tin nhắn: đếm tăng dần từ id lớn nhất đang có (hội thoại cũ load từ
+  // localStorage dùng id kiểu Date.now()). Không gọi Date.now()/Math.random()
+  // trong thân component — react-hooks/purity cấm, và đếm thì ổn định hơn.
+  const msgIdRef = useRef(1)
+  useEffect(() => {
+    msgIdRef.current = messages.reduce((mx, m) => Math.max(mx, Number(m.id) || 0), 0) + 1
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const pushMsg = (msg) => {
+    const id = msgIdRef.current++
+    setMessages((ms) => [...ms, { id, ...msg }])
+    return id
+  }
+
+  // Hội thoại theo khe trống: mỗi thẻ việc giữ một bản nháp + những khe đã hỏi.
+  // Để ở ref chứ không ở state vì nó chỉ là dữ liệu làm việc, không ảnh hưởng
+  // render — và phải đọc được ngay trong cùng một lượt bấm nút.
+  const dialogRef = useRef({})
 
   const clearChat = () => {
     clearChatMessages()
@@ -115,8 +134,23 @@ export default function AiTaskChat({ onTasksCreated }) {
     toast.success('Đã xoá hội thoại')
   }
 
+  // Kết quả chấm lịch của lượt phân tích gần nhất (xung đột + cách gỡ + lời
+  // mời nghỉ) — parseText trả về danh sách việc, phần này đi kèm riêng.
+  const lastAnalysisRef = useRef(null)
+
   const parseText = async (text) => {
-    // 1. Thử AI riêng (backend, PRO) 2. Fallback parser cục bộ
+    lastAnalysisRef.current = null
+    // 1. AI riêng KÈM chấm lịch 2. AI riêng thường 3. Parser cục bộ
+    try {
+      const res = await fetchAIAnalyze(text)
+      if (res.tasks?.length) {
+        setUsedAI(true)
+        lastAnalysisRef.current = res
+        return res.tasks
+      }
+    } catch {
+      /* AI chưa có /analyze hoặc lỗi mạng → thử endpoint cũ */
+    }
     try {
       const aiTasks = await fetchAIParseTasks(text)
       if (aiTasks?.length) {
@@ -298,15 +332,109 @@ export default function AiTaskChat({ onTasksCreated }) {
       return
     }
     const editable = tasks.map((t) => aiTaskToEditable(t, categories)).slice(0, 20)
-    const missCount = editable.filter((t) => missingFields(t).length).length
-    pushMsg({
+    const analysis = lastAnalysisRef.current
+    const msgId = pushMsg({
       role: 'bot',
-      text:
-        missCount === 0
-          ? `Tôi tách được ${editable.length} công việc đủ thông tin. Sửa trực tiếp trên thẻ bên dưới rồi bấm Tạo nhé.`
-          : `Tôi tách được ${editable.length} công việc, ${missCount} việc còn thiếu thời hạn/tiêu đề. Bạn nhắn bổ sung (vd “ngày mai 8h”) hoặc sửa tay trên thẻ.`,
+      text: `Tôi tách được ${editable.length} công việc. Sửa trực tiếp trên thẻ, hoặc trả lời mấy câu bên dưới cho nhanh.`,
       tasks: editable,
     })
+
+    // Mở hội thoại theo khe trống cho chính thẻ vừa đẩy ra
+    startDialogue(msgId, {
+      tasks: tasks.slice(0, 20),
+      conflicts: analysis?.conflicts || [],
+      suggestions: analysis?.suggestions || [],
+      restSuggestions: analysis?.restSuggestions || [],
+    }, analysis?.constraints || [])
+  }
+
+  // ── Hội thoại theo khe trống ───────────────────────────────────
+  // Thiếu gì hỏi nấy, mỗi câu kèm nút bấm sẵn. Câu hỏi KHÔNG do model sinh ra
+  // mà suy từ dữ kiện lớp 1 + lớp 2 (xem src/lib/taskDialogue.js) — nhờ vậy
+  // trợ lý không bao giờ hỏi về một việc hay một giờ không có thật.
+  const startDialogue = (msgId, draft, constraints) => {
+    const q = nextQuestion(draft, {})
+    if (!q || q.type === QUESTION.CONFIRM) return // không thiếu gì thì đừng hỏi cho có
+    dialogRef.current[msgId] = { draft, answered: {}, constraints }
+    pushMsg({ role: 'bot', text: q.text, question: { ...q, forMsgId: msgId } })
+  }
+
+  // Đánh dấu đã trả lời/hết hiệu lực để nút không bấm lại được
+  const closeQuestions = (msgId, label, key) =>
+    setMessages((ms) =>
+      ms.map((m) =>
+        m.question && !m.question.chosen && m.question.forMsgId === msgId && (!key || m.question.key === key)
+          ? { ...m, question: { ...m.question, chosen: label } }
+          : m
+      )
+    )
+
+  const answerQuestion = async (question, option) => {
+    const msgId = question.forMsgId
+    const state = dialogRef.current[msgId]
+    const msg = messages.find((m) => m.id === msgId)
+    if (!state || !msg || msg.done) {
+      // Sau khi tải lại trang bản nháp không còn — nói ra, đừng im lặng
+      closeQuestions(msgId, 'Hết hiệu lực')
+      pushMsg({ role: 'bot', text: 'Câu hỏi này đã hết hiệu lực. Sửa trực tiếp trên thẻ việc rồi bấm Tạo nhé.' })
+      return
+    }
+
+    // Thẻ việc là nguồn đúng: người dùng có thể vừa sửa tay tiêu đề/giờ
+    const synced = {
+      ...state.draft,
+      tasks: state.draft.tasks.map((t, i) => {
+        const card = msg.tasks?.[i]
+        if (!card) return t
+        const dueAt = card.dueAtLocal ? new Date(card.dueAtLocal).toISOString() : t.dueAt
+        return { ...t, title: card.title, dueAt }
+      }),
+    }
+    const { draft, answered, done } = applyAnswer(synced, question, option.value, state.answered)
+    dialogRef.current[msgId] = { ...state, draft, answered }
+
+    closeQuestions(msgId, option.label, question.key)
+    pushMsg({ role: 'user', text: option.label })
+
+    // Chỉ chép ngược ĐÚNG thẻ mà câu hỏi nói tới (hoặc thẻ nghỉ vừa thêm)
+    const changed =
+      question.type === QUESTION.REST
+        ? option.value?.add ? draft.tasks.length - 1 : null
+        : option.value?.hour != null || option.value?.dueAt ? question.taskIndex : null
+    let cards = msg.tasks || []
+    if (changed != null) {
+      const t = draft.tasks[changed]
+      const card = cards[changed] || aiTaskToEditable(t, categories)
+      const next = { ...card, dueAtLocal: t.dueAt ? toLocalInputValue(t.dueAt) : card.dueAtLocal }
+      cards = changed < cards.length ? cards.map((c, i) => (i === changed ? next : c)) : [...cards, next]
+      setMessages((ms) => ms.map((m) => (m.id === msgId ? { ...m, tasks: cards } : m)))
+    }
+
+    // Giờ vừa đổi (chọn giờ HOẶC nhận đề xuất dời) → chấm lại trên giờ MỚI trước
+    // khi hỏi tiếp. Không chấm lại thì đề xuất cho việc sau được tính từ lịch cũ:
+    // đã gặp thật, hai việc cùng được mời dời sang đúng 15:10.
+    if (changed != null && question.type !== QUESTION.REST) {
+      try {
+        setBusy(true)
+        const res = await fetchAICheck(draft.tasks, state.constraints)
+        draft.conflicts = res.conflicts
+        draft.suggestions = res.suggestions
+      } catch {
+        pushMsg({ role: 'bot', text: 'Tôi chưa kiểm tra lại được lịch cho giờ mới — bạn xem lại giúp nhé.' })
+      } finally {
+        setBusy(false)
+      }
+    }
+
+    if (done) {
+      await handleCreate(msgId)
+      return
+    }
+    if (question.type === QUESTION.CONFIRM) return // bấm Huỷ
+
+    const q = nextQuestion(draft, answered)
+    if (!q) return
+    pushMsg({ role: 'bot', text: q.text, question: { ...q, forMsgId: msgId } })
   }
 
   // ── Nói: một đường vào CÙNG một luồng xử lý ──────────────────
@@ -346,6 +474,14 @@ export default function AiTaskChat({ onTasksCreated }) {
   }
 
   const removeTask = (msgId, idx) => {
+    delete dialogRef.current[msgId]
+    setMessages((ms) =>
+      ms.map((m) =>
+        m.question && !m.question.chosen && m.question.forMsgId === msgId
+          ? { ...m, question: { ...m.question, chosen: 'Đã sửa trên thẻ' } }
+          : m
+      )
+    )
     setMessages((ms) =>
       ms.map((m) => (m.id === msgId ? { ...m, tasks: m.tasks.filter((_, i) => i !== idx) } : m)).filter((m) => m.role !== 'bot' || !m.tasks || m.tasks.length > 0)
     )
@@ -503,6 +639,31 @@ export default function AiTaskChat({ onTasksCreated }) {
                     <p className="text-[11px] font-semibold leading-relaxed text-room-bell">
                       Thẻ xác nhận hết hiệu lực sau khi tải lại trang — gõ lại lệnh nếu bạn vẫn muốn làm.
                     </p>
+                  )}
+                </div>
+              )}
+              {/* Câu hỏi của trợ lý: nút bấm sẵn, bấm xong khoá lại và hiện
+                  lựa chọn đã chọn (hội thoại lưu xuống localStorage nên đọc
+                  lại vẫn thấy mình đã trả lời gì) */}
+              {m.question && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {m.question.chosen ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-room-sage/45 px-2.5 py-1 text-[11px] font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
+                      <CheckCircle size={12} weight="fill" className="text-room-sage" />
+                      {m.question.chosen}
+                    </span>
+                  ) : (
+                    m.question.options.map((opt, oi) => (
+                      <button
+                        key={oi}
+                        type="button"
+                        disabled={busy || creating}
+                        onClick={() => answerQuestion(m.question, opt)}
+                        className="cursor-pointer rounded-full bg-room-oat/55 px-3 py-1.5 text-[11px] font-bold text-room-ink/85 ring-1 ring-inset ring-room-acorn/25 transition hover:bg-room-oat disabled:cursor-not-allowed disabled:opacity-60 dark:ring-room-acorn/45"
+                      >
+                        {opt.label}
+                      </button>
+                    ))
                   )}
                 </div>
               )}
