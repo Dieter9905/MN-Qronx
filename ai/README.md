@@ -40,6 +40,12 @@ Biến môi trường: `AI_CKPT` (thư mục checkpoint), `AI_NUM_BEAMS` (VPS n�
 `POST /check` — chấm lại xung đột cho bản nháp đã đổi giờ:
 `{tasks:[{title,dueAt}], busy, existing, constraints}` → `{conflicts, suggestions, …}`.
 
+### Model đã train nằm ở đâu
+
+`ai/checkpoints/v11/` (bản đang chạy production), kèm `TRAIN-REPORT.md` và
+`train-log.json`. File trọng số 452 MB đi qua **Git LFS**: clone xong chạy
+`git lfs pull`, nếu không `model.safetensors` chỉ là file trỏ vài trăm byte.
+
 ## 1. API contract
 
 `POST /parse` — body `{ "text": "..." }`, tối đa 2000 ký tự:

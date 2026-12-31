@@ -42,3 +42,8 @@ ai/data/train_big.jsonl
 ai/data/train_split.jsonl
 ai/data/duration.jsonl
 __pycache__/
+
+# Bản model đang chạy trên production (model.safetensors đi qua Git LFS)
+!ai/checkpoints/v11/
+ai/checkpoints/v11/eval.json
+ai/checkpoints/v11/training_args.bin
