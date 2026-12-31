@@ -30,8 +30,8 @@ const CACHE_SIZE = 200
 
 const SYSTEM = `Bạn là trợ lý của app nhắc việc MN-Qronx. Đọc <msg> (câu vừa gõ); <prev> là câu trước, <draft> là các việc đang soạn. Trả JSON.
 kind:
-"task": muốn ghi việc, lịch, lời nhắc mới.
-"ask": hỏi về lịch hoặc việc CỦA HỌ (hôm đó có gì, rảnh lúc nào).
+"task": có nêu việc cần làm mới, lịch, lời nhắc. ƯU TIÊN loại này kể cả khi kèm lời nhờ chia, xếp, gợi ý giờ.
+"ask": CHỈ hỏi về lịch hoặc việc đã ghi của họ (hôm đó có gì, rảnh lúc nào), không nêu việc mới.
 "edit": muốn đổi giờ, ngày, nhắc của việc trong <draft>.
 "done": báo đã làm xong một việc đã ghi.
 "delete": muốn bỏ, huỷ một việc đã ghi.

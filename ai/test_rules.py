@@ -373,6 +373,16 @@ check("tối gõ lịch có '14h' thì '8h', '9h' là sáng mai",
       [x["dueAt"][5:16] for x in t] == ["01-01T08:00", "01-01T09:00", "01-01T14:00"],
       str([x["dueAt"] for x in t]))
 
+t = rule_parse("chút 9h tôi phải đi đón người yêu mà tôi còn phải nộp báo cáo cho thầy Bảo nữa rồi "
+               "12h còn đếm cooldown nữa giờ chia thời gian sao cho hợp lý để tôi làm đi", now=EVE.replace(hour=19, minute=30))
+check("lời nhờ chia giờ không dính vào tên việc",
+      [x["title"] for x in t] == ["Đi đón người yêu", "Nộp báo cáo cho thầy Bảo", "Đếm cooldown"],
+      str([x["title"] for x in t]))
+check("việc chưa có giờ được xếp TRƯỚC giờ đón: 21:00 · 20:00 · 00:00",
+      [x["dueAt"][11:16] for x in t] == ["21:00", "20:00", "00:00"], str([x["dueAt"] for x in t]))
+t = rule_parse("lên lịch họp team 9h", now=EVE.replace(hour=7))
+check("'lên lịch họp team' vẫn là một việc", len(t) == 1 and "họp team" in t[0]["title"].lower(), str(t))
+
 print()
 if FAILED:
     print(f"❌ {len(FAILED)} kiểm tra KHÔNG đạt: " + "; ".join(FAILED))

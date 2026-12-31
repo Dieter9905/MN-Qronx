@@ -1039,12 +1039,17 @@ def _break_between_clocks(text):
 
 
 # "chút nữa 9h", "lát nữa" → người nói đang chỉ giờ sắp tới gần nhất
-_NEAR_RX = re.compile(r"(?<![\wà-ỹ])(?:một\s+)?(?:chút|chốc|lát|tí|tý|xíu|hồi)(?:\s+xíu)?\s+nữa(?![\wà-ỹ])", re.I)
+_NEAR_RX = re.compile(r"(?<![\wà-ỹ])(?:một\s+)?(?:chút|chốc|lát|tí|tý|xíu|hồi)"
+                      r"(?:(?:\s+xíu)?\s+nữa(?![\wà-ỹ])|(?=\s+\d{1,2}\s*(?:h(?![a-zà-ỹ])|giờ|:\d)))", re.I)
 _COUNTDOWN_RX = re.compile(r"đếm\s+(?:ngược|cooldown|countdown|down)|countdown|giao\s+thừa|pháo\s+hoa", re.I)
-# "Gợi ý giờ làm đi" là lời nhờ trợ lý, không phải công việc
-_ASK_SUGGEST_RX = re.compile(
-    r"(?<![\wà-ỹ])(?:hãy\s+)?(?:gợi\s+ý|đề\s+xuất)\s+(?:giúp\s+)?(?:(?:cho\s+)?(?:tôi|mình)\s+)?"
-    r"(?:giờ|thời\s+gian)(?:\s+làm)?(?:\s+(?:đi|giúp|cho|nhé|nha|với|tôi|mình))*(?=\s*(?:$|[,.;!?\n]))", re.I)
+# "Gợi ý giờ làm đi", "chia thời gian sao cho hợp lý" là lời nhờ trợ lý, không phải công việc
+_PLAN_ASK_RX = re.compile(
+    r"(?<![\wà-ỹ])(?:(?:giờ|bạn|hãy)\s+)*(?:"
+    r"(?:gợi\s+ý|đề\s+xuất)\s+(?:giúp\s+)?(?:(?:cho\s+)?(?:tôi|mình)\s+)?(?:giờ|thời\s+gian)(?:\s+làm)?"
+    r"(?:\s+(?:đi|giúp|cho|nhé|nha|với|tôi|mình))*(?=\s*(?:$|[,.;!?\n]))"
+    r"|(?:chia|sắp\s+xếp|xếp|phân\s+bổ|bố\s+trí|lên|canh)\s+(?=[^,.;!?\n]*(?:hợp\s+lý|giúp|cho\s+(?:tôi|mình)|để\s+(?:tôi|mình)))"
+    r"(?:(?:lại|giúp|cho|tôi|mình)\s+)*(?:thời\s+gian|giờ\s+giấc|lịch|giờ)(?![\wà-ỹ])[^,.;!?\n]*)", re.I)
+_OTHER_DAY_RX = re.compile(r"(?<![\wà-ỹ])(?:mai|mốt|thứ|tuần|tháng|ngày\s+\d)(?![\wà-ỹ])|\d{1,2}/\d{1,2}", re.I)
 # Câu có giờ 13–23h hoặc "sáng/trưa" là đang xếp lịch ban ngày: "8h" trong đó là 8 giờ sáng
 _DAY_PLAN_RX = re.compile(
     r"(?<![\d:])(?:1[3-9]|2[0-3])\s*(?:h(?![a-zà-ỹ])|giờ|:\d{2})|(?<![\wà-ỹ])(?:sáng|trưa)(?![\wà-ỹ])", re.I)
@@ -1145,8 +1150,32 @@ def insert_missing_breaks(text):
     return _break_between_clocks(out)
 
 
+def _fill_free_slots(tasks, now):
+    """Được nhờ chia giờ: việc chưa nói giờ lấp vào khe trống SỚM NHẤT tối nay (coi mỗi việc 1 tiếng)."""
+    length = lambda t: timedelta(minutes=t.get("durationMin") or 60)
+    busy = [(d, d + length(t)) for t in tasks if t["timeSource"] != "default" and t["dueAt"]
+            for d in [datetime.fromisoformat(t["dueAt"])]]
+    for t in tasks:
+        if t["timeSource"] != "default" or t["reminders"]:
+            continue
+        start = now.replace(second=0, microsecond=0) + timedelta(minutes=15)
+        start += timedelta(minutes=-start.minute % 30)
+        while True:
+            clash = [end for begin, end in busy if start < end and begin < start + length(t)]
+            if not clash:
+                break
+            start = max(clash)
+        if start.date() != now.date():
+            continue
+        t["dueAt"] = start.isoformat()
+        busy.append((start, start + length(t)))
+
+
 def rule_parse(text, now=None, with_constraints=False):
-    text = _ASK_SUGGEST_RX.sub(" ", unicodedata.normalize("NFC", text))
+    text = unicodedata.normalize("NFC", text)
+    wants_plan = bool(_PLAN_ASK_RX.search(text))
+    text = _PLAN_ASK_RX.sub(" ", text)
+    movable_day = not _OTHER_DAY_RX.search(text)
     day_plan = bool(_DAY_PLAN_RX.search(text))
     text = extract_time_range(normalize_spoken_time(text))
     clauses = [c.strip() for c in re.split(r"[.;!?]+\n*|\n+", text) if c.strip()]
@@ -1332,6 +1361,8 @@ def rule_parse(text, now=None, with_constraints=False):
             end = due + timedelta(minutes=minutes)
             tasks[-1]["durationMin"] = minutes
             tasks[-1]["description"] = f"Khung giờ: {due:%H:%M} – {end:%H:%M}"
+    if wants_plan and movable_day:
+        _fill_free_slots(tasks, now)
     if with_constraints:
         # Ràng buộc không tự nêu ngày ("trưa mệt quá") thì hiểu theo NGÀY ĐANG
         # NÓI TỚI trong câu, không phải hôm nay: "ngày mai có lịch tiếp khách

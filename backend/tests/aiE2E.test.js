@@ -173,6 +173,16 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
     config.groq.apiKey = ''
   })
 
+  it('kể nhiều việc rồi nhờ chia giờ: AI đoán “hỏi lịch” cũng vẫn ra việc', async () => {
+    useAi({ kind: 'ask', titles: [], target: '', reply: '' })
+    const d = await say({
+      text: 'mai 9h đi đón bạn mà còn phải nộp báo cáo rồi 11h họp nhóm chia thời gian sao cho hợp lý để tôi làm',
+      allowExternal: true,
+    })
+    expect(d.tasks.length).toBeGreaterThanOrEqual(2)
+    config.groq.apiKey = ''
+  })
+
   it('chặn khi chưa đăng nhập hoặc thiếu dữ liệu', async () => {
     expect((await api('POST', '/ai/check', { body: { tasks: [] } })).status).toBe(401)
     expect((await api('POST', '/ai/check', { token, body: { tasks: [] } })).status).toBe(400)

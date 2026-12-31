@@ -86,6 +86,13 @@ export async function analyzeTasks(req, res, next) {
     if (req.body?.allowExternal === true && groq.isEnabled() && groq.needsAi(text, result?.tasks)) {
       u = await groq.understand(text, { prev, draft })
     }
+    // Luật đã đọc ra nhiều việc có giờ thì đó là câu kể việc, AI có lỡ coi là câu hỏi cũng không bỏ việc
+    if (
+      u && ['ask', 'unclear'].includes(u.kind) && !groq.looksLikeQuestion(text) &&
+      result?.tasks.length >= 2 && result.tasks.some((t) => t.timeSource === 'clock')
+    ) {
+      u = { ...u, kind: 'task', titles: [] }
+    }
     if (u && u.kind !== 'task') {
       const quota = await aiQuotaService.consumeQuota(req.user.id)
       const base = { source: 'ai', intent: u.kind, quota }
