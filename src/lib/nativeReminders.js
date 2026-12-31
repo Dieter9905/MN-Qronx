@@ -19,8 +19,14 @@ export async function syncNativeReminders() {
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
 
-    const perm = await LocalNotifications.checkPermissions()
-    if (perm.display !== 'granted') return
+    let perm = await LocalNotifications.checkPermissions()
+    if (perm.display !== 'granted') {
+      // Có thể xin quyền (main.jsx) đang chạy song song, chưa kịp xong lúc
+      // sync lần đầu này — tự xin lại ở đây thay vì bỏ cuộc im lặng, nếu
+      // không app sẽ không bao giờ lên lịch báo nào cho tới khi resume.
+      perm = await LocalNotifications.requestPermissions()
+      if (perm.display !== 'granted') return
+    }
 
     const res = await getUpcomingReminders(14)
     if (!res.success) return

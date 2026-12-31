@@ -216,7 +216,17 @@ _REP = [("hang ngay", "DAILY"), ("moi ngay", "DAILY"), ("daily", "DAILY"),
         ("hang thang", "MONTHLY"), ("monthly", "MONTHLY")]
 
 
-def _extract_time(clause):
+def _extract_time(clause, now=None):
+    # "2 tiếng nữa", "30 phút nữa" → mốc giờ = BÂY GIỜ + N. Thiếu luật này thì
+    # "2 tiếng nữa gọi khách" ra 02:00 và tiêu đề còn chữ "nữa".
+    m = re.search(r"(?<![\wà-ỹ])(\d{1,3})\s*(phút|phut|tiếng|tieng|giờ|gio)"
+                  r"\s+(?:nữa|nua|tới|toi)(?![\wà-ỹ])", clause, re.I)
+    if m:
+        n = int(m.group(1))
+        base = now or datetime.now(VN_TZ)
+        delta = timedelta(minutes=n) if _norm(m.group(2)).startswith("ph") else timedelta(hours=n)
+        at = base + delta
+        return (at.hour, at.minute, False, None), m.group(0), m.start()
     m = re.search(r"(?<![:\d])(\d{1,2})(:\d{2})?\s*(am|pm)\b", clause, re.I)
     if m:
         h = int(m.group(1))
@@ -313,7 +323,62 @@ def _extract_time(clause):
     return (h, mi, nxt, ph), m.group(0), m.start()
 
 
+# Mốc tương đối: "6 tháng nữa", "2 tuần tới", "sau 3 ngày", "tháng sau".
+# Trước đây không có luật này nên "nhắc tôi 6 tháng nữa uống thuốc xổ giun"
+# ra hạn HÔM NAY 18:00 và cụm "6 tháng nữa" dính lại trong tiêu đề.
+_OFFSET_NUM_WORDS = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "nam": 5,
+                     "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10}
+_OFFSET_AFTER_RX = re.compile(
+    r"(?<!\w)(\d{1,3}|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi)\s*"
+    r"(ngay|tuan|thang|nam)\s+(?:nua|toi|sau)(?!\w)")
+# Chỉ nhận chữ số ở dạng này ("sau sau thang" không có nghĩa)
+_OFFSET_BEFORE_RX = re.compile(r"(?<!\w)(?:sau|trong)\s+(\d{1,3})\s*(ngay|tuan|thang|nam)(?!\w)")
+# "tuần sau", "tháng tới", "năm sau" → 1 đơn vị. KHÔNG nhận "ngày sau":
+# bỏ dấu thì trùng "ngay sau" (= liền ngay sau đó).
+_OFFSET_NEXT_RX = re.compile(r"(?<!\w)(tuan|thang|nam)\s+(?:sau|toi|nua)(?!\w)")
+
+
+def _add_months(d, months):
+    y = d.year + (d.month - 1 + months) // 12
+    mo = (d.month - 1 + months) % 12 + 1
+    # Không tràn sang tháng kế: 31/8 + 6 tháng = 28/2, không phải 3/3
+    return d.replace(year=y, month=mo, day=min(d.day, calendar.monthrange(y, mo)[1]))
+
+
+def _shift_unit(d, unit, n):
+    if unit == "tuan":
+        return d + timedelta(days=7 * n)
+    if unit == "thang":
+        return _add_months(d, n)
+    if unit == "nam":
+        return _add_months(d, 12 * n)
+    return d + timedelta(days=n)
+
+
+def _extract_offset_date(clause, now):
+    n = _norm(clause)
+    for rx, numbered in ((_OFFSET_AFTER_RX, True), (_OFFSET_BEFORE_RX, True),
+                         (_OFFSET_NEXT_RX, False)):
+        m = rx.search(n)
+        if not m:
+            continue
+        if numbered:
+            raw, unit = m.group(1), m.group(2)
+            cnt = int(raw) if raw.isdigit() else _OFFSET_NUM_WORDS.get(raw, 0)
+        else:
+            cnt, unit = 1, m.group(1)
+        if not 1 <= cnt <= 400:
+            continue
+        # _norm giữ nguyên độ dài chuỗi → cắt span theo clause gốc (có dấu)
+        return _shift_unit(now.date(), unit, cnt), clause[m.start():m.end()]
+    return None, None
+
+
 def _extract_date(clause, now):
+    # "6 tháng nữa", "sau 3 ngày", "tuần sau" — xét TRƯỚC các mốc tuyệt đối
+    off_d, off_sp = _extract_offset_date(clause, now)
+    if off_d is not None:
+        return off_d, off_sp
     for pat, off in _REL_RX:
         m = re.search(pat, clause, re.I)
         if m:
@@ -618,7 +683,7 @@ def rule_parse(text, now=None):
     glob_off = None
     infos = []
     for c in clauses:
-        t, tm, tpos = _extract_time(c)
+        t, tm, tpos = _extract_time(c, now)
         r, rm, rpos, rend = _extract_reminder(c)
         # Cụm chỉ thị chung ("Nhắc trước 10 phút mỗi cái"): có nhắc nhở +
         # từ toàn cục, và con số chỉ thuộc về cụm nhắc (không phải giờ riêng)

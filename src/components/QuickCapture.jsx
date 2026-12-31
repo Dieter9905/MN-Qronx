@@ -313,7 +313,7 @@ export default function QuickCapture({ onClose, onCreated }) {
                     // Ctrl/Cmd + Enter → tạo ngay
                     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') handleSubmit(e)
                   }}
-                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 pl-10 pr-4 py-3 text-sm font-semibold text-navy-900 placeholder-navy-300 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 dark:focus:border-blue-400"
+                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 pl-10 pr-4 py-3 text-sm font-semibold text-navy-900 placeholder-navy-400 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400"
                 />
               </div>
 
@@ -326,7 +326,7 @@ export default function QuickCapture({ onClose, onCreated }) {
                   onError={(message) => toast.error(message)}
                   label={t.aiVoiceLabel}
                 />
-                <span className="flex-1 text-[11px] font-medium leading-snug text-navy-400 dark:text-slate-500">
+                <span className="flex-1 text-[11px] font-medium leading-snug text-navy-500 dark:text-slate-400">
                   {t.aiVoiceHint}
                 </span>
               </div>
@@ -429,7 +429,7 @@ export default function QuickCapture({ onClose, onCreated }) {
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder={t.quickCapturePlaceholder}
                     autoFocus
-                    className="w-full rounded-xl border border-navy-200 bg-navy-50/50 px-4 py-2.5 text-sm font-semibold text-navy-900 placeholder-navy-300 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 dark:focus:border-blue-400"
+                    className="w-full rounded-xl border border-navy-200 bg-navy-50/50 px-4 py-2.5 text-sm font-semibold text-navy-900 placeholder-navy-400 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400"
                   />
                 </div>
 

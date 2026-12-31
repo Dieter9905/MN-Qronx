@@ -51,6 +51,10 @@ const TABS = [
 export default function SettingsPage() {
   const toast = useToast()
   const { user } = useAuth()
+  // App Android/iOS (Capacitor): báo thức đã chạy qua lịch native (xem
+  // src/lib/nativeReminders.js), không qua FCM — đăng ký thiết bị ở đây sẽ
+  // không bao giờ nhận được gì nên ẩn nút để khỏi lừa người dùng.
+  const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.())
   const [tab, setTab] = useState('notifications')
   const [settings, setSettings] = useState(null)
   const [devices, setDevices] = useState([])
@@ -582,23 +586,33 @@ export default function SettingsPage() {
                 Thiết bị nhận thông báo
               </h2>
               <p className="mt-0.5 text-xs font-semibold text-room-ink/65">
-                Báo thức sẽ được gửi tới mọi thiết bị đang hoạt động của bạn
+                {isNativeApp
+                  ? 'Báo thức trên app điện thoại đã tự chạy sẵn, không cần đăng ký. Danh sách dưới đây chỉ để quản lý trình duyệt khác.'
+                  : 'Báo thức sẽ được gửi tới mọi thiết bị đang hoạt động của bạn'}
               </p>
             </div>
-            <RoomButton variant="secondary" size="sm" icon={Plus} onClick={registerDevice}>
-              Đăng ký thiết bị này
-            </RoomButton>
+            {!isNativeApp && (
+              <RoomButton variant="secondary" size="sm" icon={Plus} onClick={registerDevice}>
+                Đăng ký thiết bị này
+              </RoomButton>
+            )}
           </div>
 
           {devices.length === 0 ? (
             <RoomEmpty
               icon={Devices}
               title="Chưa có thiết bị nào"
-              description="Đăng ký trình duyệt hoặc điện thoại để nhận báo thức đẩy."
+              description={
+                isNativeApp
+                  ? 'App điện thoại tự nhận báo thức rồi — mục này chỉ dùng khi bạn mở MN-Qronx thêm ở trình duyệt.'
+                  : 'Đăng ký trình duyệt hoặc điện thoại để nhận báo thức đẩy.'
+              }
               action={
-                <RoomButton size="sm" icon={Plus} onClick={registerDevice}>
-                  Đăng ký thiết bị này
-                </RoomButton>
+                !isNativeApp && (
+                  <RoomButton size="sm" icon={Plus} onClick={registerDevice}>
+                    Đăng ký thiết bị này
+                  </RoomButton>
+                )
               }
             />
           ) : (

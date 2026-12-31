@@ -37,7 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from evaluate import strip_date  # noqa: E402  (dùng chung cách bỏ câu ngữ cảnh ngày)
-from serve import rule_parse  # noqa: E402
+from serve import _add_months, rule_parse  # noqa: E402
 
 # Console Windows mặc định cp1252 → in tiếng Việt sẽ UnicodeEncodeError
 for _stream in (sys.stdout, sys.stderr):
@@ -296,6 +296,41 @@ check("thứ 4 trong tiêu đề được bỏ đi", bool(t) and t[0]["title"] =
 check("việc lặp hằng ngày không có repeatDays",
       rule_parse("Uống thuốc hàng ngày 8h")[0]["repeatDays"] == [],
       "repeatDays phải rỗng với DAILY")
+
+print("Mốc tương đối: \"6 tháng nữa\", \"sau 3 ngày\", \"2 tiếng nữa\"")
+t = rule_parse("nhắc tôi 6 tháng nữa uống thuốc xổ giun")
+d6 = _add_months(NOW.date(), 6)
+check("6 tháng nữa → đúng ngày (+6 tháng, không tràn tháng)",
+      len(t) == 1 and t[0]["dueAt"][:10] == d6.isoformat(), json.dumps(t, ensure_ascii=False))
+check("cụm '6 tháng nữa' không dính lại trong tiêu đề",
+      bool(t) and t[0]["title"] == "Uống thuốc xổ giun", t[0]["title"] if t else "")
+
+t = rule_parse("2 tuần nữa khám răng")
+check("2 tuần nữa = +14 ngày",
+      bool(t) and t[0]["dueAt"][:10] == (NOW.date() + timedelta(days=14)).isoformat(),
+      json.dumps(t, ensure_ascii=False))
+
+t = rule_parse("ba ngày nữa họp team 9h")
+check("số viết chữ: ba ngày nữa = +3 ngày, giờ 9h giữ nguyên",
+      bool(t) and t[0]["dueAt"][:16] == (NOW.date() + timedelta(days=3)).isoformat() + "T09:00",
+      json.dumps(t, ensure_ascii=False))
+
+t = rule_parse("sau 3 ngày nộp báo cáo")
+check("'sau 3 ngày' = +3 ngày, tiêu đề sạch",
+      bool(t) and t[0]["dueAt"][:10] == (NOW.date() + timedelta(days=3)).isoformat()
+      and t[0]["title"] == "Nộp báo cáo", json.dumps(t, ensure_ascii=False))
+
+t = rule_parse("tuần sau đi siêu thị")
+check("'tuần sau' = +7 ngày",
+      bool(t) and t[0]["dueAt"][:10] == (NOW.date() + timedelta(days=7)).isoformat(),
+      json.dumps(t, ensure_ascii=False))
+
+t = rule_parse("2 tiếng nữa gọi khách")
+check("'2 tiếng nữa' = bây giờ + 2 tiếng (không phải 02:00)",
+      bool(t) and abs((datetime.fromisoformat(t[0]["dueAt"]) - NOW).total_seconds() - 7200) < 180,
+      json.dumps(t, ensure_ascii=False))
+check("chữ 'nữa' không dính lại trong tiêu đề",
+      bool(t) and t[0]["title"] == "Gọi khách", t[0]["title"] if t else "")
 
 print()
 if FAILED:

@@ -265,6 +265,19 @@ function extractTime(text) {
     /(?<![a-zà-ỹ0-9])(?:hàng|hằng|hang)\s+(?:ngày|ngay|tuần|tuan|tháng|thang)(?![a-zà-ỹ0-9])/gi,
     ' '
   )
+  // "2 tiếng nữa", "30 phút nữa" → mốc giờ = BÂY GIỜ + N (ngày lùi qua hôm sau
+  // do parseClause tự dời). Thiếu luật này thì "2 tiếng nữa gọi khách" ra
+  // 02:00 và tiêu đề còn chữ "nữa".
+  const relClock = text.match(
+    /(?<![a-zà-ỹ0-9])(\d{1,3})\s*(phút|phut|tiếng|tieng|giờ|gio)\s+(?:nữa|nua|tới|toi)(?![a-zà-ỹ0-9])/i
+  )
+  if (relClock) {
+    const n = parseInt(relClock[1], 10)
+    const isMinute = /^ph/i.test(normalizeText(relClock[2]))
+    const at = new Date(Date.now() + n * (isMinute ? 60000 : 3600000))
+    return { hour: at.getHours(), minute: at.getMinutes(), nextDay: false, matched: relClock[0], period: null }
+  }
+
   // Thứ tự quan trọng: pattern "buổi + giờ" (chiều 5h, tối 8h, sáng 7h30)
   // phải được kiểm tra TRƯỚC pattern "giờ + buổi" (5h chiều, 8h tối),
   // nếu không "chiều 5h" sẽ bị hiểu thành 5h SÁNG (lệch 12 giờ).
@@ -358,6 +371,67 @@ function hasWord(normalized, keyword) {
   return new RegExp(`(?<![a-zà-ỹ0-9])${esc}(?![a-zà-ỹ0-9])`, 'i').test(normalized)
 }
 
+// ─── Mốc tương đối: "6 tháng nữa", "2 tuần tới", "sau 3 ngày", "tháng sau" ──
+// Trước đây không có luật này nên "nhắc tôi 6 tháng nữa uống thuốc xổ giun"
+// rơi vào nhánh mặc định → hạn là HÔM NAY 18:00 và "6 tháng nữa" dính lại
+// trong tiêu đề.
+const OFFSET_NUMBER_WORDS = {
+  mot: 1, hai: 2, ba: 3, bon: 4, nam: 5, sau: 6, bay: 7, tam: 8, chin: 9, muoi: 10,
+}
+
+// Cộng tháng nhưng KHÔNG tràn sang tháng kế ("31/8" + 6 tháng = 28/2, không
+// phải 3/3 như setMonth mặc định).
+function addMonthsClamped(date, months) {
+  const d = new Date(date)
+  const day = d.getDate()
+  d.setDate(1)
+  d.setMonth(d.getMonth() + months)
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  d.setDate(Math.min(day, lastDay))
+  return d
+}
+
+function shiftByUnit(base, unit, n) {
+  const d = new Date(base)
+  if (unit === 'tuan') { d.setDate(d.getDate() + 7 * n); return d }
+  if (unit === 'thang') return addMonthsClamped(d, n)
+  if (unit === 'nam') return addMonthsClamped(d, 12 * n)
+  d.setDate(d.getDate() + n)
+  return d
+}
+
+// "6 tháng nữa", "2 tuần tới", "3 ngày sau" (số viết chữ: "ba ngày nữa")
+const OFFSET_AFTER_RX =
+  /(?<![a-zà-ỹ0-9])(\d{1,3}|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi)\s*(ngay|tuan|thang|nam)\s+(?:nua|toi|sau)(?![a-zà-ỹ0-9])/i
+// "sau 3 ngày", "trong 2 tuần" (chỉ nhận chữ số: "sau sau thang" không có nghĩa)
+const OFFSET_BEFORE_RX =
+  /(?<![a-zà-ỹ0-9])(?:sau|trong)\s+(\d{1,3})\s*(ngay|tuan|thang|nam)(?![a-zà-ỹ0-9])/i
+// "tuần sau", "tháng tới", "năm sau" — không nêu số thì hiểu là 1 đơn vị.
+// KHÔNG nhận "ngày sau": bỏ dấu thì trùng "ngay sau" (= liền ngay sau đó).
+const OFFSET_NEXT_RX = /(?<![a-zà-ỹ0-9])(tuan|thang|nam)\s+(?:sau|toi|nua)(?![a-zà-ỹ0-9])/i
+
+/**
+ * Trích mốc "N đơn vị nữa" trong câu. Trả { date, matched } hoặc null.
+ * `today` là 00:00 hôm nay; giờ cụ thể do extractTime lo.
+ */
+function extractRelativeOffset(text, today) {
+  const normalized = normalizeText(text)
+  const forms = [
+    [OFFSET_AFTER_RX, (m) => ({ n: OFFSET_NUMBER_WORDS[m[1].toLowerCase()] ?? parseInt(m[1], 10), unit: m[2] })],
+    [OFFSET_BEFORE_RX, (m) => ({ n: parseInt(m[1], 10), unit: m[2] })],
+    [OFFSET_NEXT_RX, (m) => ({ n: 1, unit: m[1] })],
+  ]
+  for (const [rx, pick] of forms) {
+    const m = normalized.match(rx)
+    if (!m) continue
+    const { n, unit } = pick(m)
+    if (!Number.isFinite(n) || n <= 0 || n > 400) continue
+    // normalizeText giữ nguyên độ dài chuỗi → cắt span theo text gốc (có dấu)
+    return { date: shiftByUnit(today, unit, n), matched: text.slice(m.index, m.index + m[0].length) }
+  }
+  return null
+}
+
 /**
  * Trích ngày từ một câu. Trả { date, matched } hoặc null.
  */
@@ -366,6 +440,10 @@ function extractDate(text) {
   today.setHours(0, 0, 0, 0);
 
   const normalized = normalizeText(text);
+
+  // "6 tháng nữa", "sau 3 ngày", "tuần sau" — xét TRƯỚC các mốc tuyệt đối
+  const relOffset = extractRelativeOffset(text, today);
+  if (relOffset) return relOffset;
 
   // Relative days
   for (const [keyword, offset] of Object.entries(VIETNAMESE_PATTERNS.relativeDays)) {
