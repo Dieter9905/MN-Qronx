@@ -253,7 +253,7 @@ AI_CKPT=checkpoints/v11 python test_hybrid.py
 
 ---
 
-### Kết quả v11 và vì sao production đang TẮT model
+### Kết quả v11 — production đang BẬT, chỉ gợi ý
 
 Model không tự tách câu; nó chỉ trả `splitSuggestion` để người dùng bấm. Đo
 bằng `test_hybrid.py` và `test_runon_blind.py` (câu viết trước khi xem model):
@@ -264,17 +264,16 @@ bằng `test_hybrid.py` và `test_runon_blind.py` (câu viết trước khi xem 
 | VPS, int8 CPU | 4 | 4 (luật: 2) | 5 |
 
 Trên VPS mỗi lượt gọi model mất ~3–4 s (lần đầu tới 19 s), RAM 1,8 GB; fp32
-mất ~8 s, vượt `AI_MODEL_TIMEOUT`. Gợi ý sai nhiều hơn đúng nên **đã tắt**.
-Checkpoint để sẵn ở `/opt/mn-qronx/ai/checkpoints/v11`. Bật lại:
+mất ~8 s, vượt `AI_MODEL_TIMEOUT`. Gợi ý trên câu lạ còn sai nhiều, nhưng nó
+không tự sửa kết quả nên chủ dự án chọn **bật** để dùng thử. Tắt:
 
 ```bash
-cd /opt/mn-qronx/ai/checkpoints && ln -sfn v11 best
-mkdir -p /etc/systemd/system/mn-qronx-ai.service.d
-printf '[Service]
-Environment=AI_NUM_BEAMS=1
-' > /etc/systemd/system/mn-qronx-ai.service.d/model.conf
-systemctl daemon-reload && systemctl restart mn-qronx-ai
+rm /opt/mn-qronx/ai/checkpoints/best
+systemctl restart mn-qronx-ai      # /health phải báo "engine": "rule-only"
 ```
+
+Bật lại: `ln -sfn v11 best` trong thư mục `checkpoints` rồi restart. Cấu hình
+chạy nằm ở `/etc/systemd/system/mn-qronx-ai.service.d/model.conf`.
 
 Muốn đạt thì cần **câu thật của người dùng**: dữ liệu máy sinh cho 100 % trên
 chính nó mà chỉ 5/15 trên câu lạ. Ghi lại câu gõ vào và việc người dùng thực sự
