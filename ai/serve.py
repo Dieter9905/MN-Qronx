@@ -449,18 +449,62 @@ def _extract_offset_date(clause, now):
     return None, None
 
 
-def _extract_date(clause, now):
-    m = re.search(r"(?<![\wà-ỹ])(?:cuối|cuoi)\s+(tuần|tuan|tháng|thang)(?:\s+(sau|tới|toi|này|nay))?(?![\wà-ỹ])",
-                  clause, re.I)
+# "giữa tháng 1", "đầu tháng sau", "cuối tuần", "15 tháng 1", "tầm đầu tuần"
+_HEDGE = r"(?:(?:tầm|tam|khoảng|khoang)\s+)?"
+_PART_RX = re.compile(
+    r"(?<![\wà-ỹ])" + _HEDGE + r"(đầu|dau|giữa|giua|cuối|cuoi)\s+(tuần|tuan|tháng|thang)"
+    r"(?:\s+(\d{1,2}|giêng|chạp))?(?:\s+(sau|tới|toi|này|nay))?(?![\wà-ỹ/])", re.I)
+_DAY_MONTH_RX = re.compile(
+    r"(?<![\wà-ỹ/])" + _HEDGE + r"(?:(?:ngày|ngay|mùng|mung|mồng)\s+)?(\d{1,2})\s+(?:tháng|thang)\s+"
+    r"(\d{1,2})(?:\s+(?:năm|nam)\s+(\d{4}))?(?![\wà-ỹ/])", re.I)
+
+
+def _extract_part_date(clause, now):
+    today = now.date()
+    m = _DAY_MONTH_RX.search(clause)
     if m:
-        today = now.date()
-        later = _norm(m.group(2) or "") in ("sau", "toi")
-        if _norm(m.group(1)) == "tuan":
-            d = today + timedelta(days=(5 - today.weekday()) % 7 + (7 if later else 0))
-        else:
-            base = _add_months(today, 1) if later else today
-            d = base.replace(day=calendar.monthrange(base.year, base.month)[1])
-        return d, m.group(0)
+        d, mo, year = int(m.group(1)), int(m.group(2)), m.group(3)
+        for y in ([int(year)] if year else [today.year, today.year + 1]):
+            if 1 <= mo <= 12 and 1 <= d <= calendar.monthrange(y, mo)[1]:
+                got = today.replace(year=y, month=mo, day=d)
+                if year or got >= today:
+                    return got, m.group(0)
+    m = _PART_RX.search(clause)
+    if not m:
+        return None, None
+    part, unit = _norm(m.group(1)), _norm(m.group(2))
+    num, later = (m.group(3) or "").lower(), _norm(m.group(4) or "") in ("sau", "toi")
+    if unit == "tuan":
+        if num:
+            return None, None  # "giữa tuần 3" là tuần thứ 3 của môn học, không phải ngày
+        target = {"dau": 0, "giua": 2, "cuoi": 5}[part]  # thứ Hai / Tư / Bảy
+        delta = (target - today.weekday()) % 7
+        if later:
+            delta = 7 - today.weekday() + target
+        return today + timedelta(days=delta), m.group(0)
+
+    def in_month(y, mo):
+        day = {"dau": 1, "giua": 15}.get(part) or calendar.monthrange(y, mo)[1]
+        return today.replace(year=y, month=mo, day=day)
+
+    if num:
+        mo = {"giêng": 1, "chạp": 12}.get(num) or int(num)
+        if not 1 <= mo <= 12:
+            return None, None
+        got = in_month(today.year, mo)
+        return (got if got >= today else in_month(today.year + 1, mo)), m.group(0)
+    base = _add_months(today.replace(day=1), 1) if later else today
+    got = in_month(base.year, base.month)
+    if got < today:  # "đầu tháng" nói vào ngày 20 → đầu tháng tới
+        nxt = _add_months(today.replace(day=1), 1)
+        got = in_month(nxt.year, nxt.month)
+    return got, m.group(0)
+
+
+def _extract_date(clause, now):
+    d, span = _extract_part_date(clause, now)
+    if d is not None:
+        return d, span
     # "6 tháng nữa", "sau 3 ngày", "tuần sau" — xét TRƯỚC các mốc tuyệt đối
     off_d, off_sp = _extract_offset_date(clause, now)
     if off_d is not None:
@@ -567,6 +611,7 @@ def _clean_title(clause, spans):
             # span "mai" chỉ xoá chữ thường: xoá cả hoa/thường là mất tên "Mai"
             s = re.sub(pat, " ", s, flags=0 if sp == "mai" else re.I)
     s = re.sub(r"(?<![\wà-ỹ])(?:buổi|buỗi|buoi)\s*(?=$|[,.;])", " ", s.rstrip(), flags=re.I)
+    s = re.sub(r"(?<!khám)(?<!phòng)\s+(?:nha|nhé|nhe|nhá|nghen|giùm|dùm)\s*(?=$|[,.;])", "", s.rstrip(), flags=re.I)
     # "14h30 chiều nay": span giờ ăn mất "chiều", span ngày "chiều nay" không
     # còn khớp → trơ lại "nay" ("Họp team nay", "Tập gym mai"). Phân biệt hoa
     # thường để tên người ("chị Mai") không bị cắt.

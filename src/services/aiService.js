@@ -455,6 +455,29 @@ const OFFSET_NEXT_RX = /(?<![a-zà-ỹ0-9])(tuan|thang|nam)\s+(?:sau|toi|nua)(?!
  * Trích mốc "N đơn vị nữa" trong câu. Trả { date, matched } hoặc null.
  * `today` là 00:00 hôm nay; giờ cụ thể do extractTime lo.
  */
+// "giữa tháng 1", "đầu tháng sau", "cuối tháng" → {date, matched} (ngày 1 / 15 / cuối)
+function extractMonthPart(text, today) {
+  const m = normalizeText(text).match(
+    /(?<![a-z0-9])(?:(?:tam|khoang)\s+)?(dau|giua|cuoi)\s+thang(?:\s+(\d{1,2}))?(?:\s+(sau|toi|nay))?(?![a-z0-9/])/
+  )
+  if (!m) return null
+  const [, part, num, when] = m
+  const inMonth = (y, mo) =>
+    new Date(y, mo, part === 'dau' ? 1 : part === 'giua' ? 15 : new Date(y, mo + 1, 0).getDate())
+  let date
+  if (num) {
+    const mo = Number(num) - 1
+    if (mo < 0 || mo > 11) return null
+    date = inMonth(today.getFullYear(), mo)
+    if (date < today) date = inMonth(today.getFullYear() + 1, mo)
+  } else {
+    const later = when === 'sau' || when === 'toi'
+    date = inMonth(today.getFullYear(), today.getMonth() + (later ? 1 : 0))
+    if (date < today) date = inMonth(today.getFullYear(), today.getMonth() + 1)
+  }
+  return { date, matched: text.slice(m.index, m.index + m[0].length) }
+}
+
 function extractRelativeOffset(text, today) {
   const normalized = normalizeText(text)
   const forms = [
@@ -483,6 +506,9 @@ function extractDate(text) {
   const normalized = normalizeText(text);
 
   // "6 tháng nữa", "sau 3 ngày", "tuần sau" — xét TRƯỚC các mốc tuyệt đối
+  const monthPart = extractMonthPart(text, today);
+  if (monthPart) return monthPart;
+
   const relOffset = extractRelativeOffset(text, today);
   if (relOffset) return relOffset;
 
