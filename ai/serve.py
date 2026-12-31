@@ -173,24 +173,22 @@ def split_by_model(text, ml_tasks):
     return out
 
 
-def apply_model(text, now, rule_tasks, rule_cons, ml_tasks, ml_cons):
-    """→ (tasks, constraints, model_đã_góp_phần)."""
-    tasks, cons, used = rule_tasks, rule_cons, False
-    if _valid_tasks(ml_tasks) and len(ml_tasks) > len(rule_tasks):
-        cut_text = split_by_model(text, ml_tasks)
-        if cut_text:
-            t2, c2 = rule_parse(cut_text, now=now, with_constraints=True)
-            if len(t2) == len(ml_tasks):
-                tasks, cons, used = t2, c2, True
-    if not cons and ml_cons:
-        # Luật không nhận ra lời kể mệt/ốm thì tin model, nhưng CHỈ loại mềm: bịa
-        # một khung "bận" cứng sẽ chặn mất lịch của người dùng.
-        day = str(tasks[0]["dueAt"])[:10] if tasks else (now or datetime.now(VN_TZ)).date().isoformat()
-        cons = [{"kind": c["kind"], "when": c.get("when") or "ca_ngay", "date": day,
-                 "endDate": None, "source": ""}
-                for c in ml_cons if isinstance(c, dict) and c.get("kind") in ("low_energy", "sick")][:3]
-        used = used or bool(cons)
-    return tasks, cons, used
+def suggest_split(text, now, rule_tasks, ml_tasks):
+    """Danh sách việc NẾU người dùng đồng ý tách theo model, hoặc None.
+
+    Cố ý không tự áp: đo trên 30 câu viết trước khi xem model (test_runon_blind),
+    v11 cắt nhầm 6/15 câu chỉ có một việc. Người dùng bấm thì mới tách, nên model
+    đoán sai cũng chỉ tốn một lần bấm "giữ nguyên".
+    """
+    if not (_valid_tasks(ml_tasks) and len(ml_tasks) > len(rule_tasks)):
+        return None
+    cut_text = split_by_model(text, ml_tasks)
+    if not cut_text:
+        return None
+    tasks = rule_parse(cut_text, now=now)
+    if len(tasks) != len(ml_tasks) or any(len(t["title"].split()) < 2 for t in tasks):
+        return None
+    return tasks
 
 
 def needs_model(rule_tasks):
@@ -568,6 +566,7 @@ def _clean_title(clause, spans):
             pat = rf"\b{re.escape(sp)}\b" if len(sp) <= 4 else re.escape(sp)
             # span "mai" chỉ xoá chữ thường: xoá cả hoa/thường là mất tên "Mai"
             s = re.sub(pat, " ", s, flags=0 if sp == "mai" else re.I)
+    s = re.sub(r"(?<![\wà-ỹ])(?:buổi|buỗi|buoi)\s*(?=$|[,.;])", " ", s.rstrip(), flags=re.I)
     # "14h30 chiều nay": span giờ ăn mất "chiều", span ngày "chiều nay" không
     # còn khớp → trơ lại "nay" ("Họp team nay", "Tập gym mai"). Phân biệt hoa
     # thường để tên người ("chị Mai") không bị cắt.
@@ -606,7 +605,7 @@ def _clean_title(clause, spans):
                    r"(?:\s+(?:sẽ|se|cần|can|phải|phai|muốn|muon|đi|di))?", " ", s, flags=re.I).strip()
         # Từ nối đầu câu
         s = re.sub(r"^(?:và|va|rồi|roi|sau đó|sau do|kế tiếp|ke tiep|tiếp theo|tiep theo|xong"
-                   r"|còn|con|mà|ma|thì|thi|hãy|hay|cần|can|phải|phai|sẽ|se|every)\b",
+                   r"|còn|mà|thì|hãy|hay|cần|can|phải|phai|sẽ|se|every)\b",
                    " ", s, flags=re.I).strip()
         s = re.sub(r"^(?:có|co)\s+", "", s, flags=re.I).strip()
         # "nhắc tôi", "mỗi" còn sót ở đầu câu, và "với" mồ côi sau khi bỏ ngày
@@ -794,10 +793,39 @@ _CONSTRAINT_RX = [
      r"buon ngu|kiet suc|duoi suc|thuc khuya|khong tap trung|met)(?!\w)", "low_energy"),
     (r"(?<!\w)(bi om|dang om|phat om|bi sot|dang sot|sot cao|dau dau|dau bung|"
      r"bi benh|benh roi|bi cam|cam cum)(?!\w)", "sick"),
-    (r"(?<!\w)(ban dot xuat|ban roi|ban lam|khong ranh|khong con ranh|co viec gap|"
+    (r"(?<!\w)(ban dot xuat|ban roi|ban lam(?! viec)|khong ranh|khong con ranh|co viec gap|"
      r"phai truc|ket lich|vuong viec)(?!\w)", "unavailable"),
-    (r"(?<!\w)(di cong tac|cong tac|di xa|bay som|di tinh)(?!\w)", "travel"),
+    (r"(?<!\w)(di cong tac|di xa|bay som|di tinh)(?!\w)", "travel"),
 ]
+# Bỏ dấu thì "mét" = "mệt", "bàn làm" = "bận lắm". Người dùng ĐÃ gõ dấu thì dấu
+# phải đúng; gõ không dấu thì đành chấp nhận khớp trên chuỗi bỏ dấu.
+_CONSTRAINT_ACCENTED = {
+    "thiếu ngủ", "mệt mỏi", "mệt quá", "mệt rã rời", "mệt lắm", "mệt rỉ", "uể oải",
+    "buồn ngủ", "kiệt sức", "đuối sức", "thức khuya", "không tập trung", "mệt",
+    "bị ốm", "đang ốm", "phát ốm", "bị sốt", "đang sốt", "sốt cao", "đau đầu", "đau bụng",
+    "bị bệnh", "bệnh rồi", "bị cảm", "cảm cúm",
+    "bận đột xuất", "bận rồi", "bận lắm", "không rảnh", "không còn rảnh", "có việc gấp",
+    "phải trực", "kẹt lịch", "vướng việc",
+    "đi công tác", "đi xa", "bay sớm", "đi tỉnh",
+}
+
+
+def _find_constraint(text):
+    """Cụm trạng thái ĐẦU TIÊN trong câu → (match trên chuỗi bỏ dấu, kind) | None."""
+    text = unicodedata.normalize("NFC", text)
+    n, hit = _norm(text), None
+    lead = len(text) - len(text.lstrip())  # _norm cắt khoảng trắng đầu
+    for pat, kind in _CONSTRAINT_RX:
+        for m in re.finditer(pat, n):
+            typed = text[m.start() + lead:m.end() + lead].lower()
+            if typed != n[m.start():m.end()] and typed not in _CONSTRAINT_ACCENTED:
+                continue
+            if hit is None or m.start() < hit[0].start():
+                hit = (m, kind)
+            break
+    return hit
+
+
 _WHEN_RX = [
     (r"(?<!\w)(sang)(?!\w)", "sang"), (r"(?<!\w)(trua)(?!\w)", "trua"),
     (r"(?<!\w)(chieu)(?!\w)", "chieu"), (r"(?<!\w)(toi|dem|khuya)(?!\w)", "toi"),
@@ -829,12 +857,7 @@ def strip_constraints(text, now):
     out, found, guard = text, [], 0
     while guard < 5:
         guard += 1
-        n = _norm(out)
-        hit = None
-        for pat, kind in _CONSTRAINT_RX:
-            m = re.search(pat, n)
-            if m and (hit is None or m.start() < hit[0].start()):
-                hit = (m, kind)
+        hit = _find_constraint(out)
         if not hit:
             break
         m, kind = hit
@@ -864,7 +887,8 @@ def detect_constraint(clause, now):
     n = _norm(clause)
     if len(clause) > _CONSTRAINT_MAX_LEN or HAS_CLOCK_RX.search(clause):
         return None
-    kind = next((k for pat, k in _CONSTRAINT_RX if re.search(pat, n)), None)
+    hit = _find_constraint(clause)
+    kind = hit[1] if hit else None
     if not kind:
         return None
     when = next((w for pat, w in _WHEN_RX if re.search(pat, n)), "ca_ngay")
@@ -1266,21 +1290,21 @@ try:
                                 now=body.now, constraints=body.constraints)
 
     def parse_pipeline(text):
-        """Lớp 1 dùng chung cho /parse và /analyze → (tasks, constraints, engine)."""
+        """Lớp 1 dùng chung cho /parse và /analyze → (tasks, constraints, engine, đề xuất tách)."""
         now = datetime.now(VN_TZ)
-        # Luật chạy trước: nhanh, ổn định, không bao giờ crash
+        # Kết quả chính LUÔN là của luật: nhanh, ổn định, không bao giờ crash
         tasks, cons = rule_parse(text, now=now, with_constraints=True)
+        split = None
         if needs_model(tasks) and try_load_model():
             try:
                 # Không dùng `with ThreadPoolExecutor`: thoát khối with là CHỜ
                 # luồng chạy xong, timeout thành vô nghĩa.
-                ml_tasks, ml_cons = _EXECUTOR.submit(model_parse, text).result(timeout=MODEL_TIMEOUT)
-                tasks, cons, used = apply_model(text, now, tasks, cons, ml_tasks, ml_cons)
-                if used:
-                    return tasks, cons, MODEL_VERSION + "-hybrid"
+                ml_tasks, _ = _EXECUTOR.submit(model_parse, text).result(timeout=MODEL_TIMEOUT)
+                split = suggest_split(text, now, tasks, ml_tasks)
             except Exception:
                 pass
-        return tasks, cons, MODEL_VERSION + "-rulebased"
+        engine = MODEL_VERSION + ("-hybrid" if split else "-rulebased")
+        return tasks, cons, engine, split
 
     @app.post("/analyze")
     def analyze_endpoint(body: AnalyzeIn):
@@ -1293,8 +1317,10 @@ try:
         if not text:
             raise HTTPException(400, "Vui lòng nhập nội dung công việc")
         try_load_duration_model()  # cắm model thời lượng cho lớp 2 (nếu có)
-        tasks, cons, engine = parse_pipeline(text)
+        tasks, cons, engine, split = parse_pipeline(text)
         out = {"tasks": tasks, "model": engine}
+        if split:
+            out["splitSuggestion"] = split
         try:
             out.update(analyze_schedule(tasks, busy=body.busy, existing=body.existing,
                                         now=body.now, constraints=cons))
@@ -1307,8 +1333,11 @@ try:
         text = (body.text or "").strip()[:2000]
         if not text:
             raise HTTPException(400, "Vui lòng nhập nội dung công việc")
-        tasks, cons, engine = parse_pipeline(text)
-        return {"tasks": tasks, "constraints": cons, "model": engine}
+        tasks, cons, engine, split = parse_pipeline(text)
+        out = {"tasks": tasks, "constraints": cons, "model": engine}
+        if split:
+            out["splitSuggestion"] = split
+        return out
 except ImportError:  # thiếu fastapi khi chỉ train
     app = None
 

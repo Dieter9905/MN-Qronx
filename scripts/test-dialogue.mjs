@@ -97,6 +97,22 @@ draft = {
 }
 check('đếm đúng 2 câu (1 giờ + 1 xung đột)', pendingCount(draft, {}, NOW) === 2, String(pendingCount(draft, {}, NOW)))
 
+console.log('9. Model đề xuất tách: hỏi trước, bấm mới tách')
+draft = {
+  tasks: [{ title: 'Đi ăn đi chơi', dueAt: iso(18), timeSource: 'default' }],
+  splitSuggestion: [{ title: 'Đi ăn', dueAt: iso(19), timeSource: 'clock' },
+                    { title: 'Đi chơi', dueAt: iso(21), timeSource: 'clock' }],
+  conflicts: [], suggestions: [], restSuggestions: [],
+}
+q = nextQuestion(draft, {}, NOW)
+check('hỏi tách trước khi hỏi giờ', q.type === QUESTION.SPLIT, q.type)
+r = applyAnswer(draft, q, { split: true }, {})
+check('bấm Tách thì thành 2 việc', r.draft.tasks.length === 2)
+check('không hỏi tách lần nữa', nextQuestion(r.draft, r.answered, NOW).type === QUESTION.CONFIRM)
+r = applyAnswer(draft, q, { keep: true }, {})
+check('giữ nguyên thì hỏi giờ như thường',
+  r.draft.tasks.length === 1 && nextQuestion(r.draft, r.answered, NOW).type === QUESTION.TIME)
+
 console.log('8. Không có việc nào thì không hỏi gì')
 check('trả null', nextQuestion({ tasks: [] }, {}, NOW) === null)
 

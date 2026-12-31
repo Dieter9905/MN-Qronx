@@ -346,6 +346,17 @@ describe('analyzeTasks — phân tích kèm xung đột lịch', () => {
     expect(res.restSuggestions[0].title).toBe('Ngủ bù')
   })
 
+  it('đề xuất tách chỉ giữ khi nhiều việc hơn kết quả chính', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => analyzeResponse({
+      splitSuggestion: [baseTask({ title: 'Đi ăn' }), baseTask({ title: 'Đi chơi' })],
+    })))
+    expect((await analyzeTasks('đi ăn đi chơi')).splitSuggestion.map((t) => t.title))
+      .toEqual(['Đi ăn', 'Đi chơi'])
+
+    vi.stubGlobal('fetch', vi.fn(async () => analyzeResponse({ splitSuggestion: [baseTask()] })))
+    expect((await analyzeTasks('họp team')).splitSuggestion).toEqual([])
+  })
+
   it('phần phân tích hỏng/thiếu thì vẫn trả được danh sách việc', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
       ok: true, status: 200,

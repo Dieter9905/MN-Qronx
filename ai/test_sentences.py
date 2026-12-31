@@ -116,6 +116,12 @@ CASES = [
     ("cuối tuần về quê", {"count": 1, "times": ["06/06 18:00"]}),
     ("cuối tháng đóng tiền nhà", {"count": 1, "times": ["30/06 18:00"]}),
     ("mỗi tối 10h uống sữa", {"count": 1, "repeat": ["DAILY"], "titles": ["Uống sữa"]}),
+    ("dọn bàn làm việc 8h tối", {"count": 1, "cons": [], "titles": ["Dọn bàn làm việc"]}),
+    ("mua 5 mét vải lúc 9h", {"count": 1, "cons": []}),
+    ("mai 7h thi lý thuyết lái xe", {"count": 1, "titles": ["Thi lý thuyết lái xe"]}),
+    ("con uống thuốc 8h tối", {"count": 1, "titles": ["Con uống thuốc"]}),
+    ("gửi hồ sơ cho phòng công tác sinh viên", {"count": 1, "cons": []}),
+    ("tập thiền buổi sáng mai", {"count": 1, "titles": ["Tập thiền"]}),
     ("mai đau bụng nên nghỉ, 4h chiều đi khám",
      {"count": 1, "cons": ["sick"], "times": ["02/06 16:00"]}),
 ]
@@ -147,7 +153,7 @@ def check_case(text, exp):
             errs.append(f"thời điểm {got} ≠ {exp['times']}")
     if "cons" in exp:
         got = [c["kind"] for c in cons]
-        if got[:len(exp["cons"])] != exp["cons"]:
+        if got[:len(exp["cons"])] != exp["cons"] or (not exp["cons"] and got):
             errs.append(f"ràng buộc {got} ≠ {exp['cons']}")
     if "repeat" in exp:
         got = [t["repeatType"] for t in tasks]

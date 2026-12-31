@@ -39,9 +39,10 @@ def hybrid_parse(text, now=None, with_constraints=False):
     tasks, cons = serve.rule_parse(text, now=now, with_constraints=True)
     if serve.needs_model(tasks):
         t0 = time.perf_counter()
-        ml_tasks, ml_cons = serve.model_parse(text)
+        ml_tasks, _ = serve.model_parse(text)
         LAT.append(time.perf_counter() - t0)
-        tasks, cons, _ = serve.apply_model(text, now, tasks, cons, ml_tasks, ml_cons)
+        # đo "nếu người dùng bấm Tách" — mặc định vẫn là kết quả của luật
+        tasks = serve.suggest_split(text, now, tasks, ml_tasks) or tasks
     return (tasks, cons) if with_constraints else tasks
 
 

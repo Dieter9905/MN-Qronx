@@ -20,6 +20,7 @@ const HOUR_CHIPS = [
 ]
 
 export const QUESTION = {
+  SPLIT: 'SPLIT',         // model nghĩ câu này gồm nhiều việc hơn
   TIME: 'TIME',           // việc chưa có giờ rõ ràng
   CONFLICT: 'CONFLICT',   // việc đụng lịch, chọn cách dời
   REST: 'REST',           // người dùng kể mệt/ốm → mời chèn khối nghỉ
@@ -74,6 +75,21 @@ const KIND_LABEL = {
 export function nextQuestion(draft, answered = {}, now = new Date()) {
   const tasks = draft?.tasks || []
   if (!tasks.length) return null
+
+  // 0. Câu có vẻ gộp nhiều việc → hỏi trước hết, vì tách xong thì giờ và xung
+  //    đột của từng việc đều khác
+  const split = draft?.splitSuggestion || []
+  if (split.length > tasks.length && !answered.split) {
+    return {
+      type: QUESTION.SPLIT,
+      key: 'split',
+      text: `Câu này có vẻ gồm ${split.length} việc: ${split.map((t) => `“${t.title}”`).join(', ')}. Tách ra nhé?`,
+      options: [
+        { label: `Tách ${split.length} việc`, value: { split: true } },
+        { label: 'Giữ nguyên', value: { keep: true } },
+      ],
+    }
+  }
 
   // 1. Việc nào chưa có giờ rõ ràng
   for (let i = 0; i < tasks.length; i++) {
@@ -160,8 +176,18 @@ export function applyAnswer(draft, question, value, answered = {}) {
     conflicts: [...(draft?.conflicts || [])],
     suggestions: [...(draft?.suggestions || [])],
     restSuggestions: [...(draft?.restSuggestions || [])],
+    splitSuggestion: draft?.splitSuggestion || [],
   }
   const seen = { ...answered, [question.key]: true }
+
+  if (question.type === QUESTION.SPLIT) {
+    if (value?.split) {
+      next.tasks = [...(draft.splitSuggestion || [])]
+      next.conflicts = [] // tính trên việc đã gộp, hết giá trị
+      next.suggestions = []
+    }
+    return { draft: next, answered: seen }
+  }
 
   if (question.type === QUESTION.TIME) {
     const t = next.tasks[question.taskIndex]

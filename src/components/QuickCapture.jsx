@@ -42,6 +42,8 @@ export default function QuickCapture({ onClose, onCreated }) {
   const [analysis, setAnalysis] = useState(null)
   // Lời mời chèn khối nghỉ khi người dùng kể là mệt/ốm (lớp 2 sinh ra)
   const [restSuggestions, setRestSuggestions] = useState([])
+  // Model nghĩ câu này gồm nhiều việc hơn — chỉ tách khi người dùng bấm
+  const [splitSuggestion, setSplitSuggestion] = useState([])
   // Ràng buộc trạng thái của lượt phân tích — gửi lại khi chấm lại lịch
   const [constraints, setConstraints] = useState([])
   // Việc đã bấm nhận đề xuất dời giờ → hiện dấu "đã dời", không hỏi lại nữa
@@ -106,6 +108,7 @@ export default function QuickCapture({ onClose, onCreated }) {
             setAnalysis(res.analysis)
             setRestSuggestions(res.restSuggestions)
             setConstraints(res.constraints)
+            setSplitSuggestion(res.splitSuggestion)
             setParsing(false)
             return
           }
@@ -116,6 +119,7 @@ export default function QuickCapture({ onClose, onCreated }) {
         setSuggestions([])
         setAnalysis(null)
         setRestSuggestions([])
+        setSplitSuggestion([])
         try {
           const aiTasks = await fetchAIParseTasks(inputText)
           if (aiTasks.length) {
@@ -138,6 +142,7 @@ export default function QuickCapture({ onClose, onCreated }) {
       setSuggestions([])
       setAnalysis(null)
       setRestSuggestions([])
+      setSplitSuggestion([])
       setParsing(false)
     }
   }, [inputText, mode, categories, applyParsedTasks])
@@ -170,6 +175,23 @@ export default function QuickCapture({ onClose, onCreated }) {
     } catch {
       // Không chấm lại được thì bỏ đề xuất cũ, giữ cảnh báo đụng lịch
       setSuggestions([])
+    }
+  }
+
+  const applySplit = async () => {
+    const next = splitSuggestion
+    setSplitSuggestion([])
+    applyParsedTasks(next)
+    setResolved({})
+    setConflicts([])
+    setSuggestions([])
+    setAnalysis(null)
+    try {
+      const res = await fetchAICheck(next, constraints)
+      setConflicts(res.conflicts)
+      setSuggestions(res.suggestions)
+    } catch {
+      toast.info('Chưa kiểm tra được trùng lịch cho các việc vừa tách')
     }
   }
 
@@ -454,6 +476,22 @@ export default function QuickCapture({ onClose, onCreated }) {
                           ? `Còn ${conflicts.length} chỗ đụng lịch.`
                           : 'Đã gỡ hết chỗ đụng lịch.'}
                     </p>
+                  )}
+
+                  {splitSuggestion.length > parsedTasks.length && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-room-bell/20 px-3 py-2 ring-1 ring-inset ring-room-bell/40">
+                      <span className="flex-1 text-[11px] font-bold text-room-ink/80">
+                        Câu này có vẻ gồm {splitSuggestion.length} việc:{' '}
+                        {splitSuggestion.map((x) => `“${x.title}”`).join(', ')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={applySplit}
+                        className="cursor-pointer rounded-full bg-room-bell px-3 py-1 text-[11px] font-bold text-room-ink transition hover:brightness-[0.97]"
+                      >
+                        Tách ra
+                      </button>
+                    </div>
                   )}
 
                   <ul className="mt-3 space-y-2">

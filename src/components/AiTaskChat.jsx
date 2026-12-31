@@ -342,6 +342,7 @@ export default function AiTaskChat({ onTasksCreated }) {
     // Mở hội thoại theo khe trống cho chính thẻ vừa đẩy ra
     startDialogue(msgId, {
       tasks: tasks.slice(0, 20),
+      splitSuggestion: analysis?.splitSuggestion || [],
       conflicts: analysis?.conflicts || [],
       suggestions: analysis?.suggestions || [],
       restSuggestions: analysis?.restSuggestions || [],
@@ -402,6 +403,11 @@ export default function AiTaskChat({ onTasksCreated }) {
         ? option.value?.add ? draft.tasks.length - 1 : null
         : option.value?.hour != null || option.value?.dueAt ? question.taskIndex : null
     let cards = msg.tasks || []
+    const didSplit = question.type === QUESTION.SPLIT && option.value?.split
+    if (didSplit) {
+      cards = draft.tasks.map((t) => aiTaskToEditable(t, categories))
+      setMessages((ms) => ms.map((m) => (m.id === msgId ? { ...m, tasks: cards } : m)))
+    }
     if (changed != null) {
       const t = draft.tasks[changed]
       const card = cards[changed] || aiTaskToEditable(t, categories)
@@ -413,7 +419,7 @@ export default function AiTaskChat({ onTasksCreated }) {
     // Giờ vừa đổi (chọn giờ HOẶC nhận đề xuất dời) → chấm lại trên giờ MỚI trước
     // khi hỏi tiếp. Không chấm lại thì đề xuất cho việc sau được tính từ lịch cũ:
     // đã gặp thật, hai việc cùng được mời dời sang đúng 15:10.
-    if (changed != null && question.type !== QUESTION.REST) {
+    if (didSplit || (changed != null && question.type !== QUESTION.REST)) {
       try {
         setBusy(true)
         const res = await fetchAICheck(draft.tasks, state.constraints)

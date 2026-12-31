@@ -34,6 +34,7 @@ export async function fetchAIAnalyze(text) {
   const d = res.data || {}
   return {
     tasks: Array.isArray(d.tasks) ? d.tasks : [],
+    splitSuggestion: Array.isArray(d.splitSuggestion) ? d.splitSuggestion : [],
     conflicts: Array.isArray(d.conflicts) ? d.conflicts : [],
     suggestions: Array.isArray(d.suggestions) ? d.suggestions : [],
     // Câu kể trạng thái AI nghe được ("trưa mệt quá") + lời mời chèn khối nghỉ

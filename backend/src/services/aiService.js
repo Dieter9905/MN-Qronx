@@ -45,8 +45,11 @@ export async function analyzeTasks(text, context = {}) {
     throw e
   }
   // Phần gợi ý chỉ là TRỢ GIÚP: hỏng thì vẫn trả việc, không ném lỗi
+  // Model đề xuất tách câu chạy liền — người dùng bấm mới áp (xem ai/serve.py)
+  const split = sanitizeTasks(Array.isArray(data?.splitSuggestion) ? data.splitSuggestion : [])
   return {
     tasks,
+    splitSuggestion: split.length > tasks.length ? split : [],
     conflicts: sanitizeConflicts(data?.conflicts),
     suggestions: sanitizeSuggestions(data?.suggestions, tasks.length),
     constraints: sanitizeConstraints(data?.constraints),
