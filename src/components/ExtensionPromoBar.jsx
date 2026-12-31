@@ -16,7 +16,9 @@ export default function ExtensionPromoBar() {
   useEffect(() => {
     if (loading) return
     const dismissed = localStorage.getItem(DISMISS_KEY) === '1'
-    setHidden(!user || dismissed || !EXTENSION_STORE_URL)
+    // điện thoại không cài được tiện ích Chrome
+    const mobile = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)
+    setHidden(mobile || !user || dismissed || !EXTENSION_STORE_URL)
   }, [user, loading])
 
   if (hidden) return null

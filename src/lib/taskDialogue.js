@@ -17,6 +17,8 @@ const HOUR_CHIPS = [
   { label: '9h sáng', hour: 9 },
   { label: '14h', hour: 14 },
   { label: '19h tối', hour: 19 },
+  { label: '21h tối', hour: 21 },
+  { label: '22h tối', hour: 22 },
 ]
 
 export const QUESTION = {
@@ -103,7 +105,10 @@ export function nextQuestion(draft, answered = {}, now = new Date()) {
       key: `time:${i}`,
       text: `“${t.title}” mấy giờ?`,
       options: [
-        ...HOUR_CHIPS.map((c) => ({ label: c.label, value: { hour: c.hour } })),
+        // việc của hôm nay thì không mời giờ đã trôi qua
+        ...HOUR_CHIPS.filter((c) => !(new Date(setHour(t.dueAt, c.hour)) <= now))
+          .slice(0, 4)
+          .map((c) => ({ label: c.label, value: { hour: c.hour } })),
         { label: `Để ${hhmm(t.dueAt) || '18:00'}`, value: { keep: true } },
       ],
     }

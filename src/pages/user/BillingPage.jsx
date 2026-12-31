@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Check,
@@ -10,6 +11,7 @@ import {
   HourglassMedium,
   ArrowClockwise,
   Copy,
+  DownloadSimple,
   QrCode,
   X,
   Clock,
@@ -41,6 +43,7 @@ import {
   cancelOrder,
   startTrial,
 } from '../../services/billingService'
+import { useScrollLock } from '../../lib/useScrollLock'
 
 const PLAN_ICON = { FREE: Sparkle, PLUS: Rocket, PRO: Crown, BUSINESS: Crown }
 // Đĩa icon gói (trang trí bề mặt) về tông phòng — chip PLAN_BADGE (dữ liệu tên gói ở
@@ -500,6 +503,17 @@ export default function BillingPage() {
     toast.success('Đã bật dùng thử Pro 7 ngày — dùng hết sức nhé!')
   }
 
+  const openOrder = async (code) => {
+    const res = await getOrder(code)
+    if (!res.success) {
+      toast.error(res.message)
+      return
+    }
+    setPaymentState(res.data.order.status)
+    setCheckNote('')
+    setCheckout({ order: res.data.order, payment: res.data.payment })
+  }
+
   const dropOrder = async (code) => {
     const res = await cancelOrder(code)
     if (!res.success) {
@@ -798,7 +812,39 @@ export default function BillingPage() {
         {!overview?.orders?.length ? (
           <p className="mt-3 text-sm font-semibold text-room-ink/60">Chưa có đơn nào.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
+          <>
+          <ul className="mt-3 space-y-2 sm:hidden">
+            {overview.orders.map((o) => {
+              const st = ORDER_STATUS[o.status] || ORDER_STATUS.PENDING
+              return (
+                <li key={o.id} className="rounded-xl bg-room-oat/40 p-3 ring-1 ring-room-acorn/15 dark:ring-room-acorn/35">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-room-ink">
+                      {o.planName} · {o.cycle === 'YEARLY' ? 'năm' : 'tháng'}
+                    </p>
+                    <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ring-1 ring-inset ${st.cls}`}>
+                      {st.label}
+                    </span>
+                  </div>
+                  <p className="mt-1 flex items-center justify-between gap-2 text-xs font-semibold text-room-ink/65">
+                    <span className="font-mono">{o.orderCode} · {formatDate(o.createdAt)}</span>
+                    <span className="text-sm font-bold text-room-ink/85">{formatVnd(o.amount)}</span>
+                  </p>
+                  {o.status === 'PENDING' && (
+                    <div className="mt-2 flex gap-2">
+                      <RoomButton size="sm" fullWidth onClick={() => openOrder(o.orderCode)}>
+                        Thanh toán
+                      </RoomButton>
+                      <RoomButton size="sm" variant="secondary" onClick={() => dropOrder(o.orderCode)}>
+                        Huỷ
+                      </RoomButton>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <div className="mt-3 hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
                 <tr className="text-[11px] font-bold uppercase tracking-wider text-room-ink/65">
@@ -831,13 +877,7 @@ export default function BillingPage() {
                           <div className="flex justify-end gap-2">
                             <button
                               type="button"
-                              onClick={async () => {
-                                const res = await getOrder(o.orderCode)
-                                if (res.success) {
-                                  setPaymentState(res.data.order.status)
-                                  setCheckout({ order: res.data.order, payment: res.data.payment })
-                                }
-                              }}
+                              onClick={() => openOrder(o.orderCode)}
                               className="cursor-pointer rounded-md px-1.5 py-0.5 text-xs font-extrabold text-room-acorn underline-offset-2 transition hover:bg-room-oat/70 hover:underline"
                             >
                               Thanh toán
@@ -858,6 +898,7 @@ export default function BillingPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </RoomCard>
 
@@ -887,19 +928,54 @@ export default function BillingPage() {
 // ─── Khung thanh toán ───────────────────────────────────────
 
 function CheckoutModal({ order, payment, status, onCopy, onCancel, onClose, onCheck, checking, checkNote, onRenew }) {
+  useScrollLock()
+  const toast = useToast()
   // Đồng hồ đếm ngược hiệu lực của mã: hết giờ là mã cũ không còn dùng được, vì
   // nội dung chuyển khoản chính là mã đơn đã hết hạn.
   const left = useCountdown(order.expiresAt)
-  const expired = status === 'EXPIRED' || (status !== 'PAID' && left <= 0)
+  const paid = status === 'PAID'
+  const expired = status === 'EXPIRED' || (!paid && left <= 0)
   const urgent = !expired && left <= 120
+  // Ưu tiên mã QR hệ thống/ngân hàng tạo, ảnh vietqr.io chỉ là dự phòng
+  const qrSrc = payment?.qrImageDataUrl || payment?.qrImageUrl || payment?.vietQrUrl
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-room-ink/45 p-0 sm:items-center sm:p-4">
-      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-room-paper p-6 shadow-xl ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 sm:rounded-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
+  // Đang cầm điện thoại thì không tự quét màn hình của mình được: lưu ảnh (hoặc
+  // chia sẻ thẳng sang app ngân hàng) rồi chọn ảnh đó trong app ngân hàng
+  const saveQr = async () => {
+    const name = `MN-Qronx-${order.orderCode}.png`
+    try {
+      const blob = await (await fetch(qrSrc)).blob()
+      const file = new File([blob], name, { type: blob.type || 'image/png' })
+      if (/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] })
+        return
+      }
+      // WebView của app Android không tải file được
+      if (window.Capacitor?.isNativePlatform?.()) throw new Error('webview')
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = name
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Đã lưu ảnh mã QR')
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast.info('Bạn chụp màn hình mã QR rồi chọn ảnh đó trong app ngân hàng nhé')
+    }
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-room-ink/45 dark:bg-black/55 sm:items-center sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Thanh toán đơn"
+        className="flex max-h-[94dvh] w-full max-w-lg animate-slide-up flex-col overflow-hidden rounded-t-3xl bg-room-paper shadow-xl ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 sm:rounded-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-room-acorn/15 px-5 py-3">
+          <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-room-ink/65">Thanh toán đơn</p>
-            <h3 className="font-display text-xl font-bold text-room-ink">
+            <h3 className="truncate font-display text-lg font-bold text-room-ink">
               {order.planName} · {order.cycle === 'YEARLY' ? '1 năm' : '1 tháng'}
             </h3>
           </div>
@@ -907,185 +983,155 @@ function CheckoutModal({ order, payment, status, onCopy, onCancel, onClose, onCh
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="rounded-lg p-1.5 text-room-ink/60 transition hover:bg-room-oat/70 hover:text-room-ink"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-room-ink/60 transition hover:bg-room-oat/70 hover:text-room-ink"
           >
-            <X size={18} weight="bold" />
+            <X size={20} weight="bold" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-2xl bg-room-oat/50 p-4 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
-          <p className="text-xs font-bold uppercase tracking-wider text-room-ink/65">Số tiền cần chuyển</p>
-          <p className="mt-1 font-display text-3xl font-bold text-room-ink">{formatVnd(order.amount)}</p>
-          <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 text-xs font-bold text-room-ink/75">
-            <Clock size={14} weight="bold" className="text-room-bell" />
-            {status === 'PAID' ? (
-              'Đã thanh toán'
-            ) : expired ? (
-              'Mã QR đã hết hiệu lực'
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4">
+          <div className="rounded-2xl bg-room-oat/50 p-4 text-center ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
+            <p className="text-xs font-bold uppercase tracking-wider text-room-ink/65">Số tiền cần chuyển</p>
+            <p className="mt-1 font-display text-3xl font-bold text-room-ink">{formatVnd(order.amount)}</p>
+            <p className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-xs font-bold text-room-ink/75">
+              <Clock size={14} weight="bold" className="text-room-bell" />
+              {paid ? (
+                'Đã thanh toán'
+              ) : expired ? (
+                'Mã QR đã hết hiệu lực'
+              ) : (
+                <>
+                  Mã còn hiệu lực
+                  <span
+                    className={`rounded-lg px-1.5 py-0.5 font-mono text-sm font-extrabold ${
+                      urgent
+                        ? 'bg-room-blush/45 on-blush ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30'
+                        : 'bg-room-paper text-room-ink/85 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45'
+                    }`}
+                  >
+                    {countdownText(left)}
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+
+          {expired && (
+            <div className="rounded-xl bg-room-rain/30 p-4 text-sm font-bold text-room-ink/85 ring-1 ring-inset ring-room-rain">
+              Đơn này đã quá hạn nên mã đơn{' '}
+              <span className="font-mono font-extrabold text-room-ink">{order.orderCode}</span> không còn dùng để chuyển khoản được nữa. Bấm
+              “Tạo mã mới” để sinh đơn khác. Nếu bạn đã lỡ chuyển tiền cho đơn này, tiền vẫn được ghi lại trong mục “Tiền đã vào
+              nhưng chưa khớp đơn” và chúng tôi sẽ xử lý — nhắn mục Hỗ trợ kèm mã đơn trên là xong.
+            </div>
+          )}
+
+          {!payment?.configured ? (
+            <div className="rounded-xl bg-room-bell/20 p-4 text-sm font-bold text-room-ink/85 ring-1 ring-inset ring-room-bell/40">
+              Hệ thống chưa cấu hình tài khoản nhận tiền (BANK_ID / BANK_ACCOUNT). Bạn nhắn cho chúng tôi ở mục Hỗ trợ kèm mã đơn
+              <span className="font-mono font-extrabold text-room-ink"> {order.orderCode}</span> để được hướng dẫn.
+            </div>
+          ) : (
+            !expired && (
+              <>
+                {qrSrc && (
+                  <div className="flex flex-col items-center">
+                    <img
+                      src={qrSrc}
+                      alt={`Mã VietQR cho đơn ${order.orderCode}`}
+                      className="w-full max-w-[220px] rounded-2xl ring-1 ring-room-acorn/25 dark:ring-room-acorn/45"
+                    />
+                    <button
+                      type="button"
+                      onClick={saveQr}
+                      className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-room-oat/70 px-5 text-sm font-bold text-room-ink ring-1 ring-inset ring-room-acorn/30 transition hover:bg-room-oat dark:ring-room-acorn/50"
+                    >
+                      <DownloadSimple size={18} weight="bold" /> Lưu mã QR
+                    </button>
+                    <p className="mt-2 flex items-center gap-1.5 text-center text-[11px] font-semibold text-room-ink/65">
+                      <QrCode size={14} weight="bold" className="shrink-0 text-room-acorn" />
+                      Quét bằng app ngân hàng, hoặc lưu ảnh rồi chọn “quét từ thư viện”
+                    </p>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-room-ink/65">Hoặc chuyển khoản tay, chạm để copy</p>
+                  <Row label="Ngân hàng" value={payment.bankName || payment.bankId} />
+                  <Row label="Số tài khoản" value={payment.accountNumber} onCopy={() => onCopy(payment.accountNumber, 'số tài khoản')} />
+                  {payment.accountName && <Row label="Chủ tài khoản" value={payment.accountName} />}
+                  <Row label="Số tiền" value={formatVnd(order.amount)} onCopy={() => onCopy(String(order.amount), 'số tiền')} />
+                  <Row
+                    label="Nội dung chuyển khoản"
+                    value={payment.transferContent}
+                    highlight
+                    onCopy={() => onCopy(payment.transferContent, 'nội dung chuyển khoản')}
+                  />
+                </div>
+              </>
+            )
+          )}
+
+          {checkNote && !paid && !expired && (
+            <p className="rounded-xl bg-room-oat/60 p-3 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
+              {checkNote}
+            </p>
+          )}
+
+          <p className="rounded-xl bg-room-oat/45 p-3 text-xs font-semibold text-room-ink/70 ring-1 ring-inset ring-room-acorn/10 dark:ring-room-acorn/30">
+            {paid ? (
+              'Đã nhận được tiền — gói đang được kích hoạt.'
             ) : (
               <>
-                Mã QR còn hiệu lực
-                <span
-                  className={`rounded-lg px-1.5 py-0.5 font-mono text-sm font-extrabold ${
-                    urgent
-                      ? 'bg-room-blush/45 on-blush ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30'
-                      : 'bg-room-paper text-room-ink/85 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45'
-                  }`}
-                >
-                  {countdownText(left)}
-                </span>
-                {urgent && <span className="font-extrabold text-room-ink">sắp hết — chuyển ngay nhé</span>}
+                Chuyển <b className="text-room-ink">đúng số tiền</b> và <b className="text-room-ink">đúng nội dung</b>, gói tự kích hoạt trong
+                vài giây. Quá 5 phút chưa thấy, nhắn mục Hỗ trợ kèm mã <b className="font-mono text-room-ink">{order.orderCode}</b>.
               </>
             )}
           </p>
-          {!expired && status !== 'PAID' && (
-            <p className="mt-1 text-[11px] font-semibold text-room-ink/65">
-              Hết giờ này thì mã đơn cũ không còn khớp — lúc đó bấm “Tạo mã mới”.
-            </p>
-          )}
-        </div>
 
-        {expired && (
-          <div className="mt-4 rounded-xl bg-room-rain/30 p-4 text-sm font-bold text-room-ink/85 ring-1 ring-inset ring-room-rain">
-            Đơn này đã quá hạn nên mã đơn{' '}
-            <span className="font-mono font-extrabold text-room-ink">{order.orderCode}</span> không còn dùng để chuyển khoản được nữa. Bấm
-            “Tạo mã mới” để sinh đơn khác. Nếu bạn đã lỡ chuyển tiền cho đơn này, tiền vẫn được ghi lại trong mục “Tiền đã vào
-            nhưng chưa khớp đơn” và chúng tôi sẽ xử lý — nhắn mục Hỗ trợ kèm mã đơn trên là xong.
-          </div>
-        )}
-
-        {!payment?.configured ? (
-          <div className="mt-4 rounded-xl bg-room-bell/20 p-4 text-sm font-bold text-room-ink/85 ring-1 ring-inset ring-room-bell/40">
-            Hệ thống chưa cấu hình tài khoản nhận tiền (BANK_ID / BANK_ACCOUNT). Bạn nhắn cho chúng tôi ở mục Hỗ trợ kèm mã đơn
-            <span className="font-mono font-extrabold text-room-ink"> {order.orderCode}</span> để được hướng dẫn.
-          </div>
-        ) : (
-          <>
-            {(() => {
-              // Ưu tiên mã QR do hệ thống tự sinh (hoặc do ngân hàng tạo qua API) —
-              // ảnh vietqr.io chỉ còn là phương án dự phòng.
-              const qrSrc = payment.qrImageDataUrl || payment.qrImageUrl || payment.vietQrUrl
-              if (!qrSrc || expired) return null
-              return (
-                <div className="mt-4 flex flex-col items-center">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-room-ink/60">
-                    <QrCode size={14} weight="bold" className="text-room-acorn" /> Quét mã bằng app ngân hàng
-                  </p>
-                  <img
-                    src={qrSrc}
-                    alt={`Mã VietQR cho đơn ${order.orderCode}`}
-                    className="mt-2 w-full max-w-[260px] rounded-2xl ring-1 ring-room-acorn/25 dark:ring-room-acorn/45"
-                  />
-                  <p className="mt-2 rounded-full bg-room-oat/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
-                    {payment.qrSource === 'BANK'
-                      ? `Mã QR do ${payment.bankName || 'ngân hàng'} tạo cho đơn này`
-                      : 'Mã QR do hệ thống tạo — có sẵn số tiền và nội dung'}
-                  </p>
-                  {payment.qrPayload && (
-                    <button
-                      type="button"
-                      onClick={() => onCopy(payment.qrPayload, 'chuỗi mã QR')}
-                      className="mt-1.5 cursor-pointer text-[11px] font-bold text-room-acorn underline underline-offset-2"
-                    >
-                      Copy chuỗi mã QR (dán vào app khác)
-                    </button>
-                  )}
-                </div>
-              )
-            })()}
-
-            <div className="mt-4 space-y-2.5">
-              <Row label="Ngân hàng" value={payment.bankName || payment.bankId} />
-              <Row label="Số tài khoản" value={payment.accountNumber} onCopy={() => onCopy(payment.accountNumber, 'số tài khoản')} />
-              {payment.accountName && <Row label="Chủ tài khoản" value={payment.accountName} />}
-              <Row
-                label="Nội dung chuyển khoản"
-                value={payment.transferContent}
-                highlight
-                onCopy={() => onCopy(payment.transferContent, 'nội dung chuyển khoản')}
-              />
-            </div>
-          </>
-        )}
-
-        {checkNote && status !== 'PAID' && !expired && (
-          <p className="mt-4 rounded-xl bg-room-oat/60 p-3 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/15 dark:ring-room-acorn/35">
-            {checkNote}
-          </p>
-        )}
-
-        <div className="mt-5 rounded-xl bg-room-oat/45 p-4 text-xs font-semibold text-room-ink/70 ring-1 ring-inset ring-room-acorn/10 dark:ring-room-acorn/30">
-          {status === 'PAID' ? (
-            <span className="rounded-md bg-room-sage/45 px-2 py-0.5 text-xs font-bold text-room-ink/85">
-              Đã nhận được tiền — gói đang được kích hoạt.
-            </span>
-          ) : (
-            <>
-              Chuyển <span className="font-extrabold text-room-ink/90">đúng số tiền</span> và{' '}
-              <span className="font-extrabold text-room-ink/90">đúng nội dung</span> — tiền vào là hệ thống tự phát hiện và{' '}
-              <span className="font-extrabold text-room-ink/90">kích hoạt gói ngay</span>, không phải chờ ai duyệt. Trang này tự cập nhật trong
-              vài giây. Quá 5 phút vẫn chưa thấy gói mới, bạn nhắn ở mục{' '}
-              <span className="font-extrabold text-room-ink/90">Hỗ trợ</span> kèm mã đơn{' '}
-              <span className="font-mono font-extrabold text-room-ink/90">{order.orderCode}</span> để được kiểm tra ngay.
-            </>
-          )}
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {expired ? (
-            <RoomButton icon={ArrowClockwise} onClick={onRenew}>
-              Tạo mã mới
-            </RoomButton>
-          ) : (
-            <RoomButton icon={Check} loading={checking} disabled={status === 'PAID'} onClick={onCheck}>
-              Tôi đã chuyển
-            </RoomButton>
-          )}
           {status === 'PENDING' && !expired && (
             <button
               type="button"
               onClick={onCancel}
-              className="cursor-pointer rounded-full px-3.5 py-2 font-display text-sm font-bold text-room-ink/60 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-rain/40 hover:text-room-ink"
+              className="mx-auto block min-h-11 cursor-pointer px-4 text-sm font-bold text-room-ink/60 underline underline-offset-4 transition hover:text-room-ink"
             >
               Huỷ đơn này
             </button>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            className="cursor-pointer rounded-full px-3.5 py-2 font-display text-sm font-bold text-room-ink/60 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 transition hover:bg-room-oat/70 hover:text-room-ink"
-          >
-            Đóng
-          </button>
+        </div>
+
+        <div className="shrink-0 border-t border-room-acorn/15 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+          {expired ? (
+            <RoomButton fullWidth icon={ArrowClockwise} onClick={onRenew}>
+              Tạo mã mới
+            </RoomButton>
+          ) : (
+            <RoomButton fullWidth icon={Check} loading={checking} disabled={paid} onClick={onCheck}>
+              Tôi đã chuyển
+            </RoomButton>
+          )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
 function Row({ label, value, onCopy, highlight }) {
+  const Box = onCopy ? 'button' : 'div'
   return (
-    <div
-      className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 ring-1 ring-inset ${
+    <Box
+      {...(onCopy ? { type: 'button', onClick: onCopy, 'aria-label': `Copy ${label}` } : {})}
+      className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left ring-1 ring-inset ${
         highlight
           ? 'bg-room-bell/25 ring-room-bell/40'
           : 'bg-room-oat/40 ring-room-acorn/10 dark:ring-room-acorn/30'
-      }`}
+      } ${onCopy ? 'cursor-pointer transition active:scale-[0.99]' : ''}`}
     >
-      <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-room-ink/65">{label}</p>
-        <p className="truncate font-mono text-sm font-extrabold text-room-ink">{value}</p>
-      </div>
-      {onCopy && (
-        <button
-          type="button"
-          onClick={onCopy}
-          className="shrink-0 cursor-pointer rounded-lg p-2 text-room-ink/60 transition hover:bg-room-oat/75 hover:text-room-ink"
-          aria-label={`Copy ${label}`}
-        >
-          <Copy size={15} weight="bold" />
-        </button>
-      )}
-    </div>
+      <span className="min-w-0">
+        <span className="block text-[10px] font-bold uppercase tracking-wider text-room-ink/65">{label}</span>
+        <span className="block break-all font-mono text-sm font-extrabold text-room-ink">{value}</span>
+      </span>
+      {onCopy && <Copy size={17} weight="bold" className="shrink-0 text-room-ink/60" />}
+    </Box>
   )
 }

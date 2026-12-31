@@ -538,6 +538,7 @@ def analyze(tasks, busy=None, existing=None, now=None, constraints=None):
             "index": i, "title": str(t.get("title") or "Công việc"), "kind": "new",
             "start": start, "end": start + timedelta(minutes=minutes),
             "durationSource": src, "priority": t.get("priority"),
+            "fixed": t.get("timeSource") == "clock",
         })
 
     # Khi tìm khe trống phải coi CẢ các việc mới khác là bận, nếu không hai
@@ -549,8 +550,10 @@ def analyze(tasks, busy=None, existing=None, now=None, constraints=None):
         for other in all_blocks:
             if other is nb:
                 continue
-            if other.get("kind") == "new" and other["index"] < nb["index"]:
-                continue  # cặp nào cũng chỉ báo một lần
+            # Cặp nào cũng chỉ báo một lần, và báo vào việc nên dời: việc người
+            # dùng chưa chốt giờ, không phải việc họ đã nói rõ "9h"
+            if other.get("kind") == "new" and (other["fixed"], other["index"]) < (nb["fixed"], nb["index"]):
+                continue
             ov = _overlap_minutes(nb["start"], nb["end"], other["start"], other["end"])
             if ov <= 0:
                 continue

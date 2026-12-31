@@ -599,7 +599,7 @@ def _extract_reminder(clause):
 
 
 def _clean_title(clause, spans):
-    s = clause
+    s = _NEAR_RX.sub(" ", clause)
     # Span DÀI bỏ trước. Cụm nhắc chứa luôn con số của nó ("nhắc trước 1 giờ") nên
     # nếu bỏ span giờ "1 giờ" trước thì chuỗi không còn khớp cụm nhắc và tiêu đề
     # giữ lại chữ "nhắc trước" / "remind before" (từng gặp: "Gửi email báo giá
@@ -669,6 +669,8 @@ def _clean_title(clause, spans):
     s = re.sub(r"\b(?:ưu tiên|uu tien)\s+(?:cao|thấp|thap|trung bình|trung binh|khẩn cấp|khan cap|urgent|high|low)\b",
                " ", s, flags=re.I)
     s = re.sub(r"\s+", " ", s.replace(",", " ")).strip(" .,;!?")
+    s = re.sub(r"\s+nữa$", "", s, flags=re.I)
+    s = re.sub(r"^canh\s+(?:để\s+)?(?=đếm)", "", s, flags=re.I)
     return (s[:1].upper() + s[1:]) if s else None
 
 
@@ -707,6 +709,9 @@ _TASK_START = re.compile(
 _SEP_RES = [(re.compile(r","), "comma"),
             (re.compile(r"\s+(?:sau\s*đó|sau\s*do|rồi|roi|xong|tiếp\s*theo|tiep\s*theo)\s+",
                         re.I), "chain"),
+            # "…mà tối nay còn phải nộp báo cáo và còn canh 12…" — "còn" có dấu
+            (re.compile(r"\s+(?:mà|và)\s+(?=(?:(?:sáng|trưa|chiều|tối|đêm)\s+nay\s+)?"
+                        r"(?:(?:tôi|mình)\s+)?còn\s+(?!lại))", re.I), "chain"),
             (re.compile(r"\s+(?:và|va)\s+", re.I), "and")]
 # Ngày của câu trước chỉ được "mang sang" câu KHÔNG nêu ngày khi câu trước nói
 # bằng từ ngữ tương đối gần ("Sáng mai 7h đi chợ…, trưa 12h họp" → cùng ngày
@@ -1033,8 +1038,25 @@ def _break_between_clocks(text):
     return text
 
 
+# "chút nữa 9h", "lát nữa" → người nói đang chỉ giờ sắp tới gần nhất
+_NEAR_RX = re.compile(r"(?<![\wà-ỹ])(?:một\s+)?(?:chút|chốc|lát|tí|tý|xíu|hồi)(?:\s+xíu)?\s+nữa(?![\wà-ỹ])", re.I)
+_COUNTDOWN_RX = re.compile(r"đếm\s+(?:ngược|cooldown|countdown|down)|countdown|giao\s+thừa|pháo\s+hoa", re.I)
+# "Gợi ý giờ làm đi" là lời nhờ trợ lý, không phải công việc
+_ASK_SUGGEST_RX = re.compile(
+    r"(?<![\wà-ỹ])(?:hãy\s+)?(?:gợi\s+ý|đề\s+xuất)\s+(?:giúp\s+)?(?:(?:cho\s+)?(?:tôi|mình)\s+)?"
+    r"(?:giờ|thời\s+gian)(?:\s+làm)?(?:\s+(?:đi|giúp|cho|nhé|nha|với|tôi|mình))*(?=\s*(?:$|[,.;!?\n]))", re.I)
+# Câu có giờ 13–23h hoặc "sáng/trưa" là đang xếp lịch ban ngày: "8h" trong đó là 8 giờ sáng
+_DAY_PLAN_RX = re.compile(
+    r"(?<![\d:])(?:1[3-9]|2[0-3])\s*(?:h(?![a-zà-ỹ])|giờ|:\d{2})|(?<![\wà-ỹ])(?:sáng|trưa)(?![\wà-ỹ])", re.I)
+# Giờ mặc định theo buổi → giờ buổi đó kết thúc
+_PERIOD_END = {8: 11, 12: 14, 15: 18, 20: 23}
+
+
 def normalize_spoken_time(text):
     """"7 giờ rưỡi" → "7h30", "10h kém 15" → "9h45" (cách nói giờ rất thường gặp)."""
+    # "canh 12 để đếm", "lúc 9" — giờ nói trống chữ "h"
+    text = re.sub(r"(?<![\wà-ỹ])(canh\s+(?=\d{1,2}\s+để)|lúc\s+(?=\d{1,2}(?:\s+(?:để|thì)|\s*(?:$|[,.;]))))"
+                  r"([01]?\d|2[0-4])(?!\d)", r"\1\2h", text, flags=re.I)
     text = re.sub(r"(?<![\d:])(\d{1,2})\s*(?:h|giờ|gio)\s*(?:rưỡi|ruoi)(?![\wà-ỹ])",
                   r"\1h30", text, flags=re.I)
 
@@ -1124,6 +1146,8 @@ def insert_missing_breaks(text):
 
 
 def rule_parse(text, now=None, with_constraints=False):
+    text = _ASK_SUGGEST_RX.sub(" ", unicodedata.normalize("NFC", text))
+    day_plan = bool(_DAY_PLAN_RX.search(text))
     text = extract_time_range(normalize_spoken_time(text))
     clauses = [c.strip() for c in re.split(r"[.;!?]+\n*|\n+", text) if c.strip()]
     # Câu ngữ cảnh ngày ở đầu: vừa không phải công việc (nếu không sẽ thành
@@ -1193,6 +1217,7 @@ def rule_parse(text, now=None, with_constraints=False):
     prev_day = None      # NGÀY THỰC của việc trước (dù câu đó không nêu ngày)
     carry_h = None   # giờ đã resolve ở câu trước (dùng để quyết định kế thừa buổi)
     carry_ph = None  # buổi của câu trước ("…8h30 và …9h" → 9h = 21:00)
+    prev_due = None
     for info in infos:
         if not info:
             continue
@@ -1244,6 +1269,25 @@ def rule_parse(text, now=None, with_constraints=False):
             # mặc định 18:00 ngày kế thừa / hôm nay
             d = use_day or now.date()
             due = datetime(d.year, d.month, d.day, 18, 0, tzinfo=VN_TZ)
+        today = now.date()
+        if due and t and t[3] is None and time_source == "clock" and due.date() == today:
+            midnight = datetime(today.year, today.month, today.day, tzinfo=VN_TZ) + timedelta(days=1)
+            if hh == 12 and (_COUNTDOWN_RX.search(c) or (due <= now and now.hour >= 17)):
+                due = midnight.replace(minute=t[1])
+            # Đang tối mà nói "9h" (hoặc "lát nữa 9h") là 21:00, không phải 9h sáng mai
+            elif (1 <= hh <= 11 and due <= now < due + timedelta(hours=12)
+                    and (_NEAR_RX.search(c) or (not day_plan and (hh <= 6 or now.hour >= 17)))):
+                due += timedelta(hours=12)
+        elif due and due <= now and due.date() == today:
+            # "tối nay" gõ lúc 20h: buổi chưa hết thì lấy mốc nửa giờ kế tiếp
+            soon = now.replace(second=0, microsecond=0) + timedelta(minutes=15)
+            soon += timedelta(minutes=-soon.minute % 30)
+            if time_source == "period" and now.hour < _PERIOD_END.get(hh, 0):
+                due = soon
+            # Việc không giờ nối sau việc tối nay → gợi ý 1 tiếng sau việc đó
+            elif (time_source == "default" and prev_due and prev_due > now
+                    and prev_due.date() == today):
+                due = prev_due + timedelta(hours=1)
         # Giờ đã lùi qua quá khứ mà câu chỉ nêu ngày TƯƠNG ĐỐI ("hôm nay 8h",
         # "sáng nay 8h", "today 9:15am") → dời sang hôm sau ("sau đó 9h" gõ lúc
         # 17h → 9h ngày mai). Bản trước chỉ dồn khi câu KHÔNG nêu ngày, nên mọi
@@ -1279,6 +1323,7 @@ def rule_parse(text, now=None, with_constraints=False):
         if not title:
             continue
         prev_title, prev_day = title, (due.date() if due else None)
+        prev_due = due
         tasks.append({"title": title, "description": "", "dueAt": due.isoformat() if due else None,
                       "priority": pri, "repeatType": rep, "repeatDays": rep_days,
                       "reminders": rems, "categoryName": cat,

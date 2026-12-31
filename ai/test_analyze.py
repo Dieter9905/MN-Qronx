@@ -195,6 +195,12 @@ r = analyze([task("Họp team", 9, 0)], now=NOW, constraints=[
     {"kind": "sick", "when": "xyz", "date": "ngày-hỏng", "source": "x"}])
 check("bỏ ràng buộc sai kiểu, vẫn chạy", isinstance(r["conflicts"], list), str(r)[:120])
 
+print("18. Hai việc mới đụng nhau thì dời việc chưa chốt giờ")
+r = analyze([task("Đi đón bạn", 21, 0, timeSource="clock"),
+             task("Nộp báo cáo", 20, 30, timeSource="period")], now=NOW)
+check("xung đột báo vào 'Nộp báo cáo', không bắt dời giờ đã nói rõ",
+      [c["taskIndex"] for c in r["conflicts"]] == [1], str(r["conflicts"]))
+
 print()
 if FAILED:
     print(f"❌ {len(FAILED)} kiểm tra KHÔNG đạt: " + "; ".join(FAILED))

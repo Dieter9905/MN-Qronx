@@ -113,6 +113,14 @@ r = applyAnswer(draft, q, { keep: true }, {})
 check('giữ nguyên thì hỏi giờ như thường',
   r.draft.tasks.length === 1 && nextQuestion(r.draft, r.answered, NOW).type === QUESTION.TIME)
 
+console.log('10. Đang tối thì không mời giờ đã qua')
+const EVE = new Date(2026, 11, 31, 20, 0)
+q = nextQuestion({
+  tasks: [{ title: 'Đi chơi', dueAt: new Date(2026, 11, 31, 22, 0).toISOString(), timeSource: 'default' }],
+}, {}, EVE)
+check('chỉ còn 21h, 22h và giờ gợi ý',
+  q.options.map((o) => o.label).join('|') === '21h tối|22h tối|Để 22:00', JSON.stringify(q.options))
+
 console.log('8. Không có việc nào thì không hỏi gì')
 check('trả null', nextQuestion({ tasks: [] }, {}, NOW) === null)
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Plus, X, Lightning, Brain, CheckCircle, Sparkle, ListChecks, Crown, Lock, Warning, Moon } from '@phosphor-icons/react'
 import { useLanguage } from '../context/LanguageContext'
@@ -9,6 +10,7 @@ import { createTask } from '../services/taskService'
 import { getCategories } from '../services/categoryService'
 import { parseNaturalLanguageTasks, suggestTaskBreakdown, fetchAIParseTasks, fetchAIAnalyze, fetchAICheck } from '../services/aiService'
 import VoiceButton from './common/VoiceButton'
+import { useScrollLock } from '../lib/useScrollLock'
 import { RoomButton, RoomInput, RoomSelect, RoomTextarea } from './common/RoomUI'
 
 // Chấm ưu tiên theo bảng màu phòng (Rain → Sage → Bell → Blush), không dùng
@@ -26,6 +28,7 @@ const formatClock = (iso) =>
   new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 
 export default function QuickCapture({ onClose, onCreated }) {
+  useScrollLock()
   const { lang } = useLanguage()
   const t = app_text[lang]
   const toast = useToast()
@@ -356,12 +359,12 @@ export default function QuickCapture({ onClose, onCreated }) {
     { value: 'MONTHLY', label: 'Hàng tháng' },
   ]
 
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-room-ink/45 dark:bg-black/55 sm:items-center">
-      <div className="relative mx-4 w-full max-w-lg animate-slide-up">
-        <div className="overflow-hidden rounded-3xl bg-room-paper shadow-[0_30px_60px_-25px_rgb(0_0_0/0.45)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-room-ink/45 dark:bg-black/55 sm:items-center sm:p-4">
+      <div className="relative w-full max-w-lg animate-slide-up">
+        <div className="flex max-h-[92dvh] flex-col overflow-hidden rounded-t-3xl bg-room-paper shadow-[0_30px_60px_-25px_rgb(0_0_0/0.45)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45 sm:rounded-3xl">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-room-acorn/15 bg-room-oat/55 px-5 py-4">
+          <div className="flex shrink-0 items-center justify-between border-b border-room-acorn/15 bg-room-oat/55 px-5 py-4">
             <div className="flex items-center gap-2 text-room-ink">
               <Lightning size={18} weight="fill" className="text-room-bell" />
               <span className="font-bold">{t.quickCapture}</span>
@@ -400,6 +403,7 @@ export default function QuickCapture({ onClose, onCreated }) {
             </div>
           </div>
 
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {/* Chưa phải Pro → mời nâng cấp để mở AI */}
           {!isPro && (
             <div className="p-5">
@@ -734,9 +738,11 @@ export default function QuickCapture({ onClose, onCreated }) {
             </form>
           )}
 
+          </div>
+
           {/* AI Mode Submit */}
           {mode === 'ai' && isPro && (
-            <div className="border-t border-room-acorn/15 px-5 py-4">
+            <div className="shrink-0 border-t border-room-acorn/15 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
               <div className="flex gap-3">
                 <RoomButton variant="secondary" onClick={onClose} className="flex-1">
                   {t.quickCaptureCancel}
@@ -755,7 +761,8 @@ export default function QuickCapture({ onClose, onCreated }) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

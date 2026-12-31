@@ -353,6 +353,26 @@ check("'11h chiều' ở CUỐI câu thì vẫn hiểu 23:00 như cũ (không đ
       len(t) == 1 and t[0]["dueAt"][11:16] == "23:00",
       str([(x["title"], x["dueAt"]) for x in t]))
 
+print("Đang tối: '9h' là 21:00 hôm nay, '12' là nửa đêm")
+EVE = datetime(2026, 12, 31, 20, 0, tzinfo=NOW.tzinfo)
+t = rule_parse("Chút nữa 9h tôi phải đi đón người yêu sau đó đi chơi nữa mà tối nay còn phải "
+               "nộp báo cáo cho thầy Bảo và còn canh 12 để đếm cooldown nữa. Gợi ý giờ làm đi", now=EVE)
+check("tách đúng 4 việc, lời nhờ gợi ý không thành việc",
+      [x["title"] for x in t] == ["Đi đón người yêu", "Đi chơi", "Nộp báo cáo cho thầy Bảo", "Đếm cooldown"],
+      str([x["title"] for x in t]))
+check("giờ 21:00 · 22:00 · 20:30 · 00:00",
+      [x["dueAt"][5:16] for x in t] == ["12-31T21:00", "12-31T22:00", "12-31T20:30", "01-01T00:00"],
+      str([x["dueAt"] for x in t]))
+t = rule_parse("mai 9h họp khách", now=EVE)
+check("'mai 9h' vẫn là 9 giờ sáng mai", t[0]["dueAt"][5:16] == "01-01T09:00", t[0]["dueAt"])
+t = rule_parse("9h sáng nộp đơn", now=EVE)
+check("nói rõ 'sáng' thì không đổi sang tối", t[0]["dueAt"][5:16] == "01-01T09:00", t[0]["dueAt"])
+
+t = rule_parse("8h họp khách. 9h làm việc. 14h nộp báo cáo", now=EVE)
+check("tối gõ lịch có '14h' thì '8h', '9h' là sáng mai",
+      [x["dueAt"][5:16] for x in t] == ["01-01T08:00", "01-01T09:00", "01-01T14:00"],
+      str([x["dueAt"] for x in t]))
+
 print()
 if FAILED:
     print(f"❌ {len(FAILED)} kiểm tra KHÔNG đạt: " + "; ".join(FAILED))
