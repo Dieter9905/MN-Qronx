@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import * as claude from '../src/services/claudeService.js'
+import * as gemini from '../src/services/geminiService.js'
 import { startServer, stopServer, api, register, login, prisma } from './setup.js'
 import config from '../src/config/index.js'
 
@@ -89,30 +89,33 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
     expect(res.data.data.conflicts[0].with.title).toBe('Công nghệ phần mềm')
   })
 
-  // Claude giả: không gọi mạng, chỉ để đo đường đi qua controller
-  const useClaude = (body) => {
-    const create = vi.fn(async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(body) }] }))
-    config.claude.apiKey = 'test-key'
-    claude.setClient({ messages: { create } })
+  // Gemini giả: fetch tiêm riêng cho service, không đụng fetch của test
+  const useAi = (body) => {
+    const create = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(body) }] } }] }),
+    }))
+    Object.assign(config.gemini, { apiKey: 'test-key', paid: true })
+    gemini.setFetch(create)
     return create
   }
 
-  it('Claude: chưa cho phép thì không câu nào rời máy chủ', async () => {
-    const create = useClaude({ kind: 'off_topic', titles: [], reply: '' })
+  it('Gemini: chưa cho phép thì không câu nào rời máy chủ', async () => {
+    const create = useAi({ kind: 'off_topic', titles: [], reply: '' })
     const res = await api('POST', '/ai/analyze', { token, body: { text: 'thủ đô nước Pháp là gì' } })
     expect(res.status).toBe(200)
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('Claude: câu ngoài lề bị từ chối bằng câu viết sẵn, không tạo việc', async () => {
-    useClaude({ kind: 'off_topic', titles: [], reply: 'Paris' })
+  it('Gemini: câu ngoài lề bị từ chối bằng câu viết sẵn, không tạo việc', async () => {
+    useAi({ kind: 'off_topic', titles: [], reply: 'Paris' })
     const res = await api('POST', '/ai/analyze', { token, body: { text: 'thủ đô nước Pháp là gì', allowExternal: true } })
     expect(res.data.data.tasks).toEqual([])
-    expect(res.data.data.reply).toBe(claude.OFF_TOPIC_REPLY)
+    expect(res.data.data.reply).toBe(gemini.OFF_TOPIC_REPLY)
   })
 
-  it('Claude: tên việc đề xuất thành gợi ý tách, giờ do luật đọc', async () => {
-    useClaude({ kind: 'task', titles: ['Đi ăn', 'Đi chơi'], reply: '' })
+  it('Gemini: tên việc đề xuất thành gợi ý tách, giờ do luật đọc', async () => {
+    useAi({ kind: 'task', titles: ['Đi ăn', 'Đi chơi'], reply: '' })
     const res = await api('POST', '/ai/analyze', { token, body: { text: 'mai đi ăn lúc 7h tối đi chơi với bạn', allowExternal: true } })
     const d = res.data.data
     expect(d.tasks).toHaveLength(1)
@@ -120,14 +123,14 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
     expect(vnClock(d.splitSuggestion[0].dueAt)).toBe('19:00')
   })
 
-  it('Claude: tên việc bịa ra thì bỏ; chào hỏi không gọi gì', async () => {
-    const create = useClaude({ kind: 'task', titles: ['Mua vàng', 'Bán nhà'], reply: '' })
+  it('Gemini: tên việc bịa ra thì bỏ; chào hỏi không gọi gì', async () => {
+    const create = useAi({ kind: 'task', titles: ['Mua vàng', 'Bán nhà'], reply: '' })
     const res = await api('POST', '/ai/analyze', { token, body: { text: 'mai đi ăn lúc 7h tối đi chơi với bạn', allowExternal: true } })
     expect(res.data.data.splitSuggestion).toEqual([])
     const hi = await api('POST', '/ai/analyze', { token, body: { text: 'chào bạn', allowExternal: true } })
     expect(hi.data.data.reply).toBeTruthy()
     expect(create).toHaveBeenCalledTimes(1)
-    config.claude.apiKey = ''
+    config.gemini.apiKey = ''
   })
 
   it('chặn khi chưa đăng nhập hoặc thiếu dữ liệu', async () => {

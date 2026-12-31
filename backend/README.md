@@ -64,18 +64,19 @@ npm test                      # Chạy 35 tests
 
 Server chạy tại `http://localhost:8080`. Swagger UI tại `/docs`.
 
-## Claude: hiểu câu khó (tuỳ chọn)
+## Gemini: hiểu câu khó (tuỳ chọn)
 
-Đặt trong `backend/.env` rồi `systemctl restart mn-qronx`. Để trống key = tắt.
+Đặt trong `backend/.env` rồi `systemctl restart mn-qronx`.
 
 | Biến | Mặc định | Ý nghĩa |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | (trống) | Lấy ở console.anthropic.com. Không commit, không đưa vào web/APK |
-| `CLAUDE_MODEL` | `claude-haiku-4-5` | Model rẻ nhất |
-| `CLAUDE_DAILY_LIMIT` | `500` | Trần lượt gọi mỗi ngày cho cả hệ thống |
+| `GEMINI_API_KEY` | (trống) | Lấy ở aistudio.google.com. Không commit, không đưa vào web/APK |
+| `GEMINI_PAID` | `false` | Phải là `true` mới chạy — chỉ đặt khi project đã bật thanh toán |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model rẻ nhất dùng được cho dự án mới |
+| `GEMINI_DAILY_LIMIT` | `500` | Trần lượt gọi mỗi ngày cho cả hệ thống |
 
 Câu chỉ được gửi đi khi người dùng tự bật ô cho phép (`allowExternal`), và chỉ
-khi parser luật chưa đủ. Phạm vi và cách che dữ liệu: `src/services/claudeService.js`.
+khi parser luật chưa đủ. Phạm vi và cách che dữ liệu: `src/services/geminiService.js`.
 
 ## Deploy lên VPS (production)
 

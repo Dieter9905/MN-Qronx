@@ -6,7 +6,7 @@ import { createTask, getAllTasks, completeTask, deleteTask } from '../services/t
 import { TASK_COMMAND, detectTaskCommand, findTaskMatches, doneMessage, noMatchMessage } from '../lib/aiCommand'
 import { loadChatMessages, saveChatMessages, clearChatMessages, lastMentionedFrom } from '../lib/chatHistory'
 import { getCategories } from '../services/categoryService'
-import { parseNaturalLanguageTasks, fetchAIParseTasks, fetchAIAnalyze, fetchAICheck, suggestTaskBreakdown, fetchClaudeAvailable, claudeAllowed, setClaudeAllowed } from '../services/aiService'
+import { parseNaturalLanguageTasks, fetchAIParseTasks, fetchAIAnalyze, fetchAICheck, suggestTaskBreakdown, fetchExternalAiAvailable, externalAiAllowed, setExternalAiAllowed } from '../services/aiService'
 import { QUESTION, nextQuestion, applyAnswer } from '../lib/taskDialogue'
 import { PRIORITY, REPEAT_TYPE_LIST } from '../lib/constants'
 import VoiceButton from './common/VoiceButton'
@@ -139,10 +139,10 @@ export default function AiTaskChat({ onTasksCreated }) {
   const lastAnalysisRef = useRef(null)
   const lastReplyRef = useRef('')
 
-  const [claudeOn, setClaudeOn] = useState(false)
-  const [allowed, setAllowed] = useState(claudeAllowed)
+  const [externalOn, setExternalOn] = useState(false)
+  const [allowed, setAllowed] = useState(externalAiAllowed)
   useEffect(() => {
-    fetchClaudeAvailable().then(setClaudeOn).catch(() => {})
+    fetchExternalAiAvailable().then(setExternalOn).catch(() => {})
   }, [])
 
   const parseText = async (text) => {
@@ -870,19 +870,19 @@ export default function AiTaskChat({ onTasksCreated }) {
             <PaperPlaneTilt size={18} weight="fill" />
           </button>
         </form>
-        {claudeOn && (
+        {externalOn && (
           <label className="mt-2 flex cursor-pointer items-start gap-2 text-[11px] font-semibold text-room-ink/65">
             <input
               type="checkbox"
               checked={allowed}
               onChange={(e) => {
                 setAllowed(e.target.checked)
-                setClaudeAllowed(e.target.checked)
+                setExternalAiAllowed(e.target.checked)
               }}
               className="mt-0.5 accent-[rgb(var(--room-acorn))]"
             />
             <span>
-              Cho phép gửi câu khó tới Claude (Anthropic) để hiểu tốt hơn. Chỉ gửi câu bạn gõ; email và số điện
+              Cho phép gửi câu khó tới Gemini (Google) để hiểu tốt hơn. Chỉ gửi câu bạn gõ; email và số điện
               thoại được che trước.{' '}
               <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline">Chi tiết</a>
             </span>

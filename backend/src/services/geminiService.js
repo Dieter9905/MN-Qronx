@@ -1,9 +1,8 @@
-import Anthropic from '@anthropic-ai/sdk'
 import config from '../config/index.js'
 
-// ─── Claude: hiểu câu khó, KHÔNG làm gì ngoài tạo việc ────────────────
+// ─── Gemini: hiểu câu khó, KHÔNG làm gì ngoài tạo việc ────────────────
 //
-// Ba nguyên tắc, đổi thì đọc lại backend/tests/claudeService.test.js:
+// Ba nguyên tắc, đổi thì đọc lại backend/tests/geminiService.test.js:
 //
 //  1. TIẾT KIỆM: câu luật đã hiểu thì không gọi; chào hỏi trả lời tại chỗ;
 //     câu trùng lấy từ bộ nhớ đệm; output chỉ vài chục token (ngày giờ do
@@ -14,6 +13,9 @@ import config from '../config/index.js'
 //     — có bị dụ dỗ thì cũng chỉ lọt được vài chục chữ.
 //  3. RIÊNG TƯ: chỉ gửi đúng câu người dùng gõ, đã che email/SĐT/dãy số/link.
 //     Không gửi tên, email, userId, lịch hay danh sách việc. Không ghi log nội dung.
+//     Gói MIỄN PHÍ của Gemini dùng nội dung để cải thiện sản phẩm và có người đọc
+//     lại, nên chỉ chạy khi chủ dự án xác nhận đã bật thanh toán (GEMINI_PAID).
+//     Mỗi request gửi store:false để Google không lưu log.
 
 export const OFF_TOPIC_REPLY =
   'Mình chỉ giúp tạo và sắp xếp công việc, lịch nhắc thôi. Bạn gõ việc cần làm nhé, vd: “Mai 9h họp nhóm”.'
@@ -62,7 +64,7 @@ const QUESTION_RX =
   /\?\s*$|(?<![\p{L}])(là gì|là ai|là mấy|bằng mấy|tại sao|vì sao|làm sao|làm thế nào|thế nào|giải thích|viết (cho|giúp|code|thơ)|dịch (giúp|cho|câu)|bạn là|kể (cho|chuyện)|bao nhiêu|ở đâu|có phải|cho tôi biết)(?![\p{L}])/iu
 
 /** Luật đã đủ chưa? Chỉ khi chưa đủ mới tốn một lượt gọi. */
-export function needsClaude(text, ruleTasks = []) {
+export function needsAi(text, ruleTasks = []) {
   if (!ruleTasks.length) return true
   if (QUESTION_RX.test(text)) return true
   return ruleTasks.some((t) => String(t.title || '').trim().split(/\s+/).length >= 5)
@@ -89,25 +91,21 @@ export function redact(text) {
   return { clean, restore }
 }
 
-// ── Gọi Claude ──────────────────────────────────────────────────────
-let client = null
+// ── Gọi Gemini ──────────────────────────────────────────────────────
+const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
+let http = null
 const cache = new Map()
 let day = ''
 let callsToday = 0
 
-export const isEnabled = () => Boolean(config.claude.apiKey)
+export const isEnabled = () => Boolean(config.gemini.apiKey && config.gemini.paid)
 
-/** Cho test cắm client giả và xoá bộ đệm/bộ đếm. */
-export function setClient(fake) {
-  client = fake
+/** Cho test cắm fetch giả và xoá bộ đệm/bộ đếm. */
+export function setFetch(fake) {
+  http = fake
   cache.clear()
   day = ''
   callsToday = 0
-}
-
-function getClient() {
-  client ??= new Anthropic({ apiKey: config.claude.apiKey, timeout: 8000, maxRetries: 1 })
-  return client
 }
 
 /** Trần lượt gọi mỗi ngày cho CẢ hệ thống — chặn hoá đơn bất ngờ. */
@@ -117,9 +115,34 @@ function takeDailySlot() {
     day = today
     callsToday = 0
   }
-  if (callsToday >= config.claude.dailyLimit) return false
+  if (callsToday >= config.gemini.dailyLimit) return false
   callsToday += 1
   return true
+}
+
+async function generate(message) {
+  const res = await (http || fetch)(`${ENDPOINT}/${encodeURIComponent(config.gemini.model)}:generateContent`, {
+    method: 'POST',
+    // key đi trong header, không nằm trong URL (URL hay bị ghi vào log)
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.gemini.apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: 'user', parts: [{ text: message }] }],
+      generationConfig: {
+        maxOutputTokens: 300,
+        responseMimeType: 'application/json',
+        responseJsonSchema: SCHEMA,
+        // suy nghĩ cũng tính tiền như output → mức thấp nhất
+        thinkingConfig: { thinkingLevel: 'MINIMAL' },
+      },
+      store: false,
+    }),
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!res.ok) throw Object.assign(new Error('gemini'), { name: 'HttpError', status: res.status })
+  const candidate = (await res.json()).candidates?.[0]
+  if (candidate?.finishReason !== 'STOP') return null // bị chặn hoặc cắt cụt
+  return JSON.parse(candidate.content.parts.map((p) => (p.thought ? '' : p.text || '')).join(''))
 }
 
 /**
@@ -134,17 +157,9 @@ export async function understand(text) {
   if (!parsed) {
     if (!takeDailySlot()) return null
     try {
-      const res = await getClient().messages.create({
-        model: config.claude.model,
-        max_tokens: 300,
-        system: SYSTEM,
-        messages: [{ role: 'user', content: `<msg>${clean.replace(/<\/?msg>/gi, ' ')}</msg>` }],
-        output_config: { format: { type: 'json_schema', schema: SCHEMA } },
-      })
-      if (res.stop_reason !== 'end_turn') return null // từ chối hoặc bị cắt cụt
-      parsed = JSON.parse(res.content.find((b) => b.type === 'text').text)
+      parsed = await generate(`<msg>${clean.replace(/<\/?msg>/gi, ' ')}</msg>`)
     } catch (err) {
-      console.warn(`[claude] bỏ qua: ${err.status || ''} ${err.name}`)
+      console.warn(`[gemini] bỏ qua: ${err.status || ''} ${err.name}`)
       return null
     }
     if (!['task', 'chat', 'off_topic'].includes(parsed?.kind)) return null
@@ -167,4 +182,4 @@ export async function understand(text) {
   }
 }
 
-export default { isEnabled, localReply, needsClaude, redact, understand, setClient, OFF_TOPIC_REPLY }
+export default { isEnabled, localReply, needsAi, redact, understand, setFetch, OFF_TOPIC_REPLY }

@@ -37,7 +37,7 @@ export async function analyzeTasks(text, context = {}) {
     now: new Date().toISOString(),
     busy: Array.isArray(context.busy) ? context.busy.slice(0, 500) : [],
     existing: Array.isArray(context.existing) ? context.existing.slice(0, 500) : [],
-    // Tên việc do Claude đề xuất — AI riêng kiểm lại (phải có trong câu) rồi mới dùng
+    // Tên việc do Gemini đề xuất — AI riêng kiểm lại (phải có trong câu) rồi mới dùng
     ...(context.titles?.length ? { titles: context.titles.slice(0, 10) } : {}),
   })
   const tasks = sanitizeTasks(Array.isArray(data?.tasks) ? data.tasks : [])

@@ -126,12 +126,13 @@ const config = {
     modelVersion: process.env.AI_MODEL_VERSION || process.env.AI_MODEL || 'mn-qronx-parser-v1',
   },
 
-  // Claude: chỉ để hiểu câu khó (xem services/claudeService.js). Không đặt
-  // ANTHROPIC_API_KEY = tắt hẳn, không câu nào rời máy chủ.
-  claude: {
-    apiKey: process.env.ANTHROPIC_API_KEY || '',
-    model: process.env.CLAUDE_MODEL || 'claude-haiku-4-5',
-    dailyLimit: Number(process.env.CLAUDE_DAILY_LIMIT || 500),
+  // Gemini: chỉ để hiểu câu khó (xem services/geminiService.js). Cần CẢ key lẫn
+  // GEMINI_PAID=true, thiếu một là tắt và không câu nào rời máy chủ.
+  gemini: {
+    apiKey: process.env.GEMINI_API_KEY || '',
+    paid: process.env.GEMINI_PAID === 'true',
+    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    dailyLimit: Number(process.env.GEMINI_DAILY_LIMIT || 500),
   },
 }
 

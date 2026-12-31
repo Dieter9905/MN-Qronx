@@ -16,16 +16,16 @@ export async function fetchAIParseTasks(text) {
   return Array.isArray(res.data?.tasks) ? res.data.tasks : []
 }
 
-// Người dùng có cho phép gửi câu khó ra Claude không (mặc định KHÔNG)
-const CONSENT_KEY = 'mnq:allowClaude'
-export function claudeAllowed() {
+// Người dùng có cho phép gửi câu khó ra Gemini không (mặc định KHÔNG)
+const CONSENT_KEY = 'mnq:allowGemini'
+export function externalAiAllowed() {
   try {
     return localStorage.getItem(CONSENT_KEY) === '1'
   } catch {
     return false
   }
 }
-export function setClaudeAllowed(on) {
+export function setExternalAiAllowed(on) {
   try {
     localStorage.setItem(CONSENT_KEY, on ? '1' : '0')
   } catch {
@@ -33,10 +33,10 @@ export function setClaudeAllowed(on) {
   }
 }
 
-/** Máy chủ có bật Claude không — để biết có hiện ô xin phép hay không. */
-export async function fetchClaudeAvailable() {
+/** Máy chủ có bật Gemini không — để biết có hiện ô xin phép hay không. */
+export async function fetchExternalAiAvailable() {
   const res = await api('GET', '/ai/quota')
-  return Boolean(res.success && res.data?.claude)
+  return Boolean(res.success && res.data?.externalAi)
 }
 
 /**
@@ -48,7 +48,7 @@ export async function fetchClaudeAvailable() {
  * @returns {Promise<{tasks: Array, conflicts: Array, suggestions: Array, analysis: object}>}
  */
 export async function fetchAIAnalyze(text) {
-  const res = await api('POST', '/ai/analyze', { body: { text, allowExternal: claudeAllowed() } })
+  const res = await api('POST', '/ai/analyze', { body: { text, allowExternal: externalAiAllowed() } })
   if (!res.success) {
     const err = new Error(res.message || 'Dịch vụ AI lỗi')
     err.code = 'AI_ERROR'
