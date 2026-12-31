@@ -882,7 +882,7 @@ export default function AiTaskChat({ onTasksCreated }) {
               className="mt-0.5 accent-[rgb(var(--room-acorn))]"
             />
             <span>
-              Cho phép gửi câu khó tới Gemini (Google) để hiểu tốt hơn. Chỉ gửi câu bạn gõ; email và số điện
+              Cho phép gửi câu khó tới Groq (máy chủ ở Mỹ) để hiểu tốt hơn. Chỉ gửi câu bạn gõ; email và số điện
               thoại được che trước.{' '}
               <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline">Chi tiết</a>
             </span>

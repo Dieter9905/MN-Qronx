@@ -1,6 +1,6 @@
 import * as aiService from '../services/aiService.js'
 import * as aiQuotaService from '../services/aiQuotaService.js'
-import * as gemini from '../services/geminiService.js'
+import * as groq from '../services/groqService.js'
 import { buildScheduleContext } from '../services/aiScheduleContextService.js'
 import ApiError from '../utils/ApiError.js'
 import { success } from '../dto/response/apiResponse.js'
@@ -63,7 +63,7 @@ export async function analyzeTasks(req, res, next) {
     }
 
     // Chào hỏi, cảm ơn… trả lời tại chỗ: không tốn lượt, không gọi model nào
-    const canned = gemini.localReply(text)
+    const canned = groq.localReply(text)
     if (canned) return success(res, 200, 'Thao tác thành công', { tasks: [], reply: canned })
 
     await aiQuotaService.assertQuota(req.user.id)
@@ -79,11 +79,11 @@ export async function analyzeTasks(req, res, next) {
     }
 
     // Câu chỉ rời máy chủ khi người dùng ĐÃ BẬT (allowExternal) và luật chưa đủ
-    if (req.body?.allowExternal === true && gemini.isEnabled() && gemini.needsAi(String(text), result?.tasks)) {
-      const u = await gemini.understand(String(text))
+    if (req.body?.allowExternal === true && groq.isEnabled() && groq.needsAi(String(text), result?.tasks)) {
+      const u = await groq.understand(String(text))
       if (u && u.kind !== 'task') {
         const quota = await aiQuotaService.consumeQuota(req.user.id)
-        const reply = u.kind === 'chat' && u.reply ? u.reply : gemini.OFF_TOPIC_REPLY
+        const reply = u.kind === 'chat' && u.reply ? u.reply : groq.OFF_TOPIC_REPLY
         return success(res, 200, 'Thao tác thành công', { tasks: [], reply, quota })
       }
       if (u && result && u.titles.length > result.tasks.length) {
@@ -132,7 +132,7 @@ export async function checkSchedule(req, res, next) {
 export async function getQuota(req, res) {
   const quota = await aiQuotaService.getQuota(req.user.id)
   // `externalAi` cho UI biết có cần hiện ô xin phép gửi câu ra ngoài hay không
-  success(res, 200, 'Thao tác thành công', { ...quota, externalAi: gemini.isEnabled() })
+  success(res, 200, 'Thao tác thành công', { ...quota, externalAi: groq.isEnabled() })
 }
 
 export default { parseTasks, analyzeTasks, checkSchedule, getQuota }

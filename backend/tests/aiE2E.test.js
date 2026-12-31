@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import * as gemini from '../src/services/geminiService.js'
+import * as groq from '../src/services/groqService.js'
 import { startServer, stopServer, api, register, login, prisma } from './setup.js'
 import config from '../src/config/index.js'
 
@@ -89,32 +89,32 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
     expect(res.data.data.conflicts[0].with.title).toBe('Công nghệ phần mềm')
   })
 
-  // Gemini giả: fetch tiêm riêng cho service, không đụng fetch của test
+  // Groq giả: fetch tiêm riêng cho service, không đụng fetch của test
   const useAi = (body) => {
     const create = vi.fn(async () => ({
       ok: true,
-      json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(body) }] } }] }),
+      json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(body) } }] }),
     }))
-    Object.assign(config.gemini, { apiKey: 'test-key', paid: true })
-    gemini.setFetch(create)
+    config.groq.apiKey = 'test-key'
+    groq.setFetch(create)
     return create
   }
 
-  it('Gemini: chưa cho phép thì không câu nào rời máy chủ', async () => {
+  it('Groq: chưa cho phép thì không câu nào rời máy chủ', async () => {
     const create = useAi({ kind: 'off_topic', titles: [], reply: '' })
     const res = await api('POST', '/ai/analyze', { token, body: { text: 'thủ đô nước Pháp là gì' } })
     expect(res.status).toBe(200)
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('Gemini: câu ngoài lề bị từ chối bằng câu viết sẵn, không tạo việc', async () => {
+  it('Groq: câu ngoài lề bị từ chối bằng câu viết sẵn, không tạo việc', async () => {
     useAi({ kind: 'off_topic', titles: [], reply: 'Paris' })
     const res = await api('POST', '/ai/analyze', { token, body: { text: 'thủ đô nước Pháp là gì', allowExternal: true } })
     expect(res.data.data.tasks).toEqual([])
-    expect(res.data.data.reply).toBe(gemini.OFF_TOPIC_REPLY)
+    expect(res.data.data.reply).toBe(groq.OFF_TOPIC_REPLY)
   })
 
-  it('Gemini: tên việc đề xuất thành gợi ý tách, giờ do luật đọc', async () => {
+  it('Groq: tên việc đề xuất thành gợi ý tách, giờ do luật đọc', async () => {
     useAi({ kind: 'task', titles: ['Đi ăn', 'Đi chơi'], reply: '' })
     const res = await api('POST', '/ai/analyze', { token, body: { text: 'mai đi ăn lúc 7h tối đi chơi với bạn', allowExternal: true } })
     const d = res.data.data
@@ -123,14 +123,14 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
     expect(vnClock(d.splitSuggestion[0].dueAt)).toBe('19:00')
   })
 
-  it('Gemini: tên việc bịa ra thì bỏ; chào hỏi không gọi gì', async () => {
+  it('Groq: tên việc bịa ra thì bỏ; chào hỏi không gọi gì', async () => {
     const create = useAi({ kind: 'task', titles: ['Mua vàng', 'Bán nhà'], reply: '' })
     const res = await api('POST', '/ai/analyze', { token, body: { text: 'mai đi ăn lúc 7h tối đi chơi với bạn', allowExternal: true } })
     expect(res.data.data.splitSuggestion).toEqual([])
     const hi = await api('POST', '/ai/analyze', { token, body: { text: 'chào bạn', allowExternal: true } })
     expect(hi.data.data.reply).toBeTruthy()
     expect(create).toHaveBeenCalledTimes(1)
-    config.gemini.apiKey = ''
+    config.groq.apiKey = ''
   })
 
   it('chặn khi chưa đăng nhập hoặc thiếu dữ liệu', async () => {

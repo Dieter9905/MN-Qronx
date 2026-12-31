@@ -126,13 +126,12 @@ const config = {
     modelVersion: process.env.AI_MODEL_VERSION || process.env.AI_MODEL || 'mn-qronx-parser-v1',
   },
 
-  // Gemini: chỉ để hiểu câu khó (xem services/geminiService.js). Cần CẢ key lẫn
-  // GEMINI_PAID=true, thiếu một là tắt và không câu nào rời máy chủ.
-  gemini: {
-    apiKey: process.env.GEMINI_API_KEY || '',
-    paid: process.env.GEMINI_PAID === 'true',
-    model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-    dailyLimit: Number(process.env.GEMINI_DAILY_LIMIT || 500),
+  // Groq: chỉ để hiểu câu khó (xem services/groqService.js). Không đặt
+  // GROQ_API_KEY = tắt hẳn, không câu nào rời máy chủ.
+  groq: {
+    apiKey: process.env.GROQ_API_KEY || '',
+    model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+    dailyLimit: Number(process.env.GROQ_DAILY_LIMIT || 100),
   },
 }
 

@@ -16,8 +16,8 @@ export async function fetchAIParseTasks(text) {
   return Array.isArray(res.data?.tasks) ? res.data.tasks : []
 }
 
-// Người dùng có cho phép gửi câu khó ra Gemini không (mặc định KHÔNG)
-const CONSENT_KEY = 'mnq:allowGemini'
+// Người dùng có cho phép gửi câu khó ra Groq không (mặc định KHÔNG)
+const CONSENT_KEY = 'mnq:allowGroq'
 export function externalAiAllowed() {
   try {
     return localStorage.getItem(CONSENT_KEY) === '1'
@@ -33,7 +33,7 @@ export function setExternalAiAllowed(on) {
   }
 }
 
-/** Máy chủ có bật Gemini không — để biết có hiện ô xin phép hay không. */
+/** Máy chủ có bật Groq không — để biết có hiện ô xin phép hay không. */
 export async function fetchExternalAiAvailable() {
   const res = await api('GET', '/ai/quota')
   return Boolean(res.success && res.data?.externalAi)

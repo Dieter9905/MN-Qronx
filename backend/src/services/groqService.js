@@ -1,8 +1,8 @@
 import config from '../config/index.js'
 
-// ─── Gemini: hiểu câu khó, KHÔNG làm gì ngoài tạo việc ────────────────
+// ─── Groq (gpt-oss-20b): hiểu câu khó, KHÔNG làm gì ngoài tạo việc ────────────────
 //
-// Ba nguyên tắc, đổi thì đọc lại backend/tests/geminiService.test.js:
+// Ba nguyên tắc, đổi thì đọc lại backend/tests/groqService.test.js:
 //
 //  1. TIẾT KIỆM: câu luật đã hiểu thì không gọi; chào hỏi trả lời tại chỗ;
 //     câu trùng lấy từ bộ nhớ đệm; output chỉ vài chục token (ngày giờ do
@@ -13,9 +13,8 @@ import config from '../config/index.js'
 //     — có bị dụ dỗ thì cũng chỉ lọt được vài chục chữ.
 //  3. RIÊNG TƯ: chỉ gửi đúng câu người dùng gõ, đã che email/SĐT/dãy số/link.
 //     Không gửi tên, email, userId, lịch hay danh sách việc. Không ghi log nội dung.
-//     Gói MIỄN PHÍ của Gemini dùng nội dung để cải thiện sản phẩm và có người đọc
-//     lại, nên chỉ chạy khi chủ dự án xác nhận đã bật thanh toán (GEMINI_PAID).
-//     Mỗi request gửi store:false để Google không lưu log.
+//     Điều khoản Groq cấm dùng Inputs/Outputs để huấn luyện (kể cả gói miễn phí)
+//     và mặc định không lưu nội dung suy luận (console.groq.com/docs/your-data).
 
 export const OFF_TOPIC_REPLY =
   'Mình chỉ giúp tạo và sắp xếp công việc, lịch nhắc thôi. Bạn gõ việc cần làm nhé, vd: “Mai 9h họp nhóm”.'
@@ -91,14 +90,14 @@ export function redact(text) {
   return { clean, restore }
 }
 
-// ── Gọi Gemini ──────────────────────────────────────────────────────
-const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
+// ── Gọi Groq (API kiểu OpenAI) ──────────────────────────────────────
+const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
 let http = null
 const cache = new Map()
 let day = ''
 let callsToday = 0
 
-export const isEnabled = () => Boolean(config.gemini.apiKey && config.gemini.paid)
+export const isEnabled = () => Boolean(config.groq.apiKey)
 
 /** Cho test cắm fetch giả và xoá bộ đệm/bộ đếm. */
 export function setFetch(fake) {
@@ -108,41 +107,42 @@ export function setFetch(fake) {
   callsToday = 0
 }
 
-/** Trần lượt gọi mỗi ngày cho CẢ hệ thống — chặn hoá đơn bất ngờ. */
+/** Trần lượt gọi mỗi ngày cho CẢ hệ thống — khớp hạn mức gói miễn phí. */
 function takeDailySlot() {
   const today = new Date().toISOString().slice(0, 10)
   if (today !== day) {
     day = today
     callsToday = 0
   }
-  if (callsToday >= config.gemini.dailyLimit) return false
+  if (callsToday >= config.groq.dailyLimit) return false
   callsToday += 1
   return true
 }
 
 async function generate(message) {
-  const res = await (http || fetch)(`${ENDPOINT}/${encodeURIComponent(config.gemini.model)}:generateContent`, {
+  const res = await (http || fetch)(ENDPOINT, {
     method: 'POST',
-    // key đi trong header, không nằm trong URL (URL hay bị ghi vào log)
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.gemini.apiKey },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groq.apiKey}` },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: 'user', parts: [{ text: message }] }],
-      generationConfig: {
-        maxOutputTokens: 300,
-        responseMimeType: 'application/json',
-        responseJsonSchema: SCHEMA,
-        // suy nghĩ cũng tính tiền như output → mức thấp nhất
-        thinkingConfig: { thinkingLevel: 'MINIMAL' },
-      },
-      store: false,
+      model: config.groq.model,
+      messages: [
+        { role: 'system', content: SYSTEM },
+        { role: 'user', content: message },
+      ],
+      response_format: { type: 'json_schema', json_schema: { name: 'phan_loai', strict: true, schema: SCHEMA } },
+      // gpt-oss suy luận trước khi trả lời: mức thấp nhất, và không trả phần đó về
+      reasoning_effort: 'low',
+      include_reasoning: false,
+      max_completion_tokens: 600, // gồm cả token suy luận
+      temperature: 0,
     }),
     signal: AbortSignal.timeout(8000),
   })
-  if (!res.ok) throw Object.assign(new Error('gemini'), { name: 'HttpError', status: res.status })
-  const candidate = (await res.json()).candidates?.[0]
-  if (candidate?.finishReason !== 'STOP') return null // bị chặn hoặc cắt cụt
-  return JSON.parse(candidate.content.parts.map((p) => (p.thought ? '' : p.text || '')).join(''))
+  // 429 = hết hạn mức miễn phí → dùng kết quả luật
+  if (!res.ok) throw Object.assign(new Error('groq'), { name: 'HttpError', status: res.status })
+  const choice = (await res.json()).choices?.[0]
+  if (choice?.finish_reason !== 'stop') return null // bị chặn hoặc cắt cụt
+  return JSON.parse(choice.message.content)
 }
 
 /**
@@ -159,7 +159,7 @@ export async function understand(text) {
     try {
       parsed = await generate(`<msg>${clean.replace(/<\/?msg>/gi, ' ')}</msg>`)
     } catch (err) {
-      console.warn(`[gemini] bỏ qua: ${err.status || ''} ${err.name}`)
+      console.warn(`[groq] bỏ qua: ${err.status || ''} ${err.name}`)
       return null
     }
     if (!['task', 'chat', 'off_topic'].includes(parsed?.kind)) return null

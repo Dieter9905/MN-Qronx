@@ -1,24 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest'
 import config from '../src/config/index.js'
-import * as ai from '../src/services/geminiService.js'
+import * as ai from '../src/services/groqService.js'
 
 /** fetch giả: không gọi mạng, không cần API key thật. */
-const fake = (body, finishReason = 'STOP', status = 200) =>
+const fake = (body, finishReason = 'stop', status = 200) =>
   vi.fn(async () => ({
     ok: status < 400,
     status,
     json: async () => ({
-      candidates: [{ finishReason, content: { parts: [{ text: typeof body === 'string' ? body : JSON.stringify(body) }] } }],
+      choices: [{ finish_reason: finishReason, message: { content: typeof body === 'string' ? body : JSON.stringify(body) } }],
     }),
   }))
-const sentText = (f) => JSON.parse(f.mock.calls[0][1].body).contents[0].parts[0].text
+const sentText = (f) => JSON.parse(f.mock.calls[0][1].body).messages[1].content
 
-const original = { ...config.gemini }
+const original = { ...config.groq }
 beforeEach(() => {
-  Object.assign(config.gemini, { apiKey: 'test-key', paid: true, model: 'gemini-3.5-flash-lite', dailyLimit: 500 })
+  Object.assign(config.groq, { apiKey: 'test-key', model: 'openai/gpt-oss-20b', dailyLimit: 100 })
 })
 afterAll(() => {
-  Object.assign(config.gemini, original)
+  Object.assign(config.groq, original)
   ai.setFetch(null)
 })
 
@@ -46,15 +46,17 @@ describe('tiết kiệm token', () => {
     expect(c).toHaveBeenCalledTimes(1)
     const [url, req] = c.mock.calls[0]
     const body = JSON.parse(req.body)
-    expect(url).toContain('/gemini-3.5-flash-lite:generateContent')
-    expect(body.generationConfig.maxOutputTokens).toBeLessThanOrEqual(300)
-    expect(body.generationConfig.thinkingConfig.thinkingLevel).toBe('MINIMAL')
+    expect(url).toBe('https://api.groq.com/openai/v1/chat/completions')
+    expect(body.model).toBe('openai/gpt-oss-20b')
+    expect(body.max_completion_tokens).toBeLessThanOrEqual(600)
+    expect(body.reasoning_effort).toBe('low')
+    expect(body.response_format.json_schema.strict).toBe(true)
   })
 
   it('hết trần ngày hoặc câu quá dài thì không gọi', async () => {
     const c = fake({ kind: 'task', titles: [], reply: '' })
     ai.setFetch(c)
-    config.gemini.dailyLimit = 1
+    config.groq.dailyLimit = 1
     await ai.understand('câu một')
     expect(await ai.understand('câu hai')).toBeNull()
     expect(await ai.understand('a'.repeat(501))).toBeNull()
@@ -76,28 +78,22 @@ describe('riêng tư', () => {
     expect(res.titles[0]).toMatch(/0912 345 678|123456789|a\.b@gmail\.com|https:\/\/x\.vn/)
   })
 
-  it('chỉ gửi câu chữ, tắt ghi log, key không nằm trong URL', async () => {
+  it('chỉ gửi câu chữ: không userId, không metadata, key nằm trong header', async () => {
     const c = fake({ kind: 'task', titles: [], reply: '' })
     ai.setFetch(c)
     await ai.understand('mai họp')
     const [url, req] = c.mock.calls[0]
     const body = JSON.parse(req.body)
-    expect(Object.keys(body).sort()).toEqual(['contents', 'generationConfig', 'store', 'systemInstruction'])
-    expect(body.store).toBe(false)
+    expect(Object.keys(body).sort()).toEqual(
+      ['include_reasoning', 'max_completion_tokens', 'messages', 'model', 'reasoning_effort', 'response_format', 'temperature'],
+    )
+    expect(body.messages.map((m) => m.role)).toEqual(['system', 'user'])
     expect(url).not.toContain('test-key')
-    expect(req.headers['x-goog-api-key']).toBe('test-key')
-  })
-
-  it('có key nhưng chưa xác nhận gói trả phí thì vẫn tắt', async () => {
-    config.gemini.paid = false
-    const c = fake({ kind: 'task', titles: [], reply: '' })
-    ai.setFetch(c)
-    expect(await ai.understand('mai họp')).toBeNull()
-    expect(c).not.toHaveBeenCalled()
+    expect(req.headers.Authorization).toBe('Bearer test-key')
   })
 
   it('không có API key thì tắt hẳn', async () => {
-    config.gemini.apiKey = ''
+    config.groq.apiKey = ''
     const c = fake({ kind: 'task', titles: [], reply: '' })
     ai.setFetch(c)
     expect(await ai.understand('mai họp')).toBeNull()
@@ -128,11 +124,11 @@ describe('đúng phạm vi', () => {
 
   it('bị chặn, bị cắt, JSON hỏng, kind lạ, lỗi HTTP, lỗi mạng → null (dùng luật)', async () => {
     for (const f of [
-      fake({ kind: 'task', titles: [], reply: '' }, 'SAFETY'),
-      fake({ kind: 'task', titles: [], reply: '' }, 'MAX_TOKENS'),
+      fake({ kind: 'task', titles: [], reply: '' }, 'content_filter'),
+      fake({ kind: 'task', titles: [], reply: '' }, 'length'),
       fake('không phải json'),
       fake({ kind: 'hack', titles: [], reply: '' }),
-      fake({}, 'STOP', 429),
+      fake({}, 'stop', 429),
       vi.fn(async () => Promise.reject(new Error('mạng'))),
     ]) {
       ai.setFetch(f)
