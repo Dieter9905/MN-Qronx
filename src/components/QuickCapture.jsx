@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { isProPlan } from '../lib/constants'
 import { createTask } from '../services/taskService'
 import { getCategories } from '../services/categoryService'
-import { parseNaturalLanguageTasks, suggestTaskBreakdown, fetchAIParseTasks, fetchAIAnalyze, fetchAICheck } from '../services/aiService'
+import { suggestTaskBreakdown, fetchAIAnalyze, fetchAICheck } from '../services/aiService'
 import VoiceButton from './common/VoiceButton'
 import { useScrollLock } from '../lib/useScrollLock'
 import { RoomButton, RoomInput, RoomSelect, RoomTextarea } from './common/RoomUI'
@@ -97,58 +97,39 @@ export default function QuickCapture({ onClose, onCreated }) {
     [categories]
   )
 
-  // Parse input text khi đổi — AI riêng qua backend, fallback parser cục bộ
+  // Đọc ô nhập khi đổi — chỉ bộ luật, đối thoại với AI nằm ở trang Trợ lý
   useEffect(() => {
     if (mode === 'ai' && inputText.trim()) {
       const timer = setTimeout(async () => {
         setParsing(true)
         setResolved({})
         setNotice('')
+        const clear = (message) => {
+          setParsedTasks([])
+          setConflicts([])
+          setSuggestions([])
+          setAnalysis(null)
+          setRestSuggestions([])
+          setSplitSuggestion([])
+          setNotice(message)
+        }
         try {
-          // Đường chính: phân tích + chấm vào lịch thật (xung đột, cách gỡ)
-          const res = await fetchAIAnalyze(inputText)
-          if (res.reply && !res.tasks.length) {
-            setParsedTasks([])
-            setConflicts([])
-            setSuggestions([])
-            setRestSuggestions([])
-            setSplitSuggestion([])
-            setNotice(res.reply)
-            setParsing(false)
-            return
-          }
-          if (res.tasks.length) {
+          const res = await fetchAIAnalyze(inputText, { ai: false })
+          if (!res.tasks.length) {
+            clear(res.reply)
+          } else {
             applyParsedTasks(res.tasks)
+            setNotice(res.confirm ? 'Câu này không giống một việc cần làm — xem lại trước khi tạo.' : '')
             setConflicts(res.conflicts)
             setSuggestions(res.suggestions)
             setAnalysis(res.analysis)
             setRestSuggestions(res.restSuggestions)
             setConstraints(res.constraints)
             setSplitSuggestion(res.splitSuggestion)
-            setParsing(false)
-            return
           }
-        } catch {
-          // AI chưa deploy bản có /analyze, hoặc lỗi mạng → thử endpoint cũ
+        } catch (err) {
+          clear(err.message)
         }
-        setConflicts([])
-        setSuggestions([])
-        setAnalysis(null)
-        setRestSuggestions([])
-        setSplitSuggestion([])
-        try {
-          const aiTasks = await fetchAIParseTasks(inputText)
-          if (aiTasks.length) {
-            applyParsedTasks(aiTasks)
-            setParsing(false)
-            return
-          }
-        } catch {
-          // Lỗi mạng / chưa cấu hình AI / hết thời gian → dùng parser cục bộ
-        }
-        const result = parseNaturalLanguageTasks(inputText, categories)
-        if (result.success) applyParsedTasks(result.tasks)
-        else setParsedTasks([])
         setParsing(false)
       }, 600)
       return () => clearTimeout(timer)
@@ -161,7 +142,7 @@ export default function QuickCapture({ onClose, onCreated }) {
       setSplitSuggestion([])
       setParsing(false)
     }
-  }, [inputText, mode, categories, applyParsedTasks])
+  }, [inputText, mode, applyParsedTasks])
 
   // ── Nói: một đường vào CÙNG ô nhập ───────────────────────────
   // Chữ từ mic đổ vào `inputText`, rồi đi qua đúng bước phân tích + xem trước như
@@ -236,7 +217,7 @@ export default function QuickCapture({ onClose, onCreated }) {
     // ── AI mode: tạo NHIỀU công việc cùng lúc ──
     if (mode === 'ai') {
       if (!parsedTasks.length) {
-        toast.error('AI chưa nhận diện được công việc nào – thử lại với cách viết khác')
+        toast.error('Chưa thấy công việc nào — thử viết kèm giờ')
         return
       }
       setSaving(true)
@@ -376,13 +357,13 @@ export default function QuickCapture({ onClose, onCreated }) {
                   type="button"
                   onClick={() => isPro && setMode('ai')}
                   disabled={!isPro}
-                  title={isPro ? '' : 'Trợ lý AI chỉ dành cho gói Pro'}
+                  title={isPro ? '' : 'Gõ câu tự nhiên chỉ dành cho gói Pro'}
                   className={`flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition ${
                     mode === 'ai' ? 'bg-room-acorn text-room-paper' : 'text-room-ink/65 hover:text-room-ink'
                   } ${!isPro ? 'cursor-not-allowed opacity-60' : ''}`}
                 >
                   {isPro ? <Brain size={14} weight="bold" /> : <Lock size={14} weight="bold" />}
-                  AI
+                  Gõ câu
                 </button>
                 <button
                   type="button"
@@ -411,9 +392,9 @@ export default function QuickCapture({ onClose, onCreated }) {
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-room-bell/30 text-room-bell ring-1 ring-inset ring-room-bell/40">
                   <Crown size={24} weight="fill" />
                 </span>
-                <p className="mt-3 text-base font-extrabold">Tạo công việc bằng AI – chỉ dành cho Pro</p>
+                <p className="mt-3 text-base font-extrabold">Tạo việc bằng câu tự nhiên – chỉ dành cho Pro</p>
                 <p className="mx-auto mt-1 max-w-xs text-xs font-semibold leading-relaxed text-room-ink/70">
-                  Nhập bằng lời tự nhiên, AI tự hiểu thời hạn, ưu tiên, nhắc nhở và gợi ý các bước thực hiện.
+                  Nhập bằng lời tự nhiên, app tự đọc thời hạn, ưu tiên, nhắc nhở và gợi ý các bước thực hiện.
                 </p>
                 <Link to="/app/billing" onClick={onClose} className="mt-4 inline-block">
                   <RoomButton size="sm">Nâng cấp lên Pro</RoomButton>
@@ -468,7 +449,7 @@ export default function QuickCapture({ onClose, onCreated }) {
               {parsing && parsedTasks.length === 0 && (
                 <div className="mt-3 flex items-center gap-2 rounded-xl bg-room-oat/45 p-3 text-sm font-bold text-room-ink/80 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-room-acorn/30 border-t-room-acorn" />
-                  AI đang phân tích…
+                  Đang đọc câu…
                 </div>
               )}
 
@@ -779,11 +760,11 @@ const app_text = {
     quickCaptureCancel: 'Hủy',
     quickCaptureSuccess: 'Đã tạo công việc!',
     quickCaptureError: 'Lỗi khi tạo công việc',
-    aiPlaceholder: 'VD: "Sáng 7h tập gym. Chiều 2h họp team. Tối 8h đọc sách. Nhắc trước 10 phút mỗi cái" – AI tạo nhiều công việc cùng lúc',
-    aiParsed: 'AI đã phân tích:',
+    aiPlaceholder: 'VD: "Sáng 7h tập gym. Chiều 2h họp team. Tối 8h đọc sách. Nhắc trước 10 phút mỗi cái" – tạo nhiều công việc cùng lúc',
+    aiParsed: 'Đọc được:',
     aiSuggestBreakdown: 'Gợi ý các bước thực hiện',
     aiSuggestedSteps: 'Các bước gợi ý:',
-    aiCreateTask: 'Tạo bằng AI',
+    aiCreateTask: 'Tạo việc',
     aiVoiceLabel: 'Nói để tạo công việc',
     aiVoiceHint: 'Bấm micro rồi nói một câu — chữ hiện ra trong ô để bạn đọc lại trước khi tạo.',
     aiListening: 'Đang nghe',
@@ -799,11 +780,11 @@ const app_text = {
     quickCaptureCancel: 'Cancel',
     quickCaptureSuccess: 'Task created!',
     quickCaptureError: 'Error creating task',
-    aiPlaceholder: 'e.g. "Gym at 7am. Team meeting at 2pm. Read at 8pm. Remind 10 min before each" – AI creates multiple tasks',
-    aiParsed: 'AI parsed:',
+    aiPlaceholder: 'e.g. "Gym at 7am. Team meeting at 2pm. Read at 8pm. Remind 10 min before each" – creates multiple tasks',
+    aiParsed: 'Found:',
     aiSuggestBreakdown: 'Suggest steps',
     aiSuggestedSteps: 'Suggested steps:',
-    aiCreateTask: 'Create with AI',
+    aiCreateTask: 'Create tasks',
     aiVoiceLabel: 'Speak to create a task',
     aiVoiceHint: 'Tap the mic and say one sentence — the text appears in the box so you can check it before saving.',
     aiListening: 'Listening',

@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { Brain, PaperPlaneTilt, Sparkle, Trash, Plus, CheckCircle } from '@phosphor-icons/react'
 import { useToast } from './common/Toast'
 import { createTask, getAllTasks, completeTask, deleteTask } from '../services/taskService'
-import { TASK_COMMAND, detectTaskCommand, findTaskMatches, doneMessage, noMatchMessage } from '../lib/aiCommand'
+import { TASK_COMMAND, detectTaskCommand, findTaskMatches, doneMessage, noMatchMessage, normalizeText } from '../lib/aiCommand'
 import { loadChatMessages, saveChatMessages, clearChatMessages, lastMentionedFrom } from '../lib/chatHistory'
 import { getCategories } from '../services/categoryService'
-import { parseNaturalLanguageTasks, fetchAIParseTasks, fetchAIAnalyze, fetchAICheck, suggestTaskBreakdown, fetchExternalAiAvailable, externalAiAllowed, setExternalAiAllowed } from '../services/aiService'
+import { fetchAIAnalyze, fetchAICheck, suggestTaskBreakdown, fetchExternalAiAvailable, externalAiAllowed, setExternalAiAllowed } from '../services/aiService'
 import { QUESTION, nextQuestion, applyAnswer } from '../lib/taskDialogue'
 import { PRIORITY, REPEAT_TYPE_LIST } from '../lib/constants'
 import VoiceButton from './common/VoiceButton'
@@ -27,16 +27,25 @@ const REMINDER_CHOICES = [
 ]
 
 const WELCOME_TEXT =
-  'Chào bạn! Gõ tự nhiên như “Sáng 7h tập gym. Chiều 2h họp team, nhắc trước 10 phút” để tôi tách thành từng công việc cho bạn duyệt. Tôi cũng làm được việc khác: “đánh dấu hoàn thành việc Họp team”, “xóa việc Đi siêu thị”, “hoàn thành việc đó”.'
+  'Chào bạn! Tôi ghi việc và xem lịch giúp bạn. Ví dụ: “Mai 7h tập gym, 2h chiều họp team”, “Mai tôi có việc gì?”, “đổi sang 10h”, “xóa việc Đi siêu thị”.'
 
 const QUICK_REPLIES = [
-  'Sáng 7h tập gym. Chiều 2h họp team. Tối 8h đọc sách. Nhắc trước 10 phút mỗi cái',
-  'Ôn tập Toán ngày mai 19h, nhắc trước 30 phút, ưu tiên Cao',
-  'Họp team thứ 2 9h hàng tuần',
-  'Tạo hết đi',
-  'Đánh dấu hoàn thành việc Họp team',
-  'Xóa việc đi siêu thị',
+  'Sáng 7h tập gym. Chiều 2h họp team. Tối 8h đọc sách',
+  'Mai tôi có việc gì?',
+  'Tuần này tôi có lịch gì?',
 ]
+
+// Việc đang soạn mà câu nói tới: trùng nhiều chữ trong tên nhất, -1 = không rõ
+function matchCard(hint, cards) {
+  if (cards.length === 1) return 0
+  const said = new Set(normalizeText(hint).split(' '))
+  const scores = cards.map((c) => {
+    const words = normalizeText(c.title).split(' ')
+    return words.filter((w) => said.has(w)).length / words.length
+  })
+  const best = Math.max(...scores)
+  return best >= 0.4 && scores.filter((x) => x === best).length === 1 ? scores.indexOf(best) : -1
+}
 
 function aiTaskToEditable(tk, categories) {
   let categoryId = tk.categoryId ? String(tk.categoryId) : ''
@@ -82,7 +91,10 @@ export default function AiTaskChat({ onTasksCreated }) {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [usedAI, setUsedAI] = useState(null)
+  // Ai hiểu câu gần nhất: 'ai' (Groq) hay 'rules' (bộ luật)
+  const [source, setSource] = useState(null)
+  // Câu sửa chưa biết áp vào việc nào → chờ người dùng nói tên
+  const pendingChangeRef = useRef(null)
   // Chữ máy đang nghe dở (mic) — hiện ngay dưới ô nhập để khách biết máy có nghe
   // được không, thay vì ngồi đoán.
   const [voiceHint, setVoiceHint] = useState('')
@@ -134,87 +146,11 @@ export default function AiTaskChat({ onTasksCreated }) {
     toast.success('Đã xoá hội thoại')
   }
 
-  // Kết quả chấm lịch của lượt phân tích gần nhất (xung đột + cách gỡ + lời
-  // mời nghỉ) — parseText trả về danh sách việc, phần này đi kèm riêng.
-  const lastAnalysisRef = useRef(null)
-  const lastReplyRef = useRef('')
-
   const [externalOn, setExternalOn] = useState(false)
   const [allowed, setAllowed] = useState(externalAiAllowed)
   useEffect(() => {
     fetchExternalAiAvailable().then(setExternalOn).catch(() => {})
   }, [])
-
-  const parseText = async (text) => {
-    lastAnalysisRef.current = null
-    lastReplyRef.current = ''
-    // 1. AI riêng KÈM chấm lịch 2. AI riêng thường 3. Parser cục bộ
-    try {
-      const res = await fetchAIAnalyze(text)
-      // Câu chào / ngoài phạm vi: chỉ trả lời, KHÔNG rơi xuống parser khác (sẽ
-      // biến câu hỏi thành một công việc)
-      if (res.reply && !res.tasks.length) {
-        lastReplyRef.current = res.reply
-        return []
-      }
-      if (res.tasks?.length) {
-        setUsedAI(true)
-        lastAnalysisRef.current = res
-        return res.tasks
-      }
-    } catch {
-      /* AI chưa có /analyze hoặc lỗi mạng → thử endpoint cũ */
-    }
-    try {
-      const aiTasks = await fetchAIParseTasks(text)
-      if (aiTasks?.length) {
-        setUsedAI(true)
-        return aiTasks
-      }
-    } catch {
-      /* backend chưa cấu hình / hết quota / không phải PRO -> dùng local */
-    }
-    const local = parseNaturalLanguageTasks(text, categories)
-    if (local.success) {
-      setUsedAI(false)
-      return local.tasks
-    }
-    return []
-  }
-
-  // Câu follow-up ngắn ("ngày mai 8h", "nhắc trước 30p", "ưu tiên cao") -> vá vào task đang thiếu
-  const applyFollowUp = async (text, pending) => {
-    const patch = await parseText(text)
-    if (!patch.length) return null
-    const src = patch[0]
-    let changed = false
-    const next = pending.map((t) => {
-      const n = { ...t }
-      if (!n.dueAtLocal && src.dueAt) {
-        n.dueAtLocal = toLocalInputValue(src.dueAt)
-        changed = true
-      }
-      if (src.priority && src.priority !== 'MEDIUM' && n.priority === 'MEDIUM') {
-        n.priority = src.priority
-        changed = true
-      }
-      if (src.repeatType && src.repeatType !== 'NONE' && n.repeatType === 'NONE') {
-        n.repeatType = src.repeatType
-        n.repeatDays = src.repeatDays || []
-        changed = true
-      }
-      if (src.reminders?.length && !n.reminderOffsets.length) {
-        const due = new Date(n.dueAtLocal || src.dueAt).getTime()
-        n.reminderOffsets = src.reminders
-          .map((r) => Math.round((new Date(r.remindAt).getTime() - due) / 60000))
-          .filter((x) => Number.isFinite(x) && x <= 0)
-          .slice(0, 5)
-        changed = true
-      }
-      return n
-    })
-    return changed ? next : null
-  }
 
   const lastPending = () => {
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -296,75 +232,128 @@ export default function AiTaskChat({ onTasksCreated }) {
     pushMsg({ role: 'bot', text: 'Đã bỏ qua. Bạn muốn tôi làm gì khác không?' })
   }
 
+  const showTasks = (res) => {
+    const editable = res.tasks.map((t) => aiTaskToEditable(t, categories)).slice(0, 20)
+    const msgId = pushMsg({
+      role: 'bot',
+      text: `Tôi tách được ${editable.length} công việc. Sửa trên thẻ, hoặc nói với tôi (vd “đổi sang 10h”).`,
+      tasks: editable,
+    })
+    // Mở hội thoại theo khe trống cho chính thẻ vừa đẩy ra
+    startDialogue(msgId, {
+      tasks: res.tasks.slice(0, 20),
+      splitSuggestion: res.splitSuggestion || [],
+      conflicts: res.conflicts || [],
+      suggestions: res.suggestions || [],
+      restSuggestions: res.restSuggestions || [],
+    }, res.constraints || [])
+  }
+
+  // Đổi giờ / ưu tiên / lặp / nhắc của một thẻ đang soạn theo lời nói
+  const applyChange = (msg, index, change) => {
+    const card = msg.tasks[index]
+    const patch = {}
+    if (change.dueAt) {
+      const next = toLocalInputValue(change.dueAt)
+      // chỉ nói giờ thì giữ ngày đang có của thẻ
+      patch.dueAtLocal = change.hasDate || !card.dueAtLocal ? next : card.dueAtLocal.slice(0, 11) + next.slice(11)
+    }
+    if (change.priority) patch.priority = change.priority
+    if (change.repeatType) Object.assign(patch, { repeatType: change.repeatType, repeatDays: change.repeatDays || [] })
+    if (change.reminderOffsets) patch.reminderOffsets = change.reminderOffsets.filter((x) => x <= 0).slice(0, 5)
+    updateTask(msg.id, index, patch)
+    delete dialogRef.current[msg.id]
+    closeQuestions(msg.id, 'Đã đổi theo lời bạn')
+    const due = patch.dueAtLocal
+      ? ` sang ${new Date(patch.dueAtLocal).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' })}`
+      : ''
+    pushMsg({ role: 'bot', text: `Đã đổi “${card.title}”${due}. Còn gì cần sửa nữa không, hay bấm Tạo?` })
+  }
+
+  const askWhichCard = (msg, change) => {
+    pendingChangeRef.current = change
+    pushMsg({ role: 'bot', text: `Bạn muốn đổi việc nào? ${msg.tasks.map((t) => `“${t.title}”`).join(', ')}` })
+  }
+
   const handleSend = async (rawText) => {
     const text = (rawText ?? input).trim()
     if (!text || busy || creating) return
     setInput('')
+    const prev = [...messages].reverse().find((m) => m.role === 'user')?.text || ''
     pushMsg({ role: 'user', text })
+    const pending = lastPending()
 
-    // Câu LỆNH ("xóa việc …", "đánh dấu hoàn thành …") thì thực hiện luôn,
-    // không tạo công việc mới.
-    const command = detectTaskCommand(text)
-    if (command) {
-      await runCommand(command, text)
-      return
-    }
-
-    const confirmWords = /^(tạo hết|tạo đi|ok|đồng ý|tạo|yes|tao het|tao di)$/i
-    const pendingMsg = lastPending()
-    if (pendingMsg && (confirmWords.test(text) || /tạo hết đi/i.test(text))) {
-      await handleCreate(pendingMsg.id)
-      return
-    }
-    // Follow-up vá field thiếu
-    if (pendingMsg) {
-      setBusy(true)
-      const patched = await applyFollowUp(text, pendingMsg.tasks)
-      setBusy(false)
-      if (patched) {
-        setMessages((ms) => ms.map((m) => (m.id === pendingMsg.id ? { ...m, tasks: patched } : m)))
-        const stillMiss = patched.filter((t) => missingFields(t).length)
-        pushMsg({
-          role: 'bot',
-          text: stillMiss.length
-            ? `Đã cập nhật! Còn ${stillMiss.length} việc thiếu ${[...new Set(stillMiss.flatMap(missingFields))].join(', ')}. Bạn bổ sung tiếp hay bấm Tạo?`
-            : `Xong! ${patched.length} việc đã đủ tiêu đề + thời hạn. Bấm “Tạo ${patched.length} công việc” nhé.`,
-          tasks: undefined,
-        })
+    // Đang chờ tên việc cho câu sửa trước đó
+    const waiting = pendingChangeRef.current
+    pendingChangeRef.current = null
+    if (waiting && pending) {
+      const index = matchCard(text, pending.tasks)
+      if (index >= 0) {
+        applyChange(pending, index, waiting)
         return
       }
     }
 
-    setBusy(true)
-    const tasks = await parseText(text)
-    setBusy(false)
-    if (lastReplyRef.current) {
-      pushMsg({ role: 'bot', text: lastReplyRef.current })
+    // Câu LỆNH ("xóa việc …", "đánh dấu hoàn thành …") thì thực hiện luôn
+    const command = detectTaskCommand(text)
+    if (command && !pending) {
+      await runCommand(command, text)
       return
     }
-    if (!tasks.length) {
-      pushMsg({
-        role: 'bot',
-        text: 'Tôi chưa tách được công việc nào. Thử theo mẫu: “Ôn Toán ngày mai 19h, nhắc trước 30 phút” hoặc “Sáng 7h tập gym. Chiều 2h họp team”.',
-      })
-      return
-    }
-    const editable = tasks.map((t) => aiTaskToEditable(t, categories)).slice(0, 20)
-    const analysis = lastAnalysisRef.current
-    const msgId = pushMsg({
-      role: 'bot',
-      text: `Tôi tách được ${editable.length} công việc. Sửa trực tiếp trên thẻ, hoặc trả lời mấy câu bên dưới cho nhanh.`,
-      tasks: editable,
-    })
 
-    // Mở hội thoại theo khe trống cho chính thẻ vừa đẩy ra
-    startDialogue(msgId, {
-      tasks: tasks.slice(0, 20),
-      splitSuggestion: analysis?.splitSuggestion || [],
-      conflicts: analysis?.conflicts || [],
-      suggestions: analysis?.suggestions || [],
-      restSuggestions: analysis?.restSuggestions || [],
-    }, analysis?.constraints || [])
+    if (pending && /^(tạo hết( đi)?|tạo đi|ok|đồng ý|tạo|yes|tao het|tao di)$/i.test(text)) {
+      await handleCreate(pending.id)
+      return
+    }
+
+    setBusy(true)
+    let res
+    try {
+      res = await fetchAIAnalyze(text, { draft: pending?.tasks.map((t) => t.title) || [], prev })
+    } catch (err) {
+      pushMsg({ role: 'bot', text: `Tôi chưa đọc được câu này (${err.message}). Bạn gửi lại giúp nhé.` })
+      return
+    } finally {
+      setBusy(false)
+    }
+    setSource(res.source)
+
+    if (res.intent === 'edit' && res.change && pending) {
+      const index = matchCard(res.target || text, pending.tasks)
+      if (index >= 0) applyChange(pending, index, res.change)
+      else askWhichCard(pending, res.change)
+      return
+    }
+    // "xóa / xong": lệnh rõ chữ hoặc ý AI hiểu được — việc đang soạn thì bỏ khỏi bản nháp
+    const intent = command?.intent
+      || (res.intent === 'delete' ? TASK_COMMAND.DELETE : res.intent === 'done' ? TASK_COMMAND.COMPLETE : null)
+    if (intent) {
+      const target = command?.target || normalizeText(res.target)
+      const index = intent === TASK_COMMAND.DELETE && pending && target ? matchCard(target, pending.tasks) : -1
+      if (index >= 0 && normalizeText(pending.tasks[index].title).includes(target)) {
+        const { title } = pending.tasks[index]
+        removeTask(pending.id, index)
+        pushMsg({ role: 'bot', text: `Đã bỏ “${title}” khỏi danh sách đang soạn.` })
+        return
+      }
+      await runCommand(command || { intent, target, rawTarget: res.target, deictic: !target }, text)
+      return
+    }
+    if (!res.tasks.length) {
+      pushMsg({ role: 'bot', text: res.reply || 'Tôi chưa hiểu ý bạn. Bạn muốn ghi việc, đổi việc hay xem lịch?' })
+      return
+    }
+    if (res.confirm) {
+      pushMsg({ role: 'bot', text: res.confirm, maybe: res })
+      return
+    }
+    showTasks(res)
+  }
+
+  const answerMaybe = (msg, yes) => {
+    setMessages((ms) => ms.map((m) => (m.id === msg.id ? { ...m, maybe: undefined } : m)))
+    if (yes) showTasks(msg.maybe)
+    else pushMsg({ role: 'bot', text: 'Được, tôi không tạo. Bạn cần gì nữa không?' })
   }
 
   // ── Hội thoại theo khe trống ───────────────────────────────────
@@ -568,11 +557,11 @@ export default function AiTaskChat({ onTasksCreated }) {
           <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-room-oat/45 text-room-acorn ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
             <Brain size={18} weight="duotone" />
           </span>
-          Trợ lý AI – tạo việc & ra lệnh
+          Trợ lý – ghi việc & xem lịch
         </h2>
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-room-oat/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
-            {usedAI === null ? 'AI + Local' : usedAI ? 'AI riêng' : 'Local AI'}
+            {(source ? source === 'ai' : externalOn && allowed) ? 'Groq AI' : 'Bộ luật'}
           </span>
           {messages.length > 1 && (
             <button
@@ -599,6 +588,21 @@ export default function AiTaskChat({ onTasksCreated }) {
               }`}
             >
               <p className="whitespace-pre-wrap">{m.text}</p>
+              {m.maybe && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[['Ghi thành việc', true], ['Không', false]].map(([label, yes]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      disabled={busy || creating}
+                      onClick={() => answerMaybe(m, yes)}
+                      className="cursor-pointer rounded-full bg-room-oat/55 px-3 py-1.5 text-[11px] font-bold text-room-ink/85 ring-1 ring-inset ring-room-acorn/25 transition hover:bg-room-oat dark:ring-room-acorn/45"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {m.command && (
                 <div className="mt-2.5 space-y-1.5">
                   {m.command.candidates.map(({ task }) => {
@@ -815,7 +819,7 @@ export default function AiTaskChat({ onTasksCreated }) {
         {busy && (
           <div className="flex justify-start">
             <div className="flex items-center gap-2 rounded-2xl bg-room-oat/40 px-3.5 py-2.5 text-sm font-bold text-room-acorn ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-room-acorn/30 border-t-room-acorn" /> AI đang phân tích…
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-room-acorn/30 border-t-room-acorn" /> Đang đọc câu của bạn…
             </div>
           </div>
         )}
@@ -852,7 +856,7 @@ export default function AiTaskChat({ onTasksCreated }) {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Nhập nhiều việc một lúc, vd: Sáng 7h tập gym. Chiều 2h họp team…"
+            placeholder="Gõ việc cần làm, hoặc hỏi “mai tôi có gì?”"
             className="h-11 flex-1 rounded-xl bg-room-oat/40 px-3.5 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 transition placeholder:text-room-ink/60 focus:ring-2 focus:ring-room-acorn focus:outline-none"
           />
           <VoiceButton
@@ -864,7 +868,7 @@ export default function AiTaskChat({ onTasksCreated }) {
           <button
             type="submit"
             disabled={!input.trim() || busy || creating}
-            aria-label="Gửi cho AI"
+            aria-label="Gửi"
             className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-room-acorn text-room-paper shadow-[0_14px_26px_-12px_rgb(0_0_0/0.30)] transition hover:brightness-[0.96] disabled:opacity-50"
           >
             <PaperPlaneTilt size={18} weight="fill" />
@@ -882,8 +886,8 @@ export default function AiTaskChat({ onTasksCreated }) {
               className="mt-0.5 accent-[rgb(var(--room-acorn))]"
             />
             <span>
-              Cho phép gửi câu khó tới Groq (máy chủ ở Mỹ) để hiểu tốt hơn. Chỉ gửi câu bạn gõ; email và số điện
-              thoại được che trước.{' '}
+              Bật Groq AI (máy chủ ở Mỹ) để trợ lý hiểu ý và trò chuyện; tắt thì chỉ có bộ luật. Chỉ gửi câu khó, câu
+              ngay trước và tên việc đang soạn; email và số điện thoại được che.{' '}
               <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline">Chi tiết</a>
             </span>
           </label>

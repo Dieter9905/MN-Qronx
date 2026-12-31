@@ -101,9 +101,9 @@ export default function AiAssistantPage() {
   // ─── Chưa phải Pro → upsell ─────────────────────────────
   if (!isPro) {
     const aiFeatures = [
-      'Ưu tiên thông minh – AI xếp thứ tự “nên làm gì tiếp theo” kèm lý do',
+      'Xếp thứ tự “nên làm gì tiếp theo” kèm lý do',
       'Cảnh báo lịch – phát hiện quá tải & xung đột thời gian',
-      'Tách việc con – AI gợi ý các bước thực hiện cho từng công việc',
+      'Gợi ý việc con theo mẫu cho từng công việc',
       'Tạo nhanh bằng ngôn ngữ tự nhiên: “Ôn tập Toán mai 19h, nhắc trước 30 phút”',
     ]
     return (
@@ -150,7 +150,7 @@ export default function AiAssistantPage() {
             Trợ lý AI
           </h1>
           <p className="mt-1 text-sm font-semibold text-room-ink/65">
-            AI phân tích công việc của bạn và đưa ra gợi ý hành động thông minh
+            Trò chuyện với Groq AI; phần xếp thứ tự và cảnh báo bên dưới tính theo luật
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-room-oat/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
@@ -171,8 +171,8 @@ export default function AiAssistantPage() {
           {priorityList.length === 0 && tasks.length === 0 ? (
         <RoomCard className="p-10 text-center">
           <Brain size={40} className="mx-auto text-room-ink/60" />
-          <p className="mt-3 font-display font-bold text-room-ink">Chưa có công việc nào để AI phân tích</p>
-          <p className="mt-1 text-sm font-semibold text-room-ink/65">Tạo vài công việc rồi quay lại, AI sẽ giúp bạn sắp xếp.</p>
+          <p className="mt-3 font-display font-bold text-room-ink">Chưa có công việc nào để sắp xếp</p>
+          <p className="mt-1 text-sm font-semibold text-room-ink/65">Tạo vài công việc rồi quay lại để xem gợi ý sắp xếp.</p>
         </RoomCard>
           ) : (
         <>
@@ -184,7 +184,7 @@ export default function AiAssistantPage() {
                 Nên làm gì tiếp theo?
               </h2>
               <p className="mt-0.5 text-xs font-semibold text-room-ink/65">
-                AI xếp hạng theo độ khẩn cấp + mức ưu tiên của bạn
+                Xếp theo luật: độ khẩn cấp + mức ưu tiên của bạn
               </p>
             </div>
             <ul className="divide-y divide-room-acorn/10">
@@ -244,7 +244,7 @@ export default function AiAssistantPage() {
           <section className="rounded-2xl bg-room-paper p-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
             <h2 className="flex items-center gap-2 font-display font-bold text-room-ink">
               <Warning size={19} weight="duotone" className="text-room-bell" />
-              AI Cảnh báo lịch
+              Cảnh báo lịch
             </h2>
             <ul className="mt-3 space-y-2.5">
               {warnings.map((w, i) => (
@@ -280,10 +280,10 @@ export default function AiAssistantPage() {
           <section className="rounded-2xl bg-room-paper p-5 ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
             <h2 className="flex items-center gap-2 font-display font-bold text-room-ink">
               <Sparkle size={19} weight="duotone" className="text-room-bell" />
-              AI tách việc con
+              Gợi ý việc con (theo mẫu)
             </h2>
             <p className="mt-0.5 text-xs font-semibold text-room-ink/65">
-              Nhập tên công việc – AI gợi ý các bước thực hiện cụ thể (có thể tạo kèm luôn)
+              Nhập tên công việc để lấy các bước mẫu (có thể tạo kèm luôn)
             </p>
             <div className="mt-3 flex flex-col gap-2">
               <input

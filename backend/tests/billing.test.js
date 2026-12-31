@@ -1433,7 +1433,7 @@ describe('Hạn mức trợ lý AI', () => {
     expect(used.data.data.used).toBe(5)
     expect(used.data.data.remaining).toBe(0)
 
-    const blocked = await api('POST', '/ai/parse-tasks', {
+    const blocked = await api('POST', '/ai/analyze', {
       token: aiUser.token,
       body: { text: 'nhắc tôi 7h tối mai đi học' },
     })
@@ -1445,7 +1445,7 @@ describe('Hạn mức trợ lý AI', () => {
     const fresh = await newUser('bill_ai_off')
     const before = await api('GET', '/ai/quota', { token: fresh.token })
 
-    const res = await api('POST', '/ai/parse-tasks', {
+    const res = await api('POST', '/ai/analyze', {
       token: fresh.token,
       body: { text: 'nhắc tôi 7h tối mai đi học' },
     })

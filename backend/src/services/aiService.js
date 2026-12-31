@@ -1,30 +1,13 @@
 import config from '../config/index.js'
 
 // AI riêng của MN-Qronx (self-hosted, xem thư mục `ai/` ở root repo).
-// Backend chỉ làm proxy mỏng: gửi text → POST {inferUrl}/parse → sanitize output.
+// Backend chỉ làm proxy mỏng: gửi text → POST {inferUrl}/analyze → sanitize output.
 // Không còn phụ thuộc gateway AI thuê ngoài.
-const parseUrl = () => `${config.ai.inferUrl}/parse`
 const analyzeUrl = () => `${config.ai.inferUrl}/analyze`
 const checkUrl = () => `${config.ai.inferUrl}/check`
 
 const VALID_PRIORITY = ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
 const VALID_REPEAT = ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY']
-
-/**
- * Gửi văn bản tự nhiên tới AI riêng → danh sách công việc đã sanitize.
- * @param {string} text
- * @returns {Promise<Array>} tasks
- */
-export async function parseTasks(text) {
-  const data = await callAi(parseUrl(), { text: String(text).slice(0, 2000) })
-  const tasks = sanitizeTasks(Array.isArray(data?.tasks) ? data.tasks : [])
-  if (!tasks.length) {
-    const e = new Error('AI không nhận diện được công việc nào')
-    e.code = 'AI_EMPTY'
-    throw e
-  }
-  return tasks
-}
 
 /**
  * Phân tích + CHẤM LỊCH: ngoài danh sách việc còn trả xung đột và cách gỡ.
@@ -319,4 +302,4 @@ function validDate(v) {
   return !Number.isNaN(d.getTime())
 }
 
-export default { parseTasks, analyzeTasks, checkSchedule }
+export default { analyzeTasks, checkSchedule }

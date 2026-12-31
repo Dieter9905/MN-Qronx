@@ -6,28 +6,6 @@ const router = Router()
 
 /**
  * @swagger
- * /ai/parse-tasks:
- *   post:
- *     tags: [AI]
- *     summary: Phân tích văn bản tự nhiên thành danh sách công việc (gói Pro)
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [text]
- *             properties:
- *               text:
- *                 type: string
- *     responses:
- *       200:
- *         description: Danh sách công việc
- */
-/**
- * @swagger
  * /ai/quota:
  *   get:
  *     tags: [AI]
@@ -62,8 +40,6 @@ router.get('/quota', auth, aiController.getQuota)
  *       200:
  *         description: Danh sách công việc + conflicts + suggestions + analysis
  */
-router.post('/parse-tasks', auth, aiController.parseTasks)
-
 router.post('/analyze', auth, aiController.analyzeTasks)
 
 // Chấm lại lịch cho bản nháp đã đổi giờ (không trừ lượt AI)

@@ -287,7 +287,7 @@ describe('Hồ sơ', () => {
 describe('AI phân tích câu', () => {
   it('không trả 500 "Lỗi hệ thống" khi dịch vụ AI chưa sẵn sàng', async () => {
     await prisma.user.update({ where: { email }, data: { plan: 'PRO' } })
-    const res = await api('POST', '/ai/parse-tasks', {
+    const res = await api('POST', '/ai/analyze', {
       token,
       body: { text: 'Sáng 7h tập gym. Chiều 2h họp team' },
     })
@@ -299,7 +299,7 @@ describe('AI phân tích câu', () => {
 
   it('gói Free vẫn dùng được AI (chỉ giới hạn số lượt mỗi ngày)', async () => {
     await prisma.user.update({ where: { email }, data: { plan: 'FREE', planExpiresAt: null } })
-    const res = await api('POST', '/ai/parse-tasks', { token, body: { text: 'Họp team 9h' } })
+    const res = await api('POST', '/ai/analyze', { token, body: { text: 'Họp team 9h' } })
     // Không còn bị chặn 403 vì gói: chỉ hết lượt mới trả 429
     expect(res.status).not.toBe(403)
     expect(res.status).not.toBe(429)

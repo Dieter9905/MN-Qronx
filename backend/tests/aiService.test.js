@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import config from '../src/config/index.js'
-import { parseTasks, analyzeTasks } from '../src/services/aiService.js'
+import { analyzeTasks } from '../src/services/aiService.js'
 import { durationFromDescription } from '../src/services/aiScheduleContextService.js'
+
+const parseTasks = async (text) => (await analyzeTasks(text)).tasks
 
 /**
  * Backend chỉ là proxy mỏng tới AI tự host (xem thư mục ai/):
@@ -58,7 +60,7 @@ describe('khung giờ', () => {
   })
 })
 
-describe('parseTasks — gọi AI tự host', () => {
+describe('analyzeTasks — gọi dịch vụ phân tích', () => {
   it('gửi đúng URL, method POST và cắt văn bản ở 2000 ký tự', async () => {
     const fetchMock = vi.fn(async () => okResponse([baseTask()]))
     vi.stubGlobal('fetch', fetchMock)
@@ -66,20 +68,20 @@ describe('parseTasks — gọi AI tự host', () => {
     await parseTasks('x'.repeat(5000))
 
     const [url, opts] = fetchMock.mock.calls[0]
-    expect(url).toBe('http://ai.test/parse')
+    expect(url).toBe('http://ai.test/analyze')
     expect(opts.method).toBe('POST')
     expect(opts.headers['Content-Type']).toBe('application/json')
     expect(JSON.parse(opts.body).text).toHaveLength(2000)
   })
 
-  it('ghép URL không bị "//parse" (config đã bỏ dấu "/" cuối của AI_INFER_URL)', async () => {
+  it('ghép URL không bị "//analyze" (config đã bỏ dấu "/" cuối của AI_INFER_URL)', async () => {
     const fetchMock = vi.fn(async () => okResponse([baseTask()]))
     vi.stubGlobal('fetch', fetchMock)
 
     await parseTasks('họp team 14h')
     const url = fetchMock.mock.calls[0][0]
-    expect(url.endsWith('/parse')).toBe(true)
-    expect(url).not.toMatch(/\/\/parse$/)
+    expect(url.endsWith('/analyze')).toBe(true)
+    expect(url).not.toMatch(/\/\/analyze$/)
   })
 
   it('gửi Authorization khi có AI_API_KEY', async () => {

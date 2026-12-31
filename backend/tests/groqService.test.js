@@ -31,11 +31,29 @@ describe('tiết kiệm token', () => {
     expect(ai.localReply('mai 9h họp')).toBeNull()
   })
 
-  it('câu luật đã hiểu thì không gọi; câu dài hoặc câu hỏi mới gọi', () => {
-    expect(ai.needsAi('mai 9h họp team', [{ title: 'Họp team' }])).toBe(false)
-    expect(ai.needsAi('đi ăn đi chơi với bạn', [{ title: 'Đi ăn đi chơi với bạn' }])).toBe(true)
-    expect(ai.needsAi('thủ đô Pháp là gì', [{ title: 'Thủ đô Pháp' }])).toBe(true)
+  it('việc rõ giờ, tên ngắn thì không gọi; câu hỏi, than thở, không giờ mới gọi', () => {
+    const clock = (title) => [{ title, timeSource: 'clock' }]
+    expect(ai.needsAi('mai 9h họp team', clock('Họp team'))).toBe(false)
+    expect(ai.needsAi('đi ăn đi chơi với bạn', clock('Đi ăn đi chơi với bạn'))).toBe(true)
+    expect(ai.needsAi('thủ đô Pháp là gì', clock('Thủ đô Pháp'))).toBe(true)
+    expect(ai.needsAi('hôm nay chán quá', [{ title: 'Chán', timeSource: 'default' }])).toBe(true)
+    expect(ai.needsAi('dời họp sang 10h', clock('Họp'))).toBe(true)
     expect(ai.needsAi('...', [])).toBe(true)
+  })
+
+  it('không AI: câu không giờ không hành động thì hỏi lại', () => {
+    const t = [{ title: 'x', timeSource: 'default' }]
+    expect(ai.looksDoubtful('con mèo nhà tôi', t)).toBe(true)
+    expect(ai.looksDoubtful('mua sữa', t)).toBe(false)
+    expect(ai.looksDoubtful('con mèo 9h', [{ title: 'x', timeSource: 'clock' }])).toBe(false)
+  })
+
+  it('gửi kèm câu trước và việc đang soạn, đã che SĐT', async () => {
+    const c = fake({ kind: 'edit', titles: [], target: 'Họp', reply: '' })
+    ai.setFetch(c)
+    const res = await ai.understand('dời nó sang 10h', { prev: 'gọi 0912 345 678 lúc 9h', draft: ['Họp'] })
+    expect(sentText(c)).toBe('<prev>gọi «1» lúc 9h</prev><draft>Họp</draft><msg>dời nó sang 10h</msg>')
+    expect(res).toEqual({ kind: 'edit', titles: [], target: 'Họp', reply: '' })
   })
 
   it('câu trùng lấy từ bộ đệm, output bị giới hạn', async () => {
@@ -104,7 +122,7 @@ describe('riêng tư', () => {
 describe('đúng phạm vi', () => {
   it('ngoài lề: không mang theo chữ nào model viết', async () => {
     ai.setFetch(fake({ kind: 'off_topic', titles: ['x'], reply: 'Paris là thủ đô' }))
-    expect(await ai.understand('thủ đô Pháp là gì')).toEqual({ kind: 'off_topic', titles: [], reply: '' })
+    expect(await ai.understand('thủ đô Pháp là gì')).toEqual({ kind: 'off_topic', titles: [], target: '', reply: '' })
   })
 
   it('reply xã giao bị cắt ngắn, bỏ link và code', async () => {

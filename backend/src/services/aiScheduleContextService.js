@@ -149,4 +149,50 @@ export async function buildScheduleContext(userId, now = new Date()) {
   return { busy, existing }
 }
 
-export default { buildScheduleContext }
+// ─── Câu HỎI về lịch: trả lời thẳng từ DB, không gửi lịch đi đâu ────────────
+export const SCHEDULE_QUESTION_RX =
+  /(?<![\p{L}])(có (gì|việc gì|lịch gì|những việc gì|hẹn gì)|việc gì|lịch (gì|thế nào|ra sao)|(rảnh|bận) (không|ko|lúc nào|khi nào|giờ nào)|còn việc (gì|nào))(?![\p{L}])/iu
+
+const WEEKDAY = { 2: 1, hai: 1, 3: 2, ba: 2, 4: 3, tư: 3, 5: 4, năm: 4, 6: 5, sáu: 5, 7: 6, bảy: 6 }
+
+/** Khoảng ngày (giờ VN) mà câu hỏi nhắc tới; không nói gì thì là hôm nay. */
+export function dayRange(text, now = new Date()) {
+  const t = String(text || '').toLowerCase()
+  const today = vnDay(now)
+  const start = new Date(`${today.iso}T00:00:00+07:00`)
+  const span = (offset, days, label) => ({
+    from: new Date(start.getTime() + offset * 86400000),
+    to: new Date(start.getTime() + (offset + days) * 86400000),
+    label,
+  })
+  if (/tuần (sau|tới)/.test(t)) return span(8 - today.weekDay, 7, 'tuần sau')
+  if (/tuần/.test(t)) return span(0, 8 - today.weekDay, 'từ nay đến hết tuần')
+  if (/(?<![\p{L}])(ngày mốt|mốt|ngày kia)(?![\p{L}])/u.test(t)) return span(2, 1, 'ngày mốt')
+  if (/(?<![\p{L}])mai(?![\p{L}])/u.test(t)) return span(1, 1, 'ngày mai')
+  if (/chủ nhật|(?<![\p{L}])cn(?![\p{L}])/u.test(t)) return span(7 - today.weekDay, 1, 'Chủ nhật')
+  const m = /(?:thứ|t)\s*([2-7]|hai|ba|tư|năm|sáu|bảy)(?![\p{L}\d])/u.exec(t)
+  if (m) return span((WEEKDAY[m[1]] - today.weekDay + 7) % 7, 1, m[0])
+  return span(0, 1, 'hôm nay')
+}
+
+export function answerScheduleQuestion(text, context, now = new Date()) {
+  const { from, to, label } = dayRange(text, now)
+  const pad = (n) => String(n).padStart(2, '0')
+  const rows = [
+    ...context.busy.map((b) => ({ title: b.title, at: new Date(b.startAt) })),
+    ...context.existing.map((e) => ({ title: e.title, at: new Date(e.dueAt) })),
+  ]
+    .filter((r) => r.at >= from && r.at < to)
+    .sort((a, b) => a.at - b.at)
+  if (!rows.length) return `Bạn chưa ghi việc nào cho ${label}.`
+  const multi = to - from > 86400000
+  const lines = rows.slice(0, 15).map((r) => {
+    const v = new Date(r.at.getTime() + VN_OFFSET_MS)
+    const day = multi ? `${v.getUTCDate()}/${v.getUTCMonth() + 1} ` : ''
+    return `• ${day}${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())} ${r.title}`
+  })
+  const more = rows.length > 15 ? `\n… và ${rows.length - 15} việc nữa` : ''
+  return `Lịch ${label} của bạn (${rows.length} việc):\n${lines.join('\n')}${more}`
+}
+
+export default { buildScheduleContext, answerScheduleQuestion, dayRange }

@@ -31,6 +31,7 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
     token = (await login(email, 'Test@1234')).data.data.accessToken
     const { userId } = await prisma.user.findUnique({ where: { email }, select: { userId: true } })
 
+    await prisma.user.update({ where: { userId }, data: { plan: 'PRO', planExpiresAt: null } }) // đủ lượt
     await prisma.task.create({ data: { userId, title: 'Gửi email báo giá', dueAt: vn('20:00') } })
 
     const ws = await prisma.workspace.create({
@@ -130,6 +131,45 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
     const hi = await api('POST', '/ai/analyze', { token, body: { text: 'chào bạn', allowExternal: true } })
     expect(hi.data.data.reply).toBeTruthy()
     expect(create).toHaveBeenCalledTimes(1)
+    config.groq.apiKey = ''
+  })
+
+  const say = async (body) => (await api('POST', '/ai/analyze', { token, body })).data.data
+
+  it('hỏi lịch: trả lời từ DB, không tạo việc, không gọi Groq', async () => {
+    const create = useAi({ kind: 'off_topic', titles: [], target: '', reply: '' })
+    const d = await say({ text: 'mai tôi có việc gì?', allowExternal: true })
+    expect(d.tasks).toEqual([])
+    expect(d.reply).toContain('Gửi email báo giá')
+    expect(d.reply).toContain('Công nghệ phần mềm')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('đang soạn việc: “đổi sang 10h” là sửa, không sinh việc mới', async () => {
+    const d = await say({ text: 'đổi sang 10h sáng mai', draft: ['Họp team'] })
+    expect(d.tasks).toEqual([])
+    expect(d.intent).toBe('edit')
+    expect(vnClock(d.change.dueAt)).toBe('10:00')
+    const r = await say({ text: 'nhắc trước 30 phút', draft: ['Họp team'] })
+    expect(r.change.reminderOffsets).toEqual([-30])
+  })
+
+  it('không có AI: câu hỏi không thành việc; câu mơ hồ thì hỏi lại', async () => {
+    const q = await say({ text: 'thủ đô nước Pháp là gì' })
+    expect(q.tasks).toEqual([])
+    expect(q.reply).toBeTruthy()
+    const vague = await say({ text: 'con mèo nhà tôi' })
+    expect(vague.confirm).toBeTruthy()
+    expect(vague.source).toBe('rules')
+  })
+
+  it('Groq hiểu ý: hỏi lại khi chưa rõ, chuyển ý xoá cho web xác nhận', async () => {
+    useAi({ kind: 'unclear', titles: [], target: '', reply: 'Bạn muốn tôi dời việc nào?' })
+    const u = await say({ text: 'hôm nay chán quá chẳng muốn gì', allowExternal: true })
+    expect(u).toMatchObject({ tasks: [], intent: 'unclear', source: 'ai', reply: 'Bạn muốn tôi dời việc nào?' })
+    useAi({ kind: 'delete', titles: [], target: 'gửi email', reply: '' })
+    const x = await say({ text: 'thôi khỏi gửi email nữa', allowExternal: true })
+    expect(x).toMatchObject({ tasks: [], intent: 'delete', target: 'gửi email' })
     config.groq.apiKey = ''
   })
 
