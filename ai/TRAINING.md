@@ -253,7 +253,7 @@ AI_CKPT=checkpoints/v11 python test_hybrid.py
 
 ---
 
-### Kết quả v11 — production đang BẬT, chỉ gợi ý
+### Kết quả v11 — production đã TẮT (thay bằng Groq)
 
 Model không tự tách câu; nó chỉ trả `splitSuggestion` để người dùng bấm. Đo
 bằng `test_hybrid.py` và `test_runon_blind.py` (câu viết trước khi xem model):
@@ -262,6 +262,10 @@ bằng `test_hybrid.py` và `test_runon_blind.py` (câu viết trước khi xem 
 | --- | --- | --- | --- |
 | Máy dev, fp32/GPU | 7 | 5 (luật: 2) | 6 |
 | VPS, int8 CPU | 4 | 4 (luật: 2) | 5 |
+
+Từ khi bật Groq (`backend/src/services/groqService.js`), phần "chỉ chỗ tách câu"
+do Groq làm (đo 9 câu khó trên VPS: đúng 8, ~0,6 s), nên model cục bộ đã tắt để
+lấy lại RAM. Số đo cũ của v11:
 
 Trên VPS mỗi lượt gọi model mất ~3–4 s (lần đầu tới 19 s), RAM 1,8 GB; fp32
 mất ~8 s, vượt `AI_MODEL_TIMEOUT`. Gợi ý trên câu lạ còn sai nhiều, nhưng nó
