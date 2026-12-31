@@ -16,6 +16,29 @@ export async function fetchAIParseTasks(text) {
   return Array.isArray(res.data?.tasks) ? res.data.tasks : []
 }
 
+// Người dùng có cho phép gửi câu khó ra Claude không (mặc định KHÔNG)
+const CONSENT_KEY = 'mnq:allowClaude'
+export function claudeAllowed() {
+  try {
+    return localStorage.getItem(CONSENT_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+export function setClaudeAllowed(on) {
+  try {
+    localStorage.setItem(CONSENT_KEY, on ? '1' : '0')
+  } catch {
+    // chế độ riêng tư chặn localStorage → coi như không cho phép
+  }
+}
+
+/** Máy chủ có bật Claude không — để biết có hiện ô xin phép hay không. */
+export async function fetchClaudeAvailable() {
+  const res = await api('GET', '/ai/quota')
+  return Boolean(res.success && res.data?.claude)
+}
+
 /**
  * Gọi AI riêng kèm CHẤM LỊCH: ngoài danh sách việc còn trả chỗ đụng giờ với
  * tiết học / lịch ngoài / việc đã có, và các cách dời giờ.
@@ -25,7 +48,7 @@ export async function fetchAIParseTasks(text) {
  * @returns {Promise<{tasks: Array, conflicts: Array, suggestions: Array, analysis: object}>}
  */
 export async function fetchAIAnalyze(text) {
-  const res = await api('POST', '/ai/analyze', { body: { text } })
+  const res = await api('POST', '/ai/analyze', { body: { text, allowExternal: claudeAllowed() } })
   if (!res.success) {
     const err = new Error(res.message || 'Dịch vụ AI lỗi')
     err.code = 'AI_ERROR'
@@ -33,6 +56,8 @@ export async function fetchAIAnalyze(text) {
   }
   const d = res.data || {}
   return {
+    // Câu trả lời thay cho việc (chào hỏi / câu ngoài phạm vi)
+    reply: typeof d.reply === 'string' ? d.reply : '',
     tasks: Array.isArray(d.tasks) ? d.tasks : [],
     splitSuggestion: Array.isArray(d.splitSuggestion) ? d.splitSuggestion : [],
     conflicts: Array.isArray(d.conflicts) ? d.conflicts : [],

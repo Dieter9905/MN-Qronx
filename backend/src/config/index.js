@@ -125,6 +125,14 @@ const config = {
     apiKey: process.env.AI_API_KEY || '',
     modelVersion: process.env.AI_MODEL_VERSION || process.env.AI_MODEL || 'mn-qronx-parser-v1',
   },
+
+  // Claude: chỉ để hiểu câu khó (xem services/claudeService.js). Không đặt
+  // ANTHROPIC_API_KEY = tắt hẳn, không câu nào rời máy chủ.
+  claude: {
+    apiKey: process.env.ANTHROPIC_API_KEY || '',
+    model: process.env.CLAUDE_MODEL || 'claude-haiku-4-5',
+    dailyLimit: Number(process.env.CLAUDE_DAILY_LIMIT || 500),
+  },
 }
 
 export default config

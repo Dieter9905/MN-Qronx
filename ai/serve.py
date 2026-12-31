@@ -1383,6 +1383,9 @@ try:
         """
         text: str
         now: str | None = None
+        # Tên việc do backend xin từ Claude. Vẫn đi qua suggest_split: tên không
+        # có thật trong câu thì bỏ. Có trường này thì không chạy model cục bộ.
+        titles: list[str] | None = None
         busy: list[dict] | None = None
         existing: list[dict] | None = None
 
@@ -1427,7 +1430,13 @@ try:
         if not text:
             raise HTTPException(400, "Vui lòng nhập nội dung công việc")
         try_load_duration_model()  # cắm model thời lượng cho lớp 2 (nếu có)
-        tasks, cons, engine, split = parse_pipeline(text)
+        if body.titles:
+            when = datetime.now(VN_TZ)
+            tasks, cons = rule_parse(text, now=when, with_constraints=True)
+            split = suggest_split(text, when, tasks, [{"title": x} for x in body.titles[:10]])
+            engine = MODEL_VERSION + ("-assisted" if split else "-rulebased")
+        else:
+            tasks, cons, engine, split = parse_pipeline(text)
         out = {"tasks": tasks, "model": engine}
         if split:
             out["splitSuggestion"] = split

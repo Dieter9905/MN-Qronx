@@ -42,6 +42,8 @@ export default function QuickCapture({ onClose, onCreated }) {
   const [analysis, setAnalysis] = useState(null)
   // Lời mời chèn khối nghỉ khi người dùng kể là mệt/ốm (lớp 2 sinh ra)
   const [restSuggestions, setRestSuggestions] = useState([])
+  // Câu trả lời khi nội dung không phải việc cần tạo
+  const [notice, setNotice] = useState('')
   // Model nghĩ câu này gồm nhiều việc hơn — chỉ tách khi người dùng bấm
   const [splitSuggestion, setSplitSuggestion] = useState([])
   // Ràng buộc trạng thái của lượt phân tích — gửi lại khi chấm lại lịch
@@ -98,9 +100,20 @@ export default function QuickCapture({ onClose, onCreated }) {
       const timer = setTimeout(async () => {
         setParsing(true)
         setResolved({})
+        setNotice('')
         try {
           // Đường chính: phân tích + chấm vào lịch thật (xung đột, cách gỡ)
           const res = await fetchAIAnalyze(inputText)
+          if (res.reply && !res.tasks.length) {
+            setParsedTasks([])
+            setConflicts([])
+            setSuggestions([])
+            setRestSuggestions([])
+            setSplitSuggestion([])
+            setNotice(res.reply)
+            setParsing(false)
+            return
+          }
           if (res.tasks.length) {
             applyParsedTasks(res.tasks)
             setConflicts(res.conflicts)
@@ -453,6 +466,12 @@ export default function QuickCapture({ onClose, onCreated }) {
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-room-acorn/30 border-t-room-acorn" />
                   AI đang phân tích…
                 </div>
+              )}
+
+              {notice && inputText.trim() && (
+                <p className="mt-3 rounded-xl bg-room-oat/45 px-3 py-2 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-acorn/20">
+                  {notice}
+                </p>
               )}
 
               {/* Parsed preview — hỗ trợ nhiều công việc */}

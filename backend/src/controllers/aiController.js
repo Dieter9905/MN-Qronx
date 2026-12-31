@@ -1,5 +1,6 @@
 import * as aiService from '../services/aiService.js'
 import * as aiQuotaService from '../services/aiQuotaService.js'
+import * as claude from '../services/claudeService.js'
 import { buildScheduleContext } from '../services/aiScheduleContextService.js'
 import ApiError from '../utils/ApiError.js'
 import { success } from '../dto/response/apiResponse.js'
@@ -61,10 +62,36 @@ export async function analyzeTasks(req, res, next) {
       throw ApiError.badRequest('Vui lòng nhập nội dung công việc')
     }
 
+    // Chào hỏi, cảm ơn… trả lời tại chỗ: không tốn lượt, không gọi model nào
+    const canned = claude.localReply(text)
+    if (canned) return success(res, 200, 'Thao tác thành công', { tasks: [], reply: canned })
+
     await aiQuotaService.assertQuota(req.user.id)
 
     const context = await buildScheduleContext(req.user.id)
-    const result = await aiService.analyzeTasks(String(text), context)
+    let result = null
+    let ruleError = null
+    try {
+      result = await aiService.analyzeTasks(String(text), context)
+    } catch (err) {
+      if (err.code !== 'AI_EMPTY') throw err
+      ruleError = err
+    }
+
+    // Câu chỉ rời máy chủ khi người dùng ĐÃ BẬT (allowExternal) và luật chưa đủ
+    if (req.body?.allowExternal === true && claude.isEnabled() && claude.needsClaude(String(text), result?.tasks)) {
+      const u = await claude.understand(String(text))
+      if (u && u.kind !== 'task') {
+        const quota = await aiQuotaService.consumeQuota(req.user.id)
+        const reply = u.kind === 'chat' && u.reply ? u.reply : claude.OFF_TOPIC_REPLY
+        return success(res, 200, 'Thao tác thành công', { tasks: [], reply, quota })
+      }
+      if (u && result && u.titles.length > result.tasks.length) {
+        result = await aiService.analyzeTasks(String(text), { ...context, titles: u.titles })
+      }
+    }
+    if (!result) throw ruleError
+
     const quota = await aiQuotaService.consumeQuota(req.user.id)
     success(res, 200, 'Phân tích thành công', { ...result, quota })
   } catch (err) {
@@ -104,7 +131,8 @@ export async function checkSchedule(req, res, next) {
  */
 export async function getQuota(req, res) {
   const quota = await aiQuotaService.getQuota(req.user.id)
-  success(res, 200, 'Thao tác thành công', quota)
+  // `claude` cho UI biết có cần hiện ô xin phép gửi câu ra ngoài hay không
+  success(res, 200, 'Thao tác thành công', { ...quota, claude: claude.isEnabled() })
 }
 
 export default { parseTasks, analyzeTasks, checkSchedule, getQuota }
