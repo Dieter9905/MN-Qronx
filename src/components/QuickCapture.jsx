@@ -9,8 +9,11 @@ import { createTask } from '../services/taskService'
 import { getCategories } from '../services/categoryService'
 import { parseNaturalLanguageTasks, suggestTaskBreakdown, fetchAIParseTasks } from '../services/aiService'
 import VoiceButton from './common/VoiceButton'
+import { RoomButton, RoomInput, RoomSelect, RoomTextarea } from './common/RoomUI'
 
-const PRIORITY_DOT = { LOW: 'bg-slate-400', MEDIUM: 'bg-blue-500', HIGH: 'bg-amber-500', URGENT: 'bg-rose-500' }
+// Chấm ưu tiên theo bảng màu phòng (Rain → Sage → Bell → Blush), không dùng
+// slate/blue/rose của bản navy cũ vì chói trên nền giấy.
+const PRIORITY_DOT = { LOW: 'bg-room-rain', MEDIUM: 'bg-room-sage', HIGH: 'bg-room-bell', URGENT: 'bg-room-blush' }
 const PRIORITY_LABEL = { LOW: 'Thấp', MEDIUM: 'Trung bình', HIGH: 'Cao', URGENT: 'Khẩn cấp' }
 
 export default function QuickCapture({ onClose, onCreated }) {
@@ -229,25 +232,25 @@ export default function QuickCapture({ onClose, onCreated }) {
   ]
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-navy-900/60 backdrop-blur-sm sm:items-center dark:bg-black/60">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-room-ink/45 dark:bg-black/55 sm:items-center">
       <div className="relative mx-4 w-full max-w-lg animate-slide-up">
-        <div className="overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-navy-100 dark:bg-slate-900 dark:ring-slate-700">
+        <div className="overflow-hidden rounded-3xl bg-room-paper shadow-[0_30px_60px_-25px_rgb(0_0_0/0.45)] ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
           {/* Header */}
-          <div className="flex items-center justify-between bg-brand-gradient px-5 py-4">
-            <div className="flex items-center gap-2 text-white">
-              <Lightning size={18} weight="fill" />
+          <div className="flex items-center justify-between border-b border-room-acorn/15 bg-room-oat/55 px-5 py-4">
+            <div className="flex items-center gap-2 text-room-ink">
+              <Lightning size={18} weight="fill" className="text-room-bell" />
               <span className="font-bold">{t.quickCapture}</span>
             </div>
             <div className="flex items-center gap-2">
               {/* Mode toggle */}
-              <div className="flex rounded-lg bg-white/20 p-0.5">
+              <div className="flex rounded-full bg-room-paper/70 p-0.5 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">
                 <button
                   type="button"
                   onClick={() => isPro && setMode('ai')}
                   disabled={!isPro}
                   title={isPro ? '' : 'Trợ lý AI chỉ dành cho gói Pro'}
-                  className={`flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
-                    mode === 'ai' ? 'bg-white text-blue-600' : 'text-white/80 hover:text-white'
+                  className={`flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition ${
+                    mode === 'ai' ? 'bg-room-acorn text-room-paper' : 'text-room-ink/65 hover:text-room-ink'
                   } ${!isPro ? 'cursor-not-allowed opacity-60' : ''}`}
                 >
                   {isPro ? <Brain size={14} weight="bold" /> : <Lock size={14} weight="bold" />}
@@ -256,8 +259,8 @@ export default function QuickCapture({ onClose, onCreated }) {
                 <button
                   type="button"
                   onClick={() => setMode('form')}
-                  className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
-                    mode === 'form' ? 'bg-white text-blue-600' : 'text-white/80 hover:text-white'
+                  className={`flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition ${
+                    mode === 'form' ? 'bg-room-acorn text-room-paper' : 'text-room-ink/65 hover:text-room-ink'
                   }`}
                 >                    <Sparkle size={14} weight="bold" />
                   Form
@@ -265,7 +268,7 @@ export default function QuickCapture({ onClose, onCreated }) {
               </div>
               <button
                 onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-white/70 transition hover:bg-white/20 hover:text-white"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-room-ink/60 transition hover:bg-room-oat/70 hover:text-room-ink"
               >
                 <X size={16} weight="bold" />
               </button>
@@ -275,21 +278,16 @@ export default function QuickCapture({ onClose, onCreated }) {
           {/* Chưa phải Pro → mời nâng cấp để mở AI */}
           {!isPro && (
             <div className="p-5">
-              <div className="rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 p-5 text-center text-white shadow-glow-purple">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20">
+              <div className="rounded-2xl bg-room-oat/55 p-5 text-center text-room-ink ring-1 ring-room-acorn/25 dark:ring-room-acorn/45">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-room-bell/30 text-room-bell ring-1 ring-inset ring-room-bell/40">
                   <Crown size={24} weight="fill" />
                 </span>
                 <p className="mt-3 text-base font-extrabold">Tạo công việc bằng AI – chỉ dành cho Pro</p>
-                <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-violet-100">
+                <p className="mx-auto mt-1 max-w-xs text-xs font-semibold leading-relaxed text-room-ink/70">
                   Nhập bằng lời tự nhiên, AI tự hiểu thời hạn, ưu tiên, nhắc nhở và gợi ý các bước thực hiện.
                 </p>
                 <Link to="/app/billing" onClick={onClose} className="mt-4 inline-block">
-                  <button
-                    type="button"
-                    className="cursor-pointer rounded-xl bg-white px-5 py-2.5 text-sm font-extrabold text-violet-700 shadow-md transition hover:scale-[1.03] active:scale-95"
-                  >
-                    Nâng cấp lên Pro
-                  </button>
+                  <RoomButton size="sm">Nâng cấp lên Pro</RoomButton>
                 </Link>
               </div>
             </div>
@@ -300,10 +298,10 @@ export default function QuickCapture({ onClose, onCreated }) {
             <div className="p-5">
               {/* Natural language input */}
               <div className="relative">
-                <div className="absolute left-3 top-3 text-blue-500">
+                <div className="absolute left-3 top-3 text-room-acorn">
                   <Brain size={20} weight="bold" />
                 </div>
-                <textarea
+                <RoomTextarea
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder={t.aiPlaceholder}
@@ -313,7 +311,7 @@ export default function QuickCapture({ onClose, onCreated }) {
                     // Ctrl/Cmd + Enter → tạo ngay
                     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') handleSubmit(e)
                   }}
-                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 pl-10 pr-4 py-3 text-sm font-semibold text-navy-900 placeholder-navy-400 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400"
+                  className="pl-10 font-semibold"
                 />
               </div>
 
@@ -325,33 +323,34 @@ export default function QuickCapture({ onClose, onCreated }) {
                   onInterim={setVoiceHint}
                   onError={(message) => toast.error(message)}
                   label={t.aiVoiceLabel}
+                  room
                 />
-                <span className="flex-1 text-[11px] font-medium leading-snug text-navy-500 dark:text-slate-400">
+                <span className="flex-1 text-[11px] font-semibold leading-snug text-room-ink/65">
                   {t.aiVoiceHint}
                 </span>
               </div>
               {voiceHint && (
-                <p className="mt-2 truncate rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 ring-1 ring-inset ring-rose-100 dark:bg-rose-900/20 dark:text-rose-300 dark:ring-rose-900">
+                <p className="mt-2 truncate rounded-xl bg-room-blush/45 px-3 py-2 text-xs font-bold text-room-ink/85 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
                   🎙 {t.aiListening}: “{voiceHint}”
                 </p>
               )}
 
               {/* Đang phân tích */}
               {parsing && parsedTasks.length === 0 && (
-                <div className="mt-3 flex items-center gap-2 rounded-xl bg-blue-50/50 p-3 text-sm font-semibold text-blue-600 ring-1 ring-blue-100 dark:bg-blue-900/20 dark:text-blue-300 dark:ring-blue-800/50">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-blue-400/30 border-t-blue-500" />
+                <div className="mt-3 flex items-center gap-2 rounded-xl bg-room-oat/45 p-3 text-sm font-bold text-room-ink/80 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-room-acorn/30 border-t-room-acorn" />
                   AI đang phân tích…
                 </div>
               )}
 
               {/* Parsed preview — hỗ trợ nhiều công việc */}
               {parsedTasks.length > 0 && (
-                <div className="mt-4 rounded-xl bg-blue-50/50 p-4 ring-1 ring-blue-100 dark:bg-blue-900/20 dark:ring-blue-800/50">
-                  <div className="flex items-center gap-2 text-sm font-bold text-blue-700 dark:text-blue-400">
-                    <Sparkle size={16} weight="fill" />
+                <div className="mt-4 rounded-xl bg-room-oat/45 p-4 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
+                  <div className="flex items-center gap-2 text-sm font-bold text-room-ink">
+                    <Sparkle size={16} weight="fill" className="text-room-bell" />
                     {t.aiParsed}
                     {parsedTasks.length > 1 && (
-                      <span className="rounded-full bg-blue-600/10 px-2 py-0.5 text-[11px] font-extrabold text-blue-700 dark:bg-blue-400/10 dark:text-blue-300">
+                      <span className="rounded-full bg-room-bell/25 px-2 py-0.5 text-[11px] font-extrabold text-room-ink/80 ring-1 ring-inset ring-room-bell/40">
                         {parsedTasks.length} công việc
                       </span>
                     )}
@@ -359,18 +358,18 @@ export default function QuickCapture({ onClose, onCreated }) {
 
                   <ul className="mt-3 space-y-2">
                     {parsedTasks.map((tk, i) => (
-                      <li key={i} className="rounded-xl bg-white p-3 ring-1 ring-blue-100 dark:bg-slate-800 dark:ring-slate-700">
+                      <li key={i} className="rounded-xl bg-room-paper p-3 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-semibold text-navy-900 dark:text-white">📌 {tk.title}</p>
+                          <p className="text-sm font-bold text-room-ink">📌 {tk.title}</p>
                           {tk.dueAt && (
-                            <span className="shrink-0 text-xs font-bold text-blue-600 dark:text-blue-400">
+                            <span className="shrink-0 text-xs font-bold text-room-acorn">
                               📅 {formatDateTime(tk.dueAt)}
                             </span>
                           )}
                         </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-navy-500 dark:text-slate-400">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-room-ink/60">
                           <span className="inline-flex items-center gap-1.5">
-                            <span className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOT[tk.priority] || 'bg-blue-500'}`} aria-hidden="true" />
+                            <span className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOT[tk.priority] || 'bg-room-sage'}`} aria-hidden="true" />
                             {PRIORITY_LABEL[tk.priority] || tk.priority}
                           </span>
                           {tk.reminders?.length > 0 && <span>🔔 {tk.reminders.length} nhắc nhở</span>}
@@ -387,7 +386,7 @@ export default function QuickCapture({ onClose, onCreated }) {
                     <button
                       type="button"
                       onClick={handleSuggestBreakdown}
-                      className="mt-3 flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-blue-600 shadow-sm ring-1 ring-blue-200 transition hover:bg-blue-50 dark:bg-slate-800 dark:text-blue-400 dark:ring-blue-700"
+                      className="mt-3 flex cursor-pointer items-center gap-1.5 rounded-full bg-room-bell/25 px-3 py-1.5 text-xs font-bold text-room-ink/80 ring-1 ring-inset ring-room-bell/40 transition hover:bg-room-bell/35"
                     >
                       <ListChecks size={14} weight="bold" />
                       {t.aiSuggestBreakdown}
@@ -398,15 +397,15 @@ export default function QuickCapture({ onClose, onCreated }) {
 
               {/* Suggested subtasks */}
               {showBreakdown && suggestedSubtasks.length > 0 && (
-                <div className="mt-3 rounded-xl bg-emerald-50/50 p-3 ring-1 ring-emerald-100 dark:bg-emerald-900/20 dark:ring-emerald-800/50">
-                  <div className="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-400">
-                    <CheckCircle size={16} weight="fill" />
+                <div className="mt-3 rounded-xl bg-room-moss/55 p-3 ring-1 ring-room-acorn/20 dark:ring-room-acorn/40">
+                  <div className="flex items-center gap-2 text-sm font-bold text-room-ink">
+                    <CheckCircle size={16} weight="fill" className="text-room-sage" />
                     {t.aiSuggestedSteps}
                   </div>
                   <ul className="mt-2 space-y-1">
                     {suggestedSubtasks.map((sub, i) => (
-                      <li key={i} className="flex items-center gap-2 text-sm text-navy-700 dark:text-slate-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <li key={i} className="flex items-center gap-2 text-sm font-semibold text-room-ink/80">
+                        <span className="h-1.5 w-1.5 rounded-full bg-room-sage" />
                         {sub.content}
                       </li>
                     ))}
@@ -422,121 +421,106 @@ export default function QuickCapture({ onClose, onCreated }) {
               <div className="space-y-3">
                 {/* Title */}
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-navy-500 dark:text-slate-400">{t.quickCaptureTitle}</label>
-                  <input
+                  <label className="mb-1 block text-xs font-bold text-room-ink/70">{t.quickCaptureTitle}</label>
+                  <RoomInput
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder={t.quickCapturePlaceholder}
                     autoFocus
-                    className="w-full rounded-xl border border-navy-200 bg-navy-50/50 px-4 py-2.5 text-sm font-semibold text-navy-900 placeholder-navy-400 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder-slate-400 dark:focus:border-blue-400"
+                    className="font-semibold"
                   />
                 </div>
 
                 {/* Category & Priority row */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-navy-500 dark:text-slate-400">{t.quickCaptureCategory}</label>
-                    <select
+                    <label className="mb-1 block text-xs font-bold text-room-ink/70">{t.quickCaptureCategory}</label>
+                    <RoomSelect
                       value={categoryId}
                       onChange={(e) => setCategoryId(e.target.value)}
-                      className="w-full rounded-xl border border-navy-200 bg-navy-50/50 px-3 py-2.5 text-sm font-semibold text-navy-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:focus:border-blue-400"
+                      className="font-semibold"
                     >
                       <option value="">—</option>
                       {categories.map((c) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
-                    </select>
+                    </RoomSelect>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-navy-500 dark:text-slate-400">{t.quickCapturePriority}</label>
-                    <select
+                    <label className="mb-1 block text-xs font-bold text-room-ink/70">{t.quickCapturePriority}</label>
+                    <RoomSelect
                       value={priority}
                       onChange={(e) => setPriority(e.target.value)}
-                      className="w-full rounded-xl border border-navy-200 bg-navy-50/50 px-3 py-2.5 text-sm font-semibold text-navy-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:focus:border-blue-400"
+                      className="font-semibold"
                     >
                       {priorityOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>{opt.label}</option>
                       ))}
-                    </select>
+                    </RoomSelect>
                   </div>
                 </div>
 
                 {/* Due date */}
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-navy-500 dark:text-slate-400">{t.quickCaptureDue}</label>
-                  <input
+                  <label className="mb-1 block text-xs font-bold text-room-ink/70">{t.quickCaptureDue}</label>
+                  <RoomInput
                     type="datetime-local"
                     value={dueAt}
                     onChange={(e) => setDueAt(e.target.value)}
-                    className="w-full rounded-xl border border-navy-200 bg-navy-50/50 px-3 py-2.5 text-sm font-semibold text-navy-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:focus:border-blue-400"
+                    className="font-semibold"
                   />
                 </div>
 
                 {/* Repeat */}
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-navy-500 dark:text-slate-400">Lặp lại</label>
-                  <select
+                  <label className="mb-1 block text-xs font-bold text-room-ink/70">Lặp lại</label>
+                  <RoomSelect
                     value={repeatType}
                     onChange={(e) => setRepeatType(e.target.value)}
-                    className="w-full rounded-xl border border-navy-200 bg-navy-50/50 px-3 py-2.5 text-sm font-semibold text-navy-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:focus:border-blue-400"
+                    className="font-semibold"
                   >
                     {repeatOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
-                  </select>
+                  </RoomSelect>
                 </div>
               </div>
 
               {/* Actions */}
               <div className="mt-5 flex gap-3">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex-1 rounded-xl border border-navy-200 bg-white py-2.5 text-sm font-bold text-navy-600 transition hover:bg-navy-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
+                <RoomButton variant="secondary" onClick={onClose} className="flex-1">
                   {t.quickCaptureCancel}
-                </button>
-                <button
+                </RoomButton>
+                <RoomButton
                   type="submit"
-                  disabled={!title.trim() || saving}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-gradient py-2.5 text-sm font-bold text-white shadow-glow-blue transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
+                  icon={Plus}
+                  loading={saving ? 'Đang lưu…' : false}
+                  disabled={!title.trim()}
+                  className="flex-1"
                 >
-                  {saving ? (
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  ) : (
-                    <Plus size={16} weight="bold" />
-                  )}
                   {t.quickCaptureSave}
-                </button>
+                </RoomButton>
               </div>
             </form>
           )}
 
           {/* AI Mode Submit */}
           {mode === 'ai' && isPro && (
-            <div className="border-t border-navy-100 px-5 py-4 dark:border-slate-700">
+            <div className="border-t border-room-acorn/15 px-5 py-4">
               <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex-1 rounded-xl border border-navy-200 bg-white py-2.5 text-sm font-bold text-navy-600 transition hover:bg-navy-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
+                <RoomButton variant="secondary" onClick={onClose} className="flex-1">
                   {t.quickCaptureCancel}
-                </button>
-                <button
-                  type="button"
+                </RoomButton>
+                <RoomButton
                   onClick={handleSubmit}
-                  disabled={!inputText.trim() || saving}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-gradient py-2.5 text-sm font-bold text-white shadow-glow-blue transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
+                  icon={Brain}
+                  loading={saving ? 'Đang tạo…' : false}
+                  disabled={!inputText.trim()}
+                  className="flex-1"
                 >
-                  {saving ? (
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  ) : (
-                    <Brain size={16} weight="bold" />
-                  )}
                   {t.aiCreateTask}
-                </button>
+                </RoomButton>
               </div>
             </div>
           )}

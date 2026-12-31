@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { Plus } from '@phosphor-icons/react'
-import { BOTTOM_NAV } from './NavItems'
+import { BOTTOM_NAV, shouldReplaceNav } from './NavItems'
 import { useLanguage } from '../../context/LanguageContext'
 import { app } from '../../i18n/app'
 
@@ -14,6 +14,7 @@ export default function BottomNav() {
   const { lang } = useLanguage()
   const t = app[lang]
   const location = useLocation()
+  const replaceNav = shouldReplaceNav(location.pathname)
   const gridRef = useRef(null)
   const [pill, setPill] = useState(null)
 
@@ -69,7 +70,7 @@ export default function BottomNav() {
         )}
 
         {BOTTOM_NAV.slice(0, 2).map((item) => (
-          <BottomNavItem key={item.to} {...item} label={t[item.labelKey]} active={isMatch(location.pathname, item)} />
+          <BottomNavItem key={item.to} {...item} label={t[item.labelKey]} active={isMatch(location.pathname, item)} replaceNav={replaceNav} />
         ))}
 
         <div className="relative flex justify-center">
@@ -83,18 +84,19 @@ export default function BottomNav() {
         </div>
 
         {BOTTOM_NAV.slice(2).map((item) => (
-          <BottomNavItem key={item.to} {...item} label={t[item.labelKey]} active={isMatch(location.pathname, item)} />
+          <BottomNavItem key={item.to} {...item} label={t[item.labelKey]} active={isMatch(location.pathname, item)} replaceNav={replaceNav} />
         ))}
       </div>
     </nav>
   )
 }
 
-function BottomNavItem({ to, label, icon: Icon, end, active }) {
+function BottomNavItem({ to, label, icon: Icon, end, active, replaceNav }) {
   return (
     <NavLink
       to={to}
       end={end}
+      replace={replaceNav}
       data-nav-active={active}
       className={({ isActive }) =>
         [

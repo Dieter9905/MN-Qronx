@@ -3,7 +3,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import BottomNav from './BottomNav'
-import { NAV_GROUPS, filterNavByWorkspace } from './NavItems'
+import { NAV_GROUPS, filterNavByWorkspace, shouldReplaceNav } from './NavItems'
 import { useWorkspace } from '../../context/WorkspaceContext'
 import WorldLogo from '../WorldLogo'
 import { X, Lightning, Plus, Keyboard } from '@phosphor-icons/react'
@@ -23,6 +23,8 @@ function MobileDrawer({ open, onClose }) {
   // Menu mobile dùng chung danh sách với sidebar → cùng bộ lọc theo chế độ
   const { active } = useWorkspace()
   const groups = filterNavByWorkspace(NAV_GROUPS, active?.workspace?.type || 'PERSONAL')
+  const { pathname } = useLocation()
+  const replaceNav = shouldReplaceNav(pathname)
   return (
     <div
       className={`fixed inset-0 z-50 lg:hidden ${open ? '' : 'pointer-events-none'}`}
@@ -66,6 +68,7 @@ function MobileDrawer({ open, onClose }) {
                     <NavLink
                       to={item.to}
                       end={item.end}
+                      replace={replaceNav}
                       onClick={onClose}
                       className={({ isActive }) =>
                         [

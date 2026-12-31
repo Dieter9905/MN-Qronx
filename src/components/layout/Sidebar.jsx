@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import WorldLogo from '../WorldLogo'
-import { NAV_GROUPS, filterNavByWorkspace } from './NavItems'
+import { NAV_GROUPS, filterNavByWorkspace, shouldReplaceNav } from './NavItems'
 import { useWorkspace } from '../../context/WorkspaceContext'
 import SupportBadge from './SupportBadge'
 import WorkspaceSwitcher from './WorkspaceSwitcher'
@@ -18,6 +18,8 @@ export default function Sidebar() {
   const { lang } = useLanguage()
   const t = app[lang]
   const location = useLocation()
+  // Nhảy mục-sang-mục thì thay chỗ nấc lịch sử hiện tại (xem shouldReplaceNav)
+  const replaceNav = shouldReplaceNav(location.pathname)
   // Mỗi chế độ một bộ menu: Việc được giao / Cả nhóm / Nhóm làm việc chỉ có
   // trong không gian TEAM, nên menu phải lọc lại mỗi lần đổi chế độ.
   const { active } = useWorkspace()
@@ -74,6 +76,7 @@ export default function Sidebar() {
       <div className="flex h-16 items-center border-b border-room-acorn/15 px-5">
         <NavLink
           to="/app"
+          replace={replaceNav}
           className="cursor-pointer transition-transform duration-300 hover:scale-105"
           aria-label="Về trang chủ MN-Qronx"
         >
@@ -115,6 +118,7 @@ export default function Sidebar() {
                       <NavLink
                         to={item.to}
                         end={item.end}
+                        replace={replaceNav}
                         className={({ isActive }) =>
                           [
                             'relative z-10 flex min-h-11 items-center gap-3 overflow-hidden rounded-full px-3.5 py-2.5 text-sm font-bold transition-colors duration-200',

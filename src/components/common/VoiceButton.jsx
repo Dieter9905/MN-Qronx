@@ -15,6 +15,9 @@ export default function VoiceButton({
   disabled = false,
   className = '',
   label = 'Nói để tạo công việc',
+  // room = da "thế giới phòng" (giấy + Acorn). Mặc định giữ bản navy cũ cho
+  // những chỗ chưa đổi da, để không kéo theo thay đổi ngoài ý muốn.
+  room = false,
 }) {
   const { supported, listening, interim, toggle } = useVoiceInput({ onText, onError })
 
@@ -41,15 +44,19 @@ export default function VoiceButton({
       aria-pressed={listening}
       className={`relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl ring-1 ring-inset transition disabled:cursor-not-allowed disabled:opacity-50 ${
         listening
-          ? 'bg-rose-500 text-white ring-rose-400 shadow-glow-blue'
-          : 'bg-navy-50 text-navy-500 ring-navy-100 hover:text-violet-600 dark:bg-slate-700 dark:text-slate-300 dark:ring-slate-600'
+          ? room
+            ? 'bg-room-blush text-room-ink ring-room-acorn/30 dark:ring-room-acorn/50'
+            : 'bg-rose-500 text-white ring-rose-400 shadow-glow-blue'
+          : room
+            ? 'bg-room-oat/55 text-room-ink/70 ring-room-acorn/25 dark:ring-room-acorn/45 hover:bg-room-oat/75 hover:text-room-ink'
+            : 'bg-navy-50 text-navy-500 ring-navy-100 hover:text-violet-600 dark:bg-slate-700 dark:text-slate-300 dark:ring-slate-600'
       } ${className}`}
     >
       {listening ? <MicrophoneSlash size={18} weight="fill" /> : <Microphone size={18} weight="fill" />}
       {listening && (
         <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
-          <span className="relative inline-flex h-3 w-3 rounded-full bg-rose-500" />
+          <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${room ? 'bg-room-bell' : 'bg-rose-400'}`} />
+          <span className={`relative inline-flex h-3 w-3 rounded-full ${room ? 'bg-room-bell' : 'bg-rose-500'}`} />
         </span>
       )}
     </button>

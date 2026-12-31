@@ -84,3 +84,13 @@ export const BOTTOM_NAV = [
   { to: '/app/calendar', labelKey: 'calendar', icon: CalendarBlank },
   { to: '/app/settings', labelKey: 'settings', icon: Gear },
 ]
+// ─── Lịch sử điều hướng: Dashboard là nấc dưới cùng ───────────────────
+// Trước đây mỗi lần bấm một mục menu là đẩy thêm một nấc vào lịch sử, nên
+// nhảy qua 5 mục rồi bấm Back phải bấm đúng 5 lần mới ra khỏi vòng. Quy ước
+// mới: chỉ lần rời Dashboard mới đẩy nấc mới, mọi lần nhảy mục-sang-mục đều
+// THAY CHỖ nấc hiện tại ⇒ đứng ở mục nào bấm Back cũng về thẳng Dashboard.
+// (Trang con mở TỪ TRONG một mục — vd chi tiết công việc — vẫn đẩy nấc bình
+// thường, nên Back ở đó vẫn quay lại danh sách.)
+export const DASHBOARD_PATH = '/app'
+
+export const shouldReplaceNav = (pathname) => pathname !== DASHBOARD_PATH
