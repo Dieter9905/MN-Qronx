@@ -1048,6 +1048,64 @@ def normalize_spoken_time(text):
                   minus, text, flags=re.I)
 
 
+# ─── Khung giờ: "từ 8h đến 10h", "trong khung giờ 5h tới 9h", "14:00-16:00" ──
+# Giờ bắt đầu thành hạn của việc; độ dài đi theo trong dấu ¤phút¤ để lớp 2 chấm
+# trùng lịch đúng khoảng thật thay vì đoán theo từ khoá.
+_P = r"(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem|khuya)"
+_RANGE_RX = re.compile(
+    r"(?<![\wà-ỹ:/])"
+    r"(?P<lead>(?:(?:trong\s+)?(?:khung\s+giờ|khung\s+gio|khoảng\s+giờ|khung|khoảng|khoang)\s+)?"
+    r"(?:(?:từ|tu)\s+)?)"
+    r"(?P<h1>\d{1,2})(?:\s*(?P<u1>h|giờ|gio|:)\s*(?P<m1>\d{2})?)?(?:\s*(?P<p1>" + _P + r")(?![\wà-ỹ]))?"
+    r"\s*(?:đến|den|tới|toi|->|-|–|—)\s*"
+    r"(?P<h2>\d{1,2})\s*(?:h|giờ|gio|:)\s*(?P<m2>\d{2})?(?![\d])"
+    r"(?:\s*(?P<p2>" + _P + r")(?![\wà-ỹ]))?", re.I)
+
+
+def _to_24h(hour, period):
+    p = _norm(period or "")
+    if p in ("chieu", "toi") and hour < 12:
+        return hour + 12
+    if p in ("dem", "khuya"):
+        return 0 if hour == 12 else hour + 12 if 6 <= hour < 12 else hour
+    if p == "sang" and hour == 12:
+        return 0
+    if p == "trua" and hour <= 10:
+        return hour + 12
+    return hour
+
+
+def extract_time_range(text):
+    """Thay khung giờ bằng giờ bắt đầu dạng chuẩn + dấu ¤phút¤."""
+    def repl(m):
+        # "5-10" trần là khoảng số, không phải giờ: giờ đầu cần "h" hoặc chữ "từ"/"khung"
+        if not m.group("u1") and not m.group("lead").strip():
+            return m.group(0)
+        a, b = int(m.group("h1")), int(m.group("h2"))
+        ma, mb = int(m.group("m1") or 0), int(m.group("m2") or 0)
+        if a > 23 or b > 24 or ma > 59 or mb > 59:
+            return m.group(0)
+        p1, p2 = m.group("p1"), m.group("p2")
+        if not p1 and not p2:  # "tối từ 8h đến 10h": buổi nêu phía trước
+            before = re.findall(r"(?<![\wà-ỹ])(sáng|trưa|chiều|tối|đêm)(?![\wà-ỹ])",
+                                m.string[:m.start()], re.I)
+            p1 = before[-1] if before else None
+        start, end = _to_24h(a, p1), _to_24h(b, p2)
+        if p2 and not p1 and _to_24h(a, p2) * 60 + ma < end * 60 + mb:
+            start = _to_24h(a, p2)  # "2h đến 4h chiều" → 14h–16h
+        if p1 and not p2 and end * 60 + mb <= start * 60 + ma and end < 12:
+            end += 12
+        if not p1 and not p2 and end * 60 + mb <= start * 60 + ma and end < 12 < start + 12 and end + 12 > start:
+            end += 12  # "11h đến 1h" → 11h–13h
+        minutes = (end * 60 + mb) - (start * 60 + ma)
+        if minutes <= 0:
+            minutes += 24 * 60  # qua đêm: "10h tối đến 6h sáng"
+        clock = f"{start}h{ma:02d}" + (" sáng" if start < 12 else "")
+        return f"{clock} ¤{minutes}¤"
+
+    return _RANGE_RX.sub(repl, text)
+
+
 def insert_missing_breaks(text):
     """Chèn dấu phẩy ở chỗ người gõ quên, khi giờ và buổi không thể đi cùng nhau."""
     out, shift = text, 0
@@ -1066,7 +1124,7 @@ def insert_missing_breaks(text):
 
 
 def rule_parse(text, now=None, with_constraints=False):
-    text = normalize_spoken_time(text)
+    text = extract_time_range(normalize_spoken_time(text))
     clauses = [c.strip() for c in re.split(r"[.;!?]+\n*|\n+", text) if c.strip()]
     # Câu ngữ cảnh ngày ở đầu: vừa không phải công việc (nếu không sẽ thành
     # việc rác "Is Friday"), vừa là MỐC NEO cho mọi ngày tương đối phía sau.
@@ -1139,6 +1197,9 @@ def rule_parse(text, now=None, with_constraints=False):
         if not info:
             continue
         c, t, tm, r, rm = info
+        span = re.search(r"¤(\d+)¤", c)
+        minutes = int(span.group(1)) if span else None
+        c = re.sub(r"\s*¤\d+¤", " ", c).strip()
         day, dm = _extract_date(c, now)
         title = _clean_title(c, [tm, dm, rm])
         if day is not None:
@@ -1222,6 +1283,10 @@ def rule_parse(text, now=None, with_constraints=False):
                       "priority": pri, "repeatType": rep, "repeatDays": rep_days,
                       "reminders": rems, "categoryName": cat,
                       "timeSource": time_source})
+        if minutes and due:
+            end = due + timedelta(minutes=minutes)
+            tasks[-1]["durationMin"] = minutes
+            tasks[-1]["description"] = f"Khung giờ: {due:%H:%M} – {end:%H:%M}"
     if with_constraints:
         # Ràng buộc không tự nêu ngày ("trưa mệt quá") thì hiểu theo NGÀY ĐANG
         # NÓI TỚI trong câu, không phải hôm nay: "ngày mai có lịch tiếp khách

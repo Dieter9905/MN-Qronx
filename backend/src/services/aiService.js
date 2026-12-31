@@ -67,6 +67,7 @@ export async function checkSchedule(tasks, constraints, context = {}) {
   const rows = (Array.isArray(tasks) ? tasks : []).slice(0, 20).map((t) => ({
     title: String(t?.title || '').slice(0, 200),
     dueAt: validDate(t?.dueAt) ? new Date(t.dueAt).toISOString() : null,
+    ...(Number.isInteger(t?.durationMin) && t.durationMin > 0 ? { durationMin: t.durationMin } : {}),
   }))
   const data = await callAi(checkUrl(), {
     tasks: rows,
@@ -179,6 +180,10 @@ function sanitizeTasks(list) {
         repeatDays,
         reminders,
         categoryName: t.categoryName ? String(t.categoryName).trim() : null,
+        // Độ dài khi người dùng nói rõ khung giờ ("từ 8h đến 10h")
+        ...(Number.isInteger(t.durationMin) && t.durationMin > 0 && t.durationMin <= 1440
+          ? { durationMin: t.durationMin }
+          : {}),
         // Giờ này do người dùng nói ra hay luật tự điền — trợ lý hội thoại chỉ
         // hỏi lại "mấy giờ?" khi là 'default' (xem src/lib/taskDialogue.js).
         timeSource: ['clock', 'period', 'default'].includes(t.timeSource) ? t.timeSource : null,

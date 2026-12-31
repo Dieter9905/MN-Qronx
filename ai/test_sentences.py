@@ -133,6 +133,16 @@ CASES = [
     ("2 tháng 9 lúc 8h đi chơi", {"titles": ["Đi chơi"], "times": ["02/09 08:00"]}),
     ("đóng tiền điện tháng 5", {"count": 1, "titles": ["Đóng tiền điện tháng 5"]}),
     ("ôn bài giữa tuần 3 của môn triết", {"count": 1}),
+    ("mai làm việc trong khung giờ 5h tới 9h",
+     {"titles": ["Làm việc"], "times": ["02/06 05:00"], "dur": [240]}),
+    ("mai học từ 8h đến 10h30", {"titles": ["Học"], "times": ["02/06 08:00"], "dur": [150]}),
+    ("họp 2h đến 4h chiều mai", {"titles": ["Họp"], "times": ["02/06 14:00"], "dur": [120]}),
+    ("tối từ 8h đến 10h đọc sách", {"titles": ["Đọc sách"], "times": ["01/06 20:00"], "dur": [120]}),
+    ("mai 14:00-16:00 đi làm thêm", {"titles": ["Đi làm thêm"], "times": ["02/06 14:00"], "dur": [120]}),
+    ("trực từ 10h tối đến 6h sáng", {"titles": ["Trực"], "times": ["01/06 22:00"], "dur": [480]}),
+    ("mai 11h đến 1h đi ăn cưới", {"titles": ["Đi ăn cưới"], "times": ["02/06 11:00"], "dur": [120]}),
+    ("mai 8h học toán từ 9h đến 11h học lý", {"count": 2}),
+    ("đi từ 5-10 phút", {"count": 1, "dur": [None]}),
     ("mai đau bụng nên nghỉ, 4h chiều đi khám",
      {"count": 1, "cons": ["sick"], "times": ["02/06 16:00"]}),
 ]
@@ -162,6 +172,10 @@ def check_case(text, exp):
         got = [fmt(t["dueAt"]) for t in tasks]
         if got[:len(exp["times"])] != exp["times"]:
             errs.append(f"thời điểm {got} ≠ {exp['times']}")
+    if "dur" in exp:
+        got = [t.get("durationMin") for t in tasks]
+        if got[:len(exp["dur"])] != exp["dur"]:
+            errs.append(f"độ dài {got} ≠ {exp['dur']}")
     if "cons" in exp:
         got = [c["kind"] for c in cons]
         if got[:len(exp["cons"])] != exp["cons"] or (not exp["cons"] and got):

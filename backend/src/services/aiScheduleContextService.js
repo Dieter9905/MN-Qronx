@@ -39,6 +39,14 @@ function atClock(isoDay, hhmm) {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
+/** Task không có cột độ dài: đọc lại từ mô tả "Khung giờ: 08:00 – 10:00". */
+export function durationFromDescription(description) {
+  const m = /Khung giờ:\s*(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/.exec(description || '')
+  if (!m) return null
+  const minutes = Number(m[3]) * 60 + Number(m[4]) - (Number(m[1]) * 60 + Number(m[2]))
+  return minutes > 0 ? minutes : minutes + 1440
+}
+
 /** Các không gian người dùng là thành viên (để lấy TKB của lớp họ đang học). */
 async function memberWorkspaceIds(userId) {
   const rows = await prisma.workspaceMember.findMany({
@@ -94,7 +102,7 @@ export async function buildScheduleContext(userId, now = new Date()) {
         status: { in: ['TODO', 'IN_PROGRESS'] },
         dueAt: { gte: from, lte: to },
       },
-      select: { taskId: true, title: true, dueAt: true, priority: true },
+      select: { taskId: true, title: true, dueAt: true, priority: true, description: true },
       orderBy: { dueAt: 'asc' },
       take: MAX_TASKS,
     }),
@@ -135,6 +143,7 @@ export async function buildScheduleContext(userId, now = new Date()) {
     title: t.title,
     dueAt: t.dueAt.toISOString(),
     priority: t.priority,
+    durationMin: durationFromDescription(t.description),
   }))
 
   return { busy, existing }

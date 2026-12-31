@@ -510,6 +510,11 @@ export default function QuickCapture({ onClose, onCreated }) {
                             <span className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOT[tk.priority] || 'bg-room-sage'}`} aria-hidden="true" />
                             {PRIORITY_LABEL[tk.priority] || tk.priority}
                           </span>
+                          {tk.durationMin > 0 && tk.dueAt && (
+                            <span>
+                              🕒 {formatClock(tk.dueAt)}–{formatClock(new Date(new Date(tk.dueAt).getTime() + tk.durationMin * 60000))}
+                            </span>
+                          )}
                           {tk.reminders?.length > 0 && <span>🔔 {tk.reminders.length} nhắc nhở</span>}
                           {tk.repeatType !== 'NONE' && (
                             <span>🔄 {repeatOptions.find((r) => r.value === tk.repeatType)?.label}</span>

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import config from '../src/config/index.js'
 import { parseTasks, analyzeTasks } from '../src/services/aiService.js'
+import { durationFromDescription } from '../src/services/aiScheduleContextService.js'
 
 /**
  * Backend chỉ là proxy mỏng tới AI tự host (xem thư mục ai/):
@@ -45,6 +46,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
   config.ai.inferUrl = ORIGINAL_URL
   config.ai.apiKey = ORIGINAL_KEY
+})
+
+describe('khung giờ', () => {
+  it('giữ durationMin và đọc lại được từ mô tả việc đã lưu', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => okResponse([baseTask({ durationMin: 240 })])))
+    expect((await parseTasks('làm việc từ 5h đến 9h'))[0].durationMin).toBe(240)
+    expect(durationFromDescription('Khung giờ: 05:00 – 09:00')).toBe(240)
+    expect(durationFromDescription('Khung giờ: 22:00 – 06:00')).toBe(480)
+    expect(durationFromDescription('ghi chú thường')).toBeNull()
+  })
 })
 
 describe('parseTasks — gọi AI tự host', () => {
