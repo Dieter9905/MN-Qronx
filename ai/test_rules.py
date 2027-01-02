@@ -385,6 +385,19 @@ check("'lên lịch họp team' vẫn là một việc", len(t) == 1 and "họp 
 
 # ─────────────────────────────────────────────────────────────────
 print()
+
+print()
+print("Câu kể việc có GIỜ CỤ THỂ không được hiểu thành câu hỏi lịch")
+# Ảnh người dùng gửi: "ngồi code từ 11h tới 12h, nhắc tôi khi nào gần tới 12h"
+# bị trả về danh sách lịch, vì chữ "khi nào" làm câu bị tính là câu hỏi.
+t = rule_parse("bây giờ tôi muốn ngồi code từ 11h tới 12h", now=NOW)
+check("bỏ trạng ngữ đầu câu: chỉ còn tên việc",
+      bool(t) and t[0]["title"] == "Ngồi code", str(t))
+check("khung giờ 11h-12h thành thời lượng 60 phút",
+      bool(t) and t[0].get("durationMin") == 60 and t[0]["dueAt"][11:16] == "11:00", str(t))
+t = rule_parse("giờ họp team 9h", now=NOW)
+check("'giờ' đứng một mình vẫn là danh từ, không bị bóc",
+      bool(t) and "iờ họp team" in t[0]["title"], str(t))
 print("Gõ KHÔNG DẤU: 'toi' là 'tôi', 'sang' là 'sang ngày' — đừng đoán thành buổi")
 # Người dùng chụp màn hình gửi về: "sang ngày 4/1 đi" ra việc "Đi" lúc 08:00 SA,
 # vì "sang" bị đọc thành "sáng". Cùng họ lỗi với "toi" bị đọc thành "tối".

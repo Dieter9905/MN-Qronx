@@ -173,6 +173,14 @@ res = serve.parse_pipeline("mai 7h tập gym, 9h họp team")
 ok(res["intent"] == "task" and len(res["tasks"]) == 2,
    "luật ra 2 việc có giờ rõ ⇒ vẫn là câu kể việc dù model nói 'ask'", res["intent"])
 
+reset({"ngồi code": task("ask")})
+res = serve.parse_pipeline("bây giờ tôi muốn ngồi code từ 11h tới 12h, nhắc tôi khi nào gần tới 12h thì ngừng")
+ok(res["intent"] == "task" and res["tasks"],
+   "có GIỜ CỤ THỂ thì dù câu chứa 'khi nào' vẫn là việc, không phải hỏi lịch",
+   (res["intent"], [t["title"] for t in res["tasks"]]))
+ok(any(t["title"] == "Ngồi code" for t in res["tasks"]),
+   "tiêu đề bỏ được trạng ngữ đầu câu", [t["title"] for t in res["tasks"]])
+
 reset({"hôm nay": task("ask")})
 res = serve.parse_pipeline("hôm nay tôi có việc gì không?")
 ok(res["intent"] == "ask" and res["tasks"] == [],

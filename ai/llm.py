@@ -208,9 +208,21 @@ def told_a_task(text, rule_tasks=()):
     KHÔNG dùng cho 'edit'/'done'/'delete' — câu sửa việc cũng có giờ.
     """
     rule_tasks = list(rule_tasks or ())
-    if not rule_tasks or looks_like_question(text):
+    if not rule_tasks:
         return False
-    if any(t.get("timeSource") in ("clock", "period") for t in rule_tasks):
+    # Hỏi kiến thức / nhờ làm hộ thì thôi, dù câu có giờ
+    if _OFFSCOPE_Q_RX.search(_norm(text)):
+        return False
+    # GIỜ CỤ THỂ người dùng tự nói thắng mọi chữ để hỏi. "ngồi code từ 11h tới
+    # 12h, nhắc tôi khi nào gần 12h" có chữ "khi nào" nên bị tính là câu hỏi,
+    # model gán "ask", rồi backend trả về danh sách lịch thay vì ghi việc.
+    # Không ai nói "từ 11h tới 12h" khi đi hỏi lịch của mình — mà hỏi lịch thật
+    # thì backend đã chặn trước bằng SCHEDULE_QUESTION_RX.
+    if any(t.get("timeSource") == "clock" for t in rule_tasks):
+        return True
+    if looks_like_question(text):
+        return False
+    if any(t.get("timeSource") == "period" for t in rule_tasks):
         return True
     return len(set(_ACTION_RX.findall(_norm(text)))) >= 2
 

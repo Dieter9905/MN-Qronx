@@ -688,6 +688,13 @@ def _clean_title(clause, spans):
         # Từ chỉ buổi ở ĐẦU câu ("Trưa nay…", "Chiều có…", "Tối ăn…")
         s = re.sub(r"^(?:buổi|buỗi)\s+|^(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem|khuya)\b",
                    " ", s, flags=re.I).strip()
+        # Trạng ngữ thời gian ở ĐẦU câu, đứng TRƯỚC cả chủ ngữ nên luật bóc chủ
+        # ngữ ngay dưới không với tới: "bây giờ tôi muốn ngồi code" → "ngồi code".
+        # Chỉ nhận dạng NHIỀU CHỮ; "giờ" đứng một mình thì bỏ qua vì nó còn là
+        # danh từ ("giờ họp team 9h" phải giữ nguyên chữ "giờ").
+        s = re.sub(r"^(?:bây giờ|bay gio|hiện giờ|hien gio|hiện tại|hien tai"
+                   r"|lát nữa|lat nua|chút nữa|chut nua|tí nữa|ti nua)\b",
+                   " ", s, flags=re.I).strip()
         # Chủ ngữ ("tôi đi ăn trưa" → "đi ăn trưa", bỏ cả "chúng tôi sẽ")
         s = re.sub(r"^(?:chúng tôi|chung toi|tôi|toi|em|mình|minh|bạn|ban|chúng ta|chung ta|anh|chị|chi)\b"
                    r"(?:\s+(?:sẽ|se|cần|can|phải|phai|muốn|muon|đi|di))?", " ", s, flags=re.I).strip()
@@ -702,6 +709,14 @@ def _clean_title(clause, spans):
         s = re.sub(r"^(?:với|voi)(?![a-zà-ỹ0-9])\s*", " ", s, flags=re.I).strip()
         if s == prev:
             break
+    # Chỉ thị nhắc dạng "…, nhắc tôi khi nào gần tới 12h thì ngừng": mốc nhắc
+    # đã được rút ra (hoặc không rút được vì cách nói quá tự do) — đằng nào nó
+    # cũng KHÔNG phải tên việc. Trước đây cả cụm dính vào tiêu đề, ra
+    # "Ngồi code nhắc tôi khi nào gần tới thì ngừng".
+    # Đòi có "tôi/mình/me" ngay sau để không lẹm vào tên việc thật
+    # ("gọi nhắc khách hàng" phải giữ nguyên).
+    s = re.sub(r"[,;]?\s*\b(?:nhắc|nhac|remind)\s+(?:tôi|toi|mình|minh|me)\b.*$",
+               " ", s, flags=re.I)
     # Ưu tiên / lặp lại / kiểu nhắc — phải bỏ khỏi tiêu đề. "chưa gấp", "bình
     # thường", "báo thức đúng giờ" có trong bộ sinh nhãn nên chắc chắn gặp.
     # "hằng ngày" (hằng) là cách viết người dùng rất hay dùng — thiếu thì tiêu đề
