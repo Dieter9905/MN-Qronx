@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Brain, PaperPlaneTilt, Sparkle, Trash, Plus, CheckCircle } from '@phosphor-icons/react'
 import { useToast } from './common/Toast'
-import { createTask, getAllTasks, completeTask, deleteTask } from '../services/taskService'
+import { createTask, getAllTasks, completeTask, deleteTask, rescheduleTask } from '../services/taskService'
 import { TASK_COMMAND, detectTaskCommand, findTaskMatches, doneMessage, noMatchMessage, normalizeText } from '../lib/aiCommand'
 import { loadChatMessages, saveChatMessages, clearChatMessages, lastMentionedFrom } from '../lib/chatHistory'
 import { getCategories } from '../services/categoryService'
@@ -138,10 +138,14 @@ export default function AiTaskChat({ onTasksCreated }) {
   // Để ở ref chứ không ở state vì nó chỉ là dữ liệu làm việc, không ảnh hưởng
   // render — và phải đọc được ngay trong cùng một lượt bấm nút.
   const dialogRef = useRef({})
+  // Câu hỏi trợ lý vừa hỏi và đang chờ trả lời ({kind:'edit', target}).
+  // Thiếu nó thì "sang ngày 4/1 đi" tới như một câu mới và bị ghi thành việc.
+  const awaitingRef = useRef(null)
 
   const clearChat = () => {
     clearChatMessages()
     lastMentionedRef.current = null
+    awaitingRef.current = null
     setMessages([{ id: Date.now(), role: 'bot', text: WELCOME_TEXT }])
     toast.success('Đã xoá hội thoại')
   }
@@ -171,18 +175,26 @@ export default function AiTaskChat({ onTasksCreated }) {
     }
     const tasks = res.data?.items || []
     const { candidates, confident } = findTaskMatches(cmd.target, tasks, {
-      openOnly: cmd.intent === TASK_COMMAND.COMPLETE,
+      openOnly: cmd.intent !== TASK_COMMAND.DELETE,
       lastTask: lastMentionedRef.current,
     })
     if (!candidates.length) {
       pushMsg({ role: 'bot', text: noMatchMessage(cmd.intent, shown) })
       return
     }
-    const verb = cmd.intent === TASK_COMMAND.DELETE ? 'xóa' : 'đánh dấu hoàn thành'
+    const when = cmd.dueAt
+      ? new Date(cmd.dueAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      : ''
+    const verb =
+      cmd.intent === TASK_COMMAND.DELETE ? 'xóa'
+        : cmd.intent === TASK_COMMAND.RESCHEDULE ? `đổi sang ${when}`
+          : 'đánh dấu hoàn thành'
     const text = confident
       ? cmd.intent === TASK_COMMAND.DELETE
         ? 'Bạn chắc muốn xóa việc này chứ? Xóa rồi không khôi phục được.'
-        : 'Tôi hiểu là bạn muốn đánh dấu hoàn thành việc này. Bấm xác nhận nhé.'
+        : cmd.intent === TASK_COMMAND.RESCHEDULE
+          ? `Đổi việc này sang ${when} nhé? Bấm xác nhận giúp tôi.`
+          : 'Tôi hiểu là bạn muốn đánh dấu hoàn thành việc này. Bấm xác nhận nhé.'
       : `Có ${candidates.length} việc khớp với “${shown}”. Bạn muốn ${verb} việc nào?`
     pushMsg({
       role: 'bot',
@@ -191,6 +203,7 @@ export default function AiTaskChat({ onTasksCreated }) {
         intent: cmd.intent,
         candidates: confident ? [candidates[0]] : candidates,
         resolved: false,
+        ...(cmd.dueAt ? { dueAt: cmd.dueAt } : {}),
       },
     })
   }
@@ -200,11 +213,15 @@ export default function AiTaskChat({ onTasksCreated }) {
     const intent = msg?.command?.intent
     if (!intent) return
     setBusy(true)
-    const res = intent === TASK_COMMAND.DELETE ? await deleteTask(task.id) : await completeTask(task.id)
+    let res
+    if (intent === TASK_COMMAND.DELETE) res = await deleteTask(task.id)
+    else if (intent === TASK_COMMAND.RESCHEDULE) res = await rescheduleTask(task.id, msg.command.dueAt)
+    else res = await completeTask(task.id)
     setBusy(false)
     if (!res.success) {
+      const verb = intent === TASK_COMMAND.DELETE ? 'xóa' : intent === TASK_COMMAND.RESCHEDULE ? 'đổi giờ' : 'hoàn thành'
       toast.error(res.message || 'Không thực hiện được')
-      pushMsg({ role: 'bot', text: `Không ${intent === TASK_COMMAND.DELETE ? 'xóa' : 'hoàn thành'} được “${task.title}”: ${res.message || 'lỗi không rõ'}.` })
+      pushMsg({ role: 'bot', text: `Không ${verb} được “${task.title}”: ${res.message || 'lỗi không rõ'}.` })
       return
     }
     setMessages((ms) =>
@@ -249,8 +266,14 @@ export default function AiTaskChat({ onTasksCreated }) {
     const patch = {}
     if (change.dueAt) {
       const next = toLocalInputValue(change.dueAt)
-      // chỉ nói giờ thì giữ ngày đang có của thẻ
-      patch.dueAtLocal = change.hasDate || !card.dueAtLocal ? next : card.dueAtLocal.slice(0, 11) + next.slice(11)
+      const cur = card.dueAtLocal
+      // Người dùng nói gì thì đổi nấy, phần không nói thì GIỮ NGUYÊN:
+      //   "đổi sang 10h"      → đổi giờ, giữ ngày
+      //   "sang ngày 4/1 đi"  → đổi ngày, giữ giờ
+      //   "10h ngày 4/1"      → đổi cả hai
+      if (!cur || (change.hasDate && change.hasTime)) patch.dueAtLocal = next
+      else if (change.hasDate) patch.dueAtLocal = next.slice(0, 11) + cur.slice(11)
+      else patch.dueAtLocal = cur.slice(0, 11) + next.slice(11)
     }
     if (change.priority) patch.priority = change.priority
     if (change.repeatType) Object.assign(patch, { repeatType: change.repeatType, repeatDays: change.repeatDays || [] })
@@ -276,6 +299,10 @@ export default function AiTaskChat({ onTasksCreated }) {
     const prev = [...messages].reverse().find((m) => m.role === 'user')?.text || ''
     pushMsg({ role: 'user', text })
     const pending = lastPending()
+
+    // Câu hỏi trợ lý đang treo — lấy ra rồi xoá ngay, chỉ dùng cho ĐÚNG lượt này
+    const awaiting = awaitingRef.current
+    awaitingRef.current = null
 
     // Đang chờ tên việc cho câu sửa trước đó
     const waiting = pendingChangeRef.current
@@ -303,7 +330,7 @@ export default function AiTaskChat({ onTasksCreated }) {
     setBusy(true)
     let res
     try {
-      res = await fetchAIAnalyze(text, { draft: pending?.tasks.map((t) => t.title) || [], prev })
+      res = await fetchAIAnalyze(text, { draft: pending?.tasks.map((t) => t.title) || [], prev, awaiting })
     } catch (err) {
       pushMsg({ role: 'bot', text: `Tôi chưa đọc được câu này (${err.message}). Bạn gửi lại giúp nhé.` })
       return
@@ -312,11 +339,27 @@ export default function AiTaskChat({ onTasksCreated }) {
     }
     setSource(res.source)
 
-    if (res.intent === 'edit' && res.change && pending) {
-      const index = matchCard(res.target || text, pending.tasks)
-      if (index >= 0) applyChange(pending, index, res.change)
-      else askWhichCard(pending, res.change)
-      return
+    // Trợ lý vừa hỏi lại ⇒ nhớ để lượt sau biết đây là câu trả lời
+    if (res.awaiting) awaitingRef.current = res.awaiting
+
+    if (res.intent === 'edit' && res.change) {
+      if (pending) {
+        const index = matchCard(res.target || text, pending.tasks)
+        if (index >= 0) applyChange(pending, index, res.change)
+        else askWhichCard(pending, res.change)
+        return
+      }
+      // Không có bản nháp nào ⇒ đang sửa một việc ĐÃ LƯU. Không tự sửa CSDL:
+      // tìm việc khớp rồi đưa thẻ xác nhận, y như khi xoá.
+      if (res.change.dueAt) {
+        const target = normalizeText(res.target || awaiting?.target || '')
+        await runCommand(
+          { intent: TASK_COMMAND.RESCHEDULE, target, rawTarget: res.target || awaiting?.target,
+            deictic: !target, dueAt: res.change.dueAt },
+          text,
+        )
+        return
+      }
     }
     // "xóa / xong": lệnh rõ chữ hoặc ý AI hiểu được — việc đang soạn thì bỏ khỏi bản nháp
     const intent = command?.intent

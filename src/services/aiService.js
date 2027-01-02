@@ -8,9 +8,11 @@ import api from './apiClient'
  *   dùng bộ luật (khung tự phân tích khi đang gõ: cần trả lời tức thì, không
  *   chờ model vài giây trên CPU)
  */
-export async function fetchAIAnalyze(text, { ai = true, draft = [], prev = '' } = {}) {
+export async function fetchAIAnalyze(text, { ai = true, draft = [], prev = '', awaiting = null } = {}) {
   const res = await api('POST', '/ai/analyze', {
-    body: { text, draft, prev, useAi: ai },
+    // `awaiting`: câu hỏi trợ lý đang treo từ lượt trước ({kind:'edit',target}).
+    // Gửi lại thì máy chủ mới biết câu này là CÂU TRẢ LỜI chứ không phải việc mới.
+    body: { text, draft, prev, useAi: ai, ...(awaiting ? { awaiting } : {}) },
   })
   if (!res.success) {
     const err = new Error(res.message || 'Dịch vụ AI lỗi')
@@ -23,6 +25,8 @@ export async function fetchAIAnalyze(text, { ai = true, draft = [], prev = '' } 
     reply: typeof d.reply === 'string' ? d.reply : '',
     intent: d.intent || '',
     target: typeof d.target === 'string' ? d.target : '',
+    // Trợ lý vừa hỏi lại và đang chờ trả lời — gửi kèm ở lượt sau
+    awaiting: d.awaiting && typeof d.awaiting.kind === 'string' ? d.awaiting : null,
     change: d.change || null,
     // Câu không giống việc: hỏi lại trước khi tạo
     confirm: typeof d.confirm === 'string' ? d.confirm : '',

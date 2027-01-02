@@ -136,6 +136,34 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
   // useAi:false ⇒ ép đường CHỈ-LUẬT, nên ca này cho kết quả như nhau dù Ollama
   // có đang chạy hay không. Đừng bỏ cờ đó: có model thì model phân loại câu và
   // `confirm` không còn xuất hiện.
+  it('nhớ câu hỏi đang treo: câu sau là CÂU TRẢ LỜI, không phải việc mới', async () => {
+    // Trợ lý hỏi "đổi sang lúc nào?" rồi người dùng đáp "sang ngày mai đi".
+    // Thiếu `awaiting` thì câu đáp tới như câu mới và bị ghi thành một việc —
+    // đúng lỗi người dùng chụp màn hình gửi về (việc tên "Đi", 08:00 SA).
+    const d = await say({ text: 'sang ngày mai đi', awaiting: { kind: 'edit', target: 'Họp team' } })
+    expect(d.tasks).toEqual([])
+    expect(d.intent).toBe('edit')
+    expect(d.target).toBe('Họp team')
+    // Chỉ nói NGÀY, không nói giờ ⇒ web đổi ngày và giữ nguyên giờ cũ
+    expect(d.change.hasDate).toBe(true)
+    expect(d.change.hasTime).toBe(false)
+    expect(d.change.dueAt).toBeTruthy()
+  })
+
+  it('chỉ nói giờ thì hasTime, không có hasDate', async () => {
+    const d = await say({ text: 'đổi sang 10h', awaiting: { kind: 'edit', target: 'Họp team' } })
+    expect(d.intent).toBe('edit')
+    expect(vnClock(d.change.dueAt)).toBe('10:00')
+    expect(d.change.hasTime).toBe(true)
+    expect(d.change.hasDate).toBe(false)
+  })
+
+  it('đang treo câu hỏi nhưng người dùng đổi chuyện: không ép thành câu trả lời', async () => {
+    const d = await say({ text: 'chào bạn', awaiting: { kind: 'edit', target: 'Họp team' } })
+    expect(d.intent).toBe('chat')
+    expect(d.change).toBeUndefined()
+  })
+
   it('chỉ có luật: câu hỏi không thành việc; câu mơ hồ thì hỏi lại', async () => {
     const q = await say({ text: 'thủ đô nước Pháp là gì', useAi: false })
     expect(q.tasks).toEqual([])

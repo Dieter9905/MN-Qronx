@@ -39,14 +39,19 @@ async function readChange(text, rules) {
   const t = read?.tasks[0]
   if (!t) return null
   const change = {}
-  if (t.timeSource !== 'default') change.dueAt = t.dueAt
+  // Người dùng có thể chỉ nói NGÀY ("sang ngày 4/1"), chỉ nói GIỜ ("đổi sang
+  // 10h"), hoặc cả hai. Trả riêng hai cờ để web biết phần nào được thay, phần
+  // nào giữ nguyên — trước đây chỉ nhận khi có GIỜ nên câu chỉ có ngày bị bỏ.
+  const hasTime = t.timeSource !== 'default'
+  const hasDate = DATE_RX.test(text)
+  if (hasTime || hasDate) change.dueAt = t.dueAt
   if (t.priority && t.priority !== 'MEDIUM') change.priority = t.priority
   if (t.repeatType && t.repeatType !== 'NONE') Object.assign(change, { repeatType: t.repeatType, repeatDays: t.repeatDays })
   if (t.reminders?.length) {
     const due = new Date(t.dueAt).getTime()
     change.reminderOffsets = t.reminders.map((r) => Math.round((new Date(r.remindAt).getTime() - due) / 60000))
   }
-  return Object.keys(change).length ? { ...change, hasDate: DATE_RX.test(text) } : null
+  return Object.keys(change).length ? { ...change, hasDate, hasTime } : null
 }
 
 /**
@@ -69,10 +74,25 @@ export async function analyzeTasks(req, res, next) {
     // Web gửi useAi:false khi tự phân tích lúc người dùng đang gõ — cần trả lời
     // tức thì nên chỉ chạy parser luật, không chờ model vài giây.
     const useAi = req.body?.useAi !== false
+    // Câu hỏi trợ lý ĐANG TREO từ lượt trước, do web gửi lại:
+    //   { kind: 'edit', target: '<tên việc>' }
+    // Thiếu nó thì câu trả lời ("sang ngày 4/1 đi") tới như một câu mới toanh và
+    // bị hiểu thành việc cần ghi — đúng lỗi người dùng chụp màn hình gửi về.
+    const awaiting = req.body?.awaiting
     const answer = (data) => success(res, 200, 'Thao tác thành công', { tasks: [], source: 'rules', ...data })
 
     // Chào hỏi, cảm ơn… trả lời tại chỗ: không tốn lượt, không gọi gì — và vẫn
     // trả lời được khi dịch vụ phân tích đang sập.
+    // ĐANG CHỜ người dùng cho giờ/ngày của một việc: câu này là CÂU TRẢ LỜI,
+    // không phải việc mới. Đọc bằng luật (model không bao giờ tính giờ).
+    if (awaiting?.kind === 'edit') {
+      const change = await readChange(text, null)
+      if (change) {
+        return answer({ intent: 'edit', target: String(awaiting.target || '').slice(0, 200), change })
+      }
+      // Không đọc ra mốc nào ⇒ người dùng đã đổi ý sang chuyện khác, xử như thường
+    }
+
     const canned = localReply(text)
     if (canned) return answer({ intent: 'chat', reply: canned })
 
@@ -104,7 +124,14 @@ export async function analyzeTasks(req, res, next) {
       if (result.intent === 'edit') {
         const change = await readChange(text, result)
         if (change) return answer({ ...base, target: result.target, change })
-        return answer({ ...base, target: result.target, reply: 'Bạn muốn đổi việc đó sang lúc nào?' })
+        // Không có mốc nào trong câu ⇒ HỎI LẠI, và nói cho web biết là đang chờ
+        // trả lời, để lượt sau nó gửi kèm `awaiting` (xem ở trên).
+        return answer({
+          ...base,
+          target: result.target,
+          reply: 'Bạn muốn đổi việc đó sang lúc nào?',
+          awaiting: { kind: 'edit', target: result.target },
+        })
       }
       return answer({ ...base, reply: result.reply || OFF_TOPIC_REPLY })
     }

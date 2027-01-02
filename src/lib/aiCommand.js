@@ -14,6 +14,9 @@
 export const TASK_COMMAND = {
   COMPLETE: 'COMPLETE',
   DELETE: 'DELETE',
+  // Đổi giờ/ngày một việc ĐÃ LƯU. Không có mẫu câu riêng để nhận dạng: loại này
+  // chỉ sinh ra khi trợ lý hiểu được ý "đổi" và đọc được mốc giờ mới.
+  RESCHEDULE: 'RESCHEDULE',
 }
 
 // Bỏ dấu tiếng Việt để so khớp không phân biệt dấu ("hoa don" khớp "Hóa đơn")
@@ -235,17 +238,22 @@ export function findTaskMatches(target, tasks, opts = {}) {
 }
 
 /** Câu trả lời khi không tìm thấy việc nào khớp. */
+const VERB = {
+  [TASK_COMMAND.DELETE]: 'xóa',
+  [TASK_COMMAND.COMPLETE]: 'đánh dấu hoàn thành',
+  [TASK_COMMAND.RESCHEDULE]: 'đổi giờ',
+}
+
 export function noMatchMessage(intent, shown) {
   const name = shown ? `“${shown}”` : 'việc bạn vừa nhắc'
-  const verb = intent === TASK_COMMAND.DELETE ? 'xóa' : 'đánh dấu hoàn thành'
-  return `Tôi không tìm thấy công việc nào khớp với ${name} để ${verb}. Bạn thử gõ sát tên hơn, ví dụ “xóa việc Đi siêu thị”.`
+  return `Tôi không tìm thấy công việc nào khớp với ${name} để ${VERB[intent] || 'xử lý'}. Bạn thử gõ sát tên hơn, ví dụ “xóa việc Đi siêu thị”.`
 }
 
 /** Câu xác nhận sau khi đã thực hiện xong. */
 export function doneMessage(intent, task) {
-  return intent === TASK_COMMAND.DELETE
-    ? `Đã xóa công việc “${task.title}”.`
-    : `Đã đánh dấu hoàn thành “${task.title}” ✅`
+  if (intent === TASK_COMMAND.DELETE) return `Đã xóa công việc “${task.title}”.`
+  if (intent === TASK_COMMAND.RESCHEDULE) return `Đã đổi giờ “${task.title}”.`
+  return `Đã đánh dấu hoàn thành “${task.title}” ✅`
 }
 
 export default {
