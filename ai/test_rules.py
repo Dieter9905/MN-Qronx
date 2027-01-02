@@ -383,6 +383,27 @@ check("việc chưa có giờ được xếp TRƯỚC giờ đón: 21:00 · 20:0
 t = rule_parse("lên lịch họp team 9h", now=EVE.replace(hour=7))
 check("'lên lịch họp team' vẫn là một việc", len(t) == 1 and "họp team" in t[0]["title"].lower(), str(t))
 
+# ─────────────────────────────────────────────────────────────────
+print()
+print("Gõ KHÔNG DẤU: 'toi' là 'tôi', 'sang' là 'sang ngày' — đừng đoán thành buổi")
+# Người dùng chụp màn hình gửi về: "sang ngày 4/1 đi" ra việc "Đi" lúc 08:00 SA,
+# vì "sang" bị đọc thành "sáng". Cùng họ lỗi với "toi" bị đọc thành "tối".
+for text in ("sang ngay 4/1 di", "sang ngày 4/1 đi"):
+    t = rule_parse(text, now=NOW)
+    check(f"'{text}' không tự nhận buổi sáng",
+          bool(t) and t[0]["timeSource"] == "default", str(t))
+t = rule_parse("toi di lam", now=NOW)
+check("'toi di lam' không tự nhận 20:00 (toi = tôi)",
+      bool(t) and t[0]["timeSource"] == "default", str(t))
+
+# Dạng rõ nghĩa thì VẪN phải nhận đúng buổi
+for text, hh in (("toi nay di an", "20:00"), ("buoi toi di an", "20:00"),
+                 ("buoi sang di hoc", "08:00"), ("tối nay đi ăn", "20:00"),
+                 ("sáng mai đi học", "08:00")):
+    t = rule_parse(text, now=NOW)
+    check(f"'{text}' vẫn ra {hh}",
+          bool(t) and t[0]["dueAt"][11:16] == hh and t[0]["timeSource"] == "period", str(t))
+
 print()
 if FAILED:
     print(f"❌ {len(FAILED)} kiểm tra KHÔNG đạt: " + "; ".join(FAILED))

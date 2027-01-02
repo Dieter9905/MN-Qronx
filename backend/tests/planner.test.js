@@ -110,24 +110,34 @@ describe('Kế hoạch tuần — luật xếp việc', () => {
     expect(plan.summary.overdueCount).toBe(2)
   })
 
-  it('không bao giờ vượt quá số việc mỗi ngày, và cảnh báo cả việc bị đẩy sang ngày sau', () => {
+  it('ngày quá tải thì NÓI RA, không đẩy việc sang ngày khác', () => {
     // 25 việc đều đến hạn hôm nay 23:00, mỗi ngày chỉ làm được 3
     const many = Array.from({ length: 25 }, (_, i) => task(i + 1, `Việc ${i + 1}`, dueVn(0, 23)))
     const plan = planWeek({ tasks: many, capacity: 3, now: NOW })
-    plan.days.forEach((day) => {
-      expect(day.items.length).toBeLessThanOrEqual(3)
-      expect(day.load).toBe(day.items.length)
+
+    // Cùng hạn hôm nay ⇒ nằm HẾT ở cột hôm nay, không rải ra 7 ngày.
+    // Đây là điểm đổi so với bản cũ: thà một cột dài còn hơn để người dùng thấy
+    // việc hạn hôm nay nằm ở cột thứ Năm.
+    expect(plan.days[0].items).toHaveLength(25)
+    expect(plan.days[0].load).toBe(25)
+    expect(plan.days[0].over).toBe(22)
+    plan.days.slice(1).forEach((day) => {
+      expect(day.items).toHaveLength(0)
+      expect(day.over).toBe(0)
     })
-    // 7 ngày × 3 chỗ = 21 việc xếp được, 4 việc không còn chỗ nào trong tuần
-    expect(plan.summary.planned).toBe(21)
-    expect(plan.atRisk.filter((r) => r.plannedFor === null)).toHaveLength(4)
-    // 18 việc còn lại tuy có chỗ nhưng bị đẩy sang ngày sau hạn → phải được nói trước
+
+    // Mọi việc đều có cột của nó — không việc nào bị bỏ ra ngoài kế hoạch
+    expect(plan.summary.planned).toBe(25)
+    expect(plan.atRisk.every((r) => r.plannedFor !== null)).toBe(true)
+    // 3 việc đầu làm được, 22 việc sau vượt sức chứa → phải được nói trước
     expect(plan.atRisk).toHaveLength(22)
-    expect(plan.atRisk.filter((r) => r.willBeLateDays > 0)).toHaveLength(22)
+    expect(plan.days[0].items.filter((i) => i.overCapacity)).toHaveLength(22)
+    expect(plan.days[0].items.slice(0, 3).every((i) => !i.overCapacity)).toBe(true)
     expect(plan.summary.overloaded).toBe(true)
+    expect(plan.summary.overloadedDays).toBe(1)
   })
 
-  it('việc xếp được nhưng muộn hơn hạn vẫn bị cảnh báo (không giấu)', () => {
+  it('việc luôn nằm đúng cột ngày đến hạn, dù ngày đó đã quá tải', () => {
     // 4 việc đều đến hạn trong 2 ngày nhưng mỗi ngày chỉ làm được 1 việc
     const tight = [
       task(1, 'Việc 1', dueVn(0)),
@@ -136,23 +146,35 @@ describe('Kế hoạch tuần — luật xếp việc', () => {
       task(4, 'Việc 4', dueVn(1)),
     ]
     const plan = planWeek({ tasks: tight, capacity: 1, now: NOW })
-    expect(plan.days[0].items).toHaveLength(1)
-    expect(plan.days[1].items).toHaveLength(1)
-    // Ngày 0 và 1 mỗi ngày 1 chỗ → 2 việc (hạn ngày 1) bị đẩy sang ngày 2 và 3.
-    // Cộng việc quá hạn từ sáng nay bị đẩy sang mai = 3 việc kết thúc muộn hơn hạn.
-    const scheduledLate = plan.days.flatMap((d) => d.items).filter((i) => i.willBeLateDays > 0)
-    expect(scheduledLate).toHaveLength(3)
-    expect(scheduledLate.every((i) => i.willBeLateDays >= 1)).toBe(true)
-    // Danh sách cảnh báo chỉ gồm rủi ro MỚI do kế hoạch gây ra (2 việc), không lặp
-    // lại việc đã quá hạn từ trước.
+
+    // Hai việc hạn ngày 1 KHÔNG bị đẩy sang ngày 2, 3 như bản cũ
+    expect(plan.days[0].items.map((i) => i.taskId).sort()).toEqual([1, 2])
+    expect(plan.days[1].items.map((i) => i.taskId).sort()).toEqual([3, 4])
+    expect(plan.days[2].items).toHaveLength(0)
+    expect(plan.days[0].over).toBe(1)
+    expect(plan.days[1].over).toBe(1)
+
+    // Mỗi ngày dư 1 việc ⇒ 2 việc bị cảnh báo, và đều nằm đúng ngày hạn của nó
     expect(plan.atRisk).toHaveLength(2)
-    expect(plan.atRisk.every((r) => r.willBeLateDays >= 1)).toBe(true)
     expect(plan.atRisk.every((r) => r.plannedFor !== null)).toBe(true)
+    expect(plan.atRisk.every((r) => r.dayOver === 1)).toBe(true)
     expect(plan.summary.overloaded).toBe(true)
-    // Việc đã quá hạn không lặp lại trong danh sách cảnh báo (đã hiện ở ngày đầu)
-    const overdueIds = plan.days[0].items.filter((i) => i.overdue).map((i) => i.taskId)
-    expect(overdueIds.length).toBeGreaterThan(0)
-    expect(plan.atRisk.map((r) => r.taskId)).not.toContain(overdueIds[0])
+    expect(plan.summary.overloadedDays).toBe(2)
+  })
+
+  it('việc quá hạn dồn về cột Hôm nay, không rải sang ngày sau', () => {
+    const late = [
+      task(1, 'Cũ 1', dueVn(-3)),
+      task(2, 'Cũ 2', dueVn(-2)),
+      task(3, 'Cũ 3', dueVn(-1)),
+    ]
+    const plan = planWeek({ tasks: late, capacity: 1, now: NOW })
+    expect(plan.days[0].items).toHaveLength(3)
+    expect(plan.days[0].items.every((i) => i.overdue)).toBe(true)
+    plan.days.slice(1).forEach((d) => expect(d.items).toHaveLength(0))
+    // Quá hạn lâu nhất lên đầu, và số ngày trễ tính theo hạn của chính nó
+    expect(plan.days[0].items.map((i) => i.taskId)).toEqual([1, 2, 3])
+    expect(plan.days[0].items[0].daysLate).toBeGreaterThanOrEqual(2)
   })
 
   it('việc đầu tiên của mỗi ngày được đánh dấu là việc trọng tâm', () => {
@@ -315,9 +337,11 @@ describe('Kế hoạch tuần qua API', () => {
     expect(data.summary.openCount).toBeGreaterThan(data.summary.seats)
     expect(data.summary.overloaded).toBe(true)
     expect(data.summary.atRiskCount).toBeGreaterThan(0)
-    expect(data.atRisk[0].willBeLateDays).toBeGreaterThan(0)
+    expect(data.summary.overloadedDays).toBeGreaterThan(0)
+    expect(data.atRisk[0].dayOver).toBeGreaterThan(0)
     expect(data.atRisk[0].title).toBeTruthy()
-    // Việc không còn chỗ nào trong tuần được nói rõ là chưa có ngày dự kiến
-    expect(data.atRisk.some((r) => r.plannedFor === null)).toBe(true)
+    // Không còn khái niệm "chưa có ngày dự kiến": mọi việc đều nằm đúng cột
+    // ngày đến hạn của nó, ngày quá tải thì báo bằng dayOver.
+    expect(data.atRisk.every((r) => r.plannedFor !== null)).toBe(true)
   })
 })

@@ -126,15 +126,17 @@ export default function SupportChatPanel({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages.length])
 
-  const pickFiles = async (event) => {
-    const files = Array.from(event.target.files || [])
-    event.target.value = ''
+  /** Nhận ảnh từ BẤT KỲ nguồn nào (bấm nút chọn file, hoặc dán Ctrl+V). */
+  const addImages = async (files) => {
     if (!files.length) return
 
     const room = MAX_PENDING - pending.length
     if (room <= 0) {
       toast.error(`Mỗi tin nhắn gửi được tối đa ${MAX_PENDING} ảnh`)
       return
+    }
+    if (files.length > room) {
+      toast.error(`Chỉ nhận thêm ${room} ảnh nữa (tối đa ${MAX_PENDING} ảnh mỗi tin)`)
     }
 
     setCompressing(true)
@@ -148,6 +150,42 @@ export default function SupportChatPanel({
     }
     setCompressing(false)
     if (added.length) setPending((prev) => [...prev, ...added].slice(0, MAX_PENDING))
+  }
+
+  const pickFiles = async (event) => {
+    const files = Array.from(event.target.files || [])
+    event.target.value = ''
+    await addImages(files)
+  }
+
+  /**
+   * Dán ảnh thẳng từ clipboard (Ctrl+V) — đường nhanh nhất để gửi ảnh chụp màn
+   * hình: bấm PrtSc hoặc Win+Shift+S rồi dán luôn, không phải lưu ra file.
+   *
+   * Chỉ chặn sự kiện khi clipboard THẬT SỰ có ảnh; dán chữ vẫn chạy bình thường.
+   * Ảnh chụp màn hình vào clipboard không có tên file nên trình duyệt đặt là
+   * "image.png" — đặt lại tên kèm thời điểm để người trực CSKH phân biệt được
+   * khi khách dán liền mấy tấm.
+   */
+  const pasteImages = async (event) => {
+    const items = Array.from(event.clipboardData?.items || [])
+    const files = items
+      .filter((it) => it.kind === 'file' && it.type.startsWith('image/'))
+      .map((it) => it.getAsFile())
+      .filter(Boolean)
+    if (!files.length) return
+
+    event.preventDefault()
+    const stamp = new Date().toISOString().slice(11, 19).replace(/:/g, '')
+    await addImages(
+      files.map((f, i) => {
+        const ext = (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')
+        return new File([f], `anh-dan-${stamp}${files.length > 1 ? `-${i + 1}` : ''}.${ext}`, {
+          type: f.type,
+          lastModified: f.lastModified || Date.now(),
+        })
+      })
+    )
   }
 
   const submit = async () => {
@@ -235,7 +273,7 @@ export default function SupportChatPanel({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={compressing || pending.length >= MAX_PENDING}
-          title="Gửi ảnh chụp màn hình"
+          title="Gửi ảnh chụp màn hình (hoặc dán thẳng bằng Ctrl+V)"
           aria-label="Gửi ảnh chụp màn hình"
           className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl transition disabled:opacity-40 ${
             room
@@ -248,6 +286,7 @@ export default function SupportChatPanel({
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={pasteImages}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
@@ -255,7 +294,7 @@ export default function SupportChatPanel({
             }
           }}
           rows={1}
-          placeholder="Nhập nội dung cần hỗ trợ… (Enter để gửi, Shift+Enter xuống dòng)"
+          placeholder="Nhập nội dung cần hỗ trợ… (Enter gửi, Shift+Enter xuống dòng, Ctrl+V dán ảnh)"
           className={
             room
               ? 'max-h-32 min-h-10 flex-1 resize-y rounded-xl bg-room-oat/40 px-3 py-2.5 text-sm font-semibold text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40 placeholder:text-room-ink/60 transition focus:ring-2 focus:ring-room-acorn focus:outline-none'

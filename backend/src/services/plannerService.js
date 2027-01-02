@@ -152,84 +152,75 @@ export function planWeek({ tasks = [], capacity = DEFAULT_CAPACITY, now = new Da
     return Math.min(Math.max(raw, 0), PLAN_DAYS - 1)
   }
 
-  const scheduledDay = new Map()
-  const lastDayIndex = dayList[dayList.length - 1].index
-
-  for (const day of dayList) {
-    const dayStart = addDays(todayStart, day.index)
-    // Việc phải làm TRƯỚC hoặc TRONG ngày này (kể cả việc tồn từ hôm trước).
-    // Hết chỗ thì để ngày sau — luôn xếp sớm nhất có thể, không nhảy cóc.
-    const backlog = ordered.filter(
-      (t) => !scheduledDay.has(t.taskId) && dueIndexOf(t) <= day.index
-    )
-    for (const task of backlog) {
-      if (day.items.length >= capacity) break
-      scheduledDay.set(task.taskId, day.index)
-      const due = new Date(task.dueAt)
-      day.items.push({
-        taskId: task.taskId,
-        title: task.title,
-        priority: task.priority,
-        priorityLabel: PRIORITY_LABELS[task.priority] || task.priority,
-        dueAt: due,
-        overdue: due.getTime() < now.getTime(),
-        daysLate: Math.max(0, Math.floor((now.getTime() - due.getTime()) / 86400000)),
-        // Kế hoạch này xong muộn hơn hạn bao nhiêu ngày (0 = kịp hạn).
-        // So với CUỐI ngày dự kiến làm: dự kiến làm trong ngày nhưng hạn rơi vào
-        // 9 giờ sáng cùng ngày vẫn có thể trễ — nói 0 là nói dối.
-        willBeLateDays: Math.max(
-          0,
-          Math.floor((endOfDay(dayStart).getTime() - due.getTime()) / 86400000)
-        ),
-        categoryName: task.categoryName || null,
-        nagEveryMinutes: task.nagEveryMinutes ?? null,
-        // Việc đầu tiên của ngày là việc quan trọng nhất → gợi ý đặt vào giờ vàng
-        focus: day.items.length === 0,
-      })
-    }
-    day.load = day.items.length
-  }
-
-  // Danh sách "sẽ trễ nếu giữ nhịp này": những việc mà CHÍNH KẾ HOẠCH này làm
-  // chúng trễ hạn — gồm hai loại:
-  //   1. việc xếp được nhưng muộn hơn hạn (hết chỗ ở những ngày sớm hơn)
-  //   2. việc không còn chỗ nào trong cả tuần
-  // Giấu loại 1 đi là tự lừa mình: kế hoạch trông "kín chỗ" mà vẫn trễ hạn.
+  // MỖI VIỆC NẰM ĐÚNG CỘT NGÀY ĐẾN HẠN — giống hệt trang Lịch.
   //
-  // Việc ĐÃ quá hạn thì KHÔNG lặp lại ở đây — nó đã hiện rõ ở ngày đầu kèm số ngày
-  // trễ, và ở thẻ "đang quá hạn" của báo cáo. Đưa việc cũ vào danh sách cảnh báo
-  // chỉ làm khách quen mắt rồi bỏ qua cả những cảnh báo mới thật sự đáng đọc.
-  const atRisk = []
-  ordered.forEach((task) => {
+  // Bản trước dồn việc theo sức chứa: ngày gần đủ chỗ thì đẩy sang ngày sau.
+  // Hệ quả là một việc hạn 3/1 hiện ở cột 6/1 kèm nhãn "Trễ 3 ngày" mà không
+  // nói trễ so với cái gì, còn cột 4/1 (tương lai) lại ghi "Quá hạn hôm nay".
+  // Người dùng đọc cột là "ngày phải làm" nên thấy kế hoạch mâu thuẫn với Lịch.
+  // Giờ KHÔNG dời việc nữa: ngày nào quá tải thì NÓI RA, không giấu bằng cách
+  // đẩy việc đi chỗ khác.
+  //
+  // Việc đã quá hạn không còn cột của nó trong tuần ⇒ dồn về HÔM NAY, vì đó là
+  // ngày sớm nhất còn làm được (dueIndexOf đã kẹp về 0).
+  for (const task of ordered) {
+    const day = dayList[dueIndexOf(task)]
     const due = new Date(task.dueAt)
-    const isScheduled = scheduledDay.has(task.taskId)
-    if (isScheduled && due.getTime() < now.getTime()) return
-
-    // Việc không còn chỗ nào trong tuần coi như bị đẩy tới ngày cuối cửa sổ
-    const dayIndex = isScheduled ? scheduledDay.get(task.taskId) : lastDayIndex
-    const willBeLateDays = Math.max(
-      0,
-      Math.floor((endOfDay(addDays(todayStart, dayIndex)).getTime() - due.getTime()) / 86400000)
-    )
-    if (isScheduled && willBeLateDays <= 0) return
-    atRisk.push({
+    day.items.push({
       taskId: task.taskId,
       title: task.title,
       priority: task.priority,
       priorityLabel: PRIORITY_LABELS[task.priority] || task.priority,
       dueAt: due,
       overdue: due.getTime() < now.getTime(),
-      willBeLateDays,
-      // Ngày dự kiến làm theo kế hoạch (null = không còn chỗ trong tuần)
-      plannedFor: isScheduled ? dayList[scheduledDay.get(task.taskId)].date : null,
+      daysLate: Math.max(0, Math.floor((now.getTime() - due.getTime()) / 86400000)),
+      // Nằm quá sức chứa của ngày: làm hết trong ngày là không thực tế.
+      // Tính TRƯỚC khi push nên phần tử thứ `capacity` trở đi mới bị đánh dấu.
+      overCapacity: day.items.length >= capacity,
       categoryName: task.categoryName || null,
+      nagEveryMinutes: task.nagEveryMinutes ?? null,
+      // Việc đầu tiên của ngày là việc quan trọng nhất → gợi ý đặt vào giờ vàng
+      focus: day.items.length === 0,
+    })
+  }
+  dayList.forEach((day) => {
+    day.load = day.items.length
+    // Thừa bao nhiêu việc so với sức chứa (0 = vừa đủ hoặc còn chỗ)
+    day.over = Math.max(0, day.load - capacity)
+  })
+
+  // Danh sách "sẽ trễ nếu giữ nhịp này": việc nằm ở phần VƯỢT sức chứa của
+  // ngày. Làm được `capacity` việc/ngày thì việc thứ `capacity+1` trở đi của
+  // ngày đó gần như chắc chắn không xong — nói thẳng ra, đừng để khách tự vỡ.
+  //
+  // Việc ĐÃ quá hạn mà vẫn trong phần làm được thì KHÔNG lặp lại ở đây: nó đã
+  // hiện rõ ở cột Hôm nay kèm số ngày trễ, và ở thẻ "đang quá hạn" của báo cáo.
+  // Nhồi thêm vào đây chỉ làm khách quen mắt rồi bỏ qua cảnh báo thật.
+  const atRisk = []
+  dayList.forEach((day) => {
+    day.items.forEach((item) => {
+      if (!item.overCapacity) return
+      atRisk.push({
+        taskId: item.taskId,
+        title: item.title,
+        priority: item.priority,
+        priorityLabel: item.priorityLabel,
+        dueAt: item.dueAt,
+        overdue: item.overdue,
+        // Ngày việc này đến hạn — cũng là ngày nó đang nằm
+        plannedFor: day.date,
+        // Ngày đó đang thừa bao nhiêu việc so với sức chứa
+        dayOver: day.over,
+        categoryName: item.categoryName,
+      })
     })
   })
-  atRisk.sort((a, b) => b.willBeLateDays - a.willBeLateDays)
+  atRisk.sort((a, b) => b.dayOver - a.dayOver)
 
   const overdue = ordered.filter((t) => new Date(t.dueAt).getTime() < now.getTime())
   const dueToday = open.filter((t) => dayIndexFrom(now, new Date(t.dueAt)) === 0)
-  const planned = scheduledDay.size
+  // Không còn việc nào bị bỏ ra ngoài: mọi việc trong tuần đều có cột của nó.
+  const planned = open.length
   const seats = capacity * PLAN_DAYS
 
   return {
@@ -253,6 +244,8 @@ export function planWeek({ tasks = [], capacity = DEFAULT_CAPACITY, now = new Da
       dueTodayCount: dueToday.length,
       atRiskCount: atRisk.length,
       laterCount: later.length,
+      // Số NGÀY đang quá tải — câu cảnh báo nói theo ngày thì dễ hành động hơn
+      overloadedDays: dayList.filter((d) => d.over > 0).length,
       overloaded: atRisk.length > 0,
     },
   }

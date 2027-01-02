@@ -58,6 +58,11 @@ HELP_REPLY = (
     "Mình tách việc, báo trùng lịch và đặt nhắc."
 )
 NO_TASK_REPLY = "Mình chưa thấy việc nào trong câu này. Bạn gõ việc kèm giờ, vd: “Mai 9h họp nhóm”."
+CAN_DO_REPLY = (
+    "Được bạn. Cứ nói thẳng việc cần làm gì — vd “huỷ việc họp chiều mai”, "
+    "“đổi lịch tập gym sang 7h”, “xong việc nộp báo cáo”. Mình sẽ hỏi lại để bạn "
+    "xác nhận trước khi sửa."
+)
 NOT_A_TASK_REPLY = (
     "Câu này giống câu hỏi hơn là việc cần làm nên mình không tạo việc. "
     "Mình chỉ giúp ghi việc, lịch nhắc và xem lịch của bạn."
@@ -118,6 +123,12 @@ _OFFSCOPE_Q_RX = re.compile(
     r"|ke (?:cho|chuyen)|bao nhieu|o dau|co phai|cho toi biet)" + _E)
 _SCHEDULE_Q_RX = re.compile(
     _B + r"(?:luc nao|khi nao|hom nao|ngay nao|may gio|bao lau)" + _E)
+# Hỏi APP LÀM ĐƯỢC GÌ: có xưng hô với trợ lý VÀ kết bằng "được không / được chứ".
+# Không bắt riêng "duoc khong": "đặt giúp tôi lịch 8h mai được không" là nhờ tạo
+# việc thật chứ không phải hỏi năng lực — phải có "bạn/app/trợ lý/bot" mới tính.
+_CAPABILITY_Q_RX = re.compile(
+    _B + r"(?:ban|app|tro ly|bot|may)" + _E + r".{0,60}?" + _B +
+    r"(?:duoc khong|duoc ko|duoc chu|duoc chua|co duoc khong)" + _E)
 _QUESTION_RX = re.compile(
     r"\?\s*$|" + _OFFSCOPE_Q_RX.pattern + r"|" + _SCHEDULE_Q_RX.pattern)
 # Đổi / xong / bỏ, than thở, nhờ tư vấn: luật tạo việc sẽ hiểu sai
@@ -159,6 +170,22 @@ def needs_ai(text, rule_tasks=()):
     return any(t.get("timeSource") != "clock"
                or len(str(t.get("title") or "").split()) >= 5
                for t in rule_tasks)
+
+
+def asks_about_app(text, rule_tasks=()):
+    """Câu HỎI XEM APP LÀM ĐƯỢC GÌ, không phải lệnh: "bạn huỷ việc dùm tôi được
+    không", "app này xoá việc được không".
+
+    Trước đây mấy câu này lọt thẳng vào parser luật và biến thành một việc có
+    tiêu đề là cả câu. Chặn ở đây, 0 token, không phụ thuộc model.
+
+    Điều kiện "không có giờ cụ thể" là chỗ phân biệt quan trọng: "bạn đặt giúp
+    tôi lịch 8h mai được không" tuy cũng xưng hô + "được không" nhưng là NHỜ tạo
+    việc thật — có giờ thì cứ để nó thành việc.
+    """
+    if not _CAPABILITY_Q_RX.search(_norm(text)):
+        return False
+    return not any(t.get("timeSource") in ("clock", "period") for t in (rule_tasks or ()))
 
 
 def told_a_task(text, rule_tasks=()):

@@ -148,6 +148,24 @@ res = serve.parse_pipeline("unclear-rong thế nào ấy nhỉ")
 ok(res["reply"] == llm.NO_TASK_REPLY, "unclear mà model quên reply → câu viết sẵn", res["reply"])
 
 
+# ── 4b. Hỏi app làm được gì ≠ ra lệnh ───────────────────────────────
+print("\n4b. Câu hỏi về tính năng không được biến thành việc")
+for q in ["ví dụ như tôi muốn huỷ việc thì bạn huỷ dùm tôi được không",
+          "bạn huỷ việc dùm tôi được không",
+          "app này xoá việc được không"]:
+    reset()
+    res = serve.parse_pipeline(q)
+    ok(res["tasks"] == [] and res["intent"] == "chat" and res["reply"] == llm.CAN_DO_REPLY,
+       f"hỏi năng lực → trả lời, không ghi việc: {q[:34]}", (res["intent"], res["tasks"]))
+    ok(not SENT, "không tốn lượt gọi model", SENT)
+
+reset({"đặt giúp": task(titles=["đặt giúp tôi lịch"])})
+res = serve.parse_pipeline("bạn đặt giúp tôi lịch 8h mai được không")
+ok(res["tasks"] and res["tasks"][0]["dueAt"][11:16] == "08:00",
+   "NHỜ tạo việc có giờ vẫn ra việc, dù cũng có 'được không'",
+   res["tasks"] and res["tasks"][0].get("dueAt"))
+
+
 # ── 5. Kể việc nhưng model nhìn nhầm thành câu hỏi ──────────────────
 print("\n5. Không để model 0.5B vứt mất việc")
 reset({"tập gym": task("ask")})

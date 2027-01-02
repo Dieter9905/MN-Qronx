@@ -26,13 +26,19 @@ import { useCachedQuery } from '../../lib/useCachedQuery'
 import { getWeekPlan } from '../../services/plannerService'
 import { completeTask, rescheduleTask } from '../../services/taskService'
 import { PRIORITY, isProPlan } from '../../lib/constants'
-import { addDays, setTime } from '../../lib/format'
+import { addDays, setTime, formatTime } from '../../lib/format'
 
 // ─── Kế hoạch tuần (gói Pro) ────────────────────────────────
 //
 // Danh sách công việc trả lời "có những việc gì"; trang này trả lời "HÔM NAY làm
 // gì". Toàn bộ việc xếp do backend làm (plannerService.js) — giao diện chỉ vẽ ra,
 // không tự sắp xếp lại, để hai nơi không bao giờ ra hai kế hoạch khác nhau.
+//
+// MỖI VIỆC NẰM ĐÚNG CỘT NGÀY ĐẾN HẠN, y như trang Lịch. Bản trước dồn việc theo
+// sức chứa nên việc hạn 3/1 hiện ở cột 6/1 kèm nhãn "Trễ 3 ngày", còn cột 4/1
+// (tương lai) ghi "Quá hạn hôm nay" — đọc như kế hoạch bị sai. Thẻ việc giờ
+// LUÔN hiện giờ đến hạn: không có nó thì người dùng không cách nào biết nhãn
+// "quá hạn" đang nói về cái gì.
 //
 // Nguyên tắc quan trọng nhất của trang: KHÔNG giấu việc sẽ trễ. Khách trả tiền để
 // biết trước rằng tuần này quá tải, chứ không phải để xem một kế hoạch trông đẹp
@@ -287,10 +293,11 @@ export default function PlannerPage() {
         <section className="rounded-2xl bg-room-paper p-5 ring-1 ring-room-bell/40 sm:p-6">
           <h2 className="flex items-center gap-2 font-display font-bold text-room-ink">
             <WarningCircle size={19} weight="fill" className="text-room-bell" />
-            Sẽ trễ hạn nếu giữ kế hoạch này ({data.atRisk.length} việc)
+Quá sức chứa: {data.atRisk.length} việc ở {data.summary?.overloadedDays || 0} ngày
           </h2>
           <p className="mt-1 text-xs font-semibold text-room-ink/65">
-            Dời hạn chỉ nên bấm khi hạn thật sự linh động — nếu là việc phải xong đúng hạn thì hãy dồn vào hôm nay.
+            Những việc này đến hạn vào ngày đã kín chỗ, nên gần như không kịp làm. Dời hạn chỉ nên bấm khi hạn
+            thật sự linh động — việc phải xong đúng hạn thì nên giảm bớt việc khác trong ngày đó.
           </p>
           <ul className="mt-3 divide-y divide-room-acorn/15">
             {data.atRisk.slice(0, 10).map((r) => (
@@ -302,11 +309,11 @@ export default function PlannerPage() {
                   {r.title}
                 </Link>
                 <PriorityChip item={r} />
-                <span className="rounded-full bg-room-bell/25 px-2.5 py-0.5 text-[11px] font-extrabold text-room-ink ring-1 ring-inset ring-room-bell/50">
-                  Trễ {r.willBeLateDays} ngày
+<span className="rounded-full bg-room-bell/25 px-2.5 py-0.5 text-[11px] font-extrabold text-room-ink ring-1 ring-inset ring-room-bell/50">
+                  ngày này dư {r.dayOver} việc
                 </span>
                 <span className="text-[11px] font-semibold text-room-ink/65">
-                  {r.plannedFor ? `dự kiến ${r.plannedFor.split('-').reverse().join('/')}` : 'không còn chỗ trong tuần'}
+                  hạn {r.plannedFor.split('-').reverse().join('/')}
                 </span>
                 <RoomButton
                   variant="secondary"
@@ -359,14 +366,16 @@ export default function PlannerPage() {
                     {day.dayNumber}/{day.month}
                   </span>
                 </h2>
-                <span
+<span
+                  title={day.over > 0 ? `Quá sức chứa ${day.over} việc` : 'Trong sức chứa'}
                   className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-                    day.load >= day.capacity
+                    day.over > 0
                       ? 'bg-room-bell/25 text-room-ink ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40'
                       : 'bg-room-oat/70 text-room-ink/60'
                   }`}
                 >
                   {day.load}/{day.capacity}
+                  {day.over > 0 && <span className="ml-1 font-black">+{day.over}</span>}
                 </span>
               </div>
 
@@ -401,16 +410,23 @@ export default function PlannerPage() {
                             {item.title}
                           </Link>
                           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            <PriorityChip item={item} />
+<PriorityChip item={item} />
+                            {/* Giờ đến hạn — thẻ nằm đúng cột ngày hạn rồi nên
+                                chỉ cần giờ, trừ việc quá hạn (hạn ở ngày khác). */}
+                            <span className="rounded-full bg-room-oat/60 px-2 py-0.5 text-[10px] font-bold text-room-ink/65">
+                              {item.overdue
+                                ? `hạn ${new Date(item.dueAt).getDate()}/${new Date(item.dueAt).getMonth() + 1} ${formatTime(item.dueAt)}`
+                                : formatTime(item.dueAt)}
+                            </span>
                             {item.overdue && (
                               <span className="rounded-full bg-room-blush/45 px-2 py-0.5 text-[10px] font-extrabold on-blush ring-1 ring-room-acorn/20 dark:ring-room-acorn/40 dark:bg-room-blush/30">
                                 {/* Việc hết hạn trong ngày hôm nay: "Quá hạn 0 ngày" đọc rất vô nghĩa */}
                                 {item.daysLate > 0 ? `Quá hạn ${item.daysLate} ngày` : 'Quá hạn hôm nay'}
                               </span>
                             )}
-                            {!item.overdue && item.willBeLateDays > 0 && (
+                            {item.overCapacity && (
                               <span className="rounded-full bg-room-bell/25 px-2 py-0.5 text-[10px] font-extrabold text-room-ink ring-1 ring-inset ring-room-bell/50">
-                                Trễ {item.willBeLateDays} ngày
+                                Quá sức chứa
                               </span>
                             )}
                             {item.nagEveryMinutes && (

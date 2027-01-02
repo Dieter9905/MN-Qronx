@@ -199,6 +199,40 @@ def needs_model(rule_tasks):
     return any(len(t["title"].split()) >= MODEL_MIN_TITLE_WORDS for t in rule_tasks)
 
 
+# Hai từ KHÔNG DẤU nguy hiểm nhất khi đoán buổi, vì chúng trùng hai từ cực kỳ
+# thường gặp mà chẳng liên quan gì tới thời gian:
+#   "toi"  = "tối" (buổi tối)  NHƯNG cũng là "tôi" (đại từ)
+#   "sang" = "sáng" (buổi sáng) NHƯNG cũng là "sang" (đổi sang, chuyển sang)
+# ĐO ĐƯỢC: "toi di lam" ra 20:00, "sang ngày 4/1 đi" ra việc "Đi" lúc 08:00 —
+# đúng cái người dùng chụp màn hình gửi về. Dạng CÓ DẤU ("tối", "sáng") thì
+# không bao giờ mơ hồ nên không bị chặn.
+#
+# Luật: chỉ coi "toi"/"sang" là buổi khi nó ĐI KÈM một từ thời gian
+# ("toi nay", "sang mai", "buoi toi"…). Đứng một mình thì bỏ qua — thà mất
+# "toi di lam" (hiếm, và người dùng có thể gõ dấu) còn hơn gán giờ sai cho mọi
+# câu có chữ "tôi".
+# Từ đi kèm phải KHÔNG mơ hồ khi bỏ dấu. Đã loại:
+#   muon — "muộn" nhưng cũng là "muốn" ("tôi muốn" → tưởng "tối muộn")
+#   qua  — "qua" nhưng cũng là "quá"  ("tôi quá mệt" → tưởng "tối qua")
+#   nua  — "nữa" nhưng cũng là "nửa", và "tối nữa" gần như không ai nói
+_PERIOD_NEIGHBOUR = r"(?:nay|mai|mot|kia|som|nao|ngay mai|chu nhat|thu [2-7])"
+_AMBIGUOUS_BARE = {
+    "toi": re.compile(rf"(?:(?<!\w)buoi\s+toi(?!\w))|(?:(?<!\w)toi\s+{_PERIOD_NEIGHBOUR}(?!\w))", re.I),
+    # "sang mai" cố ý KHÔNG tính là buổi sáng: "đổi sang mai" (dời sang ngày
+    # mai) gặp nhiều hơn hẳn "sáng mai" gõ thiếu dấu.
+    "sang": re.compile(r"(?:(?<!\w)buoi\s+sang(?!\w))|(?:(?<!\w)sang\s+(?:nay|som)(?!\w))", re.I),
+}
+
+
+def _ambiguous_period(word, clause, match):
+    """True ⇒ chữ này KHÔNG đủ chắc để coi là tên buổi, bỏ qua nó."""
+    rx = _AMBIGUOUS_BARE.get(word.lower())
+    if rx is None:
+        return False
+    # Chỉ cứu khi chính chỗ vừa khớp nằm trong một cụm rõ nghĩa
+    return not any(mm.start() <= match.start() < mm.end() for mm in rx.finditer(clause))
+
+
 def _norm_keep(s):
     """Thường hoá, GIỮ dấu và độ dài — để vị trí khớp được trên chuỗi gốc."""
     return unicodedata.normalize("NFC", str(s or "")).lower()
@@ -333,7 +367,7 @@ def _extract_time(clause, now=None):
                                       (("ngủ", "ngu", "sleep"), 22, "ngu")):
                 for w in words:
                     mm = re.search(rf"(?<!\w){w}(?!\w)", clause, re.I)
-                    if mm:
+                    if mm and not _ambiguous_period(w, clause, mm):
                         return (hh, 0, False, bucket), mm.group(0), mm.start()
             return None, None, -1
         h, mi, post = int(m.group(1)), 0, None
@@ -352,16 +386,23 @@ def _extract_time(clause, now=None):
         return any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", raw, re.I)
                    for w in words)
 
+    def _w_safe(raw, word):
+        """Như _w nhưng cho dạng KHÔNG DẤU mơ hồ ("toi", "sang"): chỉ tính khi
+        nằm trong cụm rõ nghĩa — xem _ambiguous_period."""
+        mm = re.search(rf"(?<!\w){re.escape(word)}(?!\w)", raw, re.I)
+        return bool(mm) and not _ambiguous_period(word, raw, mm)
+
     # Buỗi của câu này — dùng cho câu SAU kế thừa khi câu sau chỉ có số
     # ("…8h30 và …9h" → 9h = 21:00). Thứ tự như periodHintBefore: "sáng" và
     # "ngủ" KHÔNG kế thừa, các buổi còn lại (trưa/chiều/tối/đêm) mới kế thừa.
     if "khuya" in hint or "dem" in hint or _w(before, "đêm", "dem", "khuya"):
         ph = "dem"
-    elif "chieu" in hint or "toi" in hint or _w(before, "chiều", "chieu", "tối", "toi"):
+    elif "chieu" in hint or "toi" in hint or _w(before, "chiều", "chieu", "tối") \
+            or _w_safe(before, "toi"):
         ph = "toi"
     elif "trua" in hint or _w(before, "trưa", "trua"):
         ph = "trua"
-    elif "sang" in hint or _w(before, "sáng", "sang"):
+    elif "sang" in hint or _w(before, "sáng") or _w_safe(before, "sang"):
         ph = "sang"
     elif _w(before, "ngủ", "ngu", "sleep"):
         ph = "ngu"
@@ -386,7 +427,7 @@ def _extract_time(clause, now=None):
     elif "trua" in hint and h <= 10:
         h += 12
     else:
-        if _w(before, "chiều", "chieu", "tối", "toi"):
+        if _w(before, "chiều", "chieu", "tối") or _w_safe(before, "toi"):
             if h == 0:
                 h, nxt = 0, True
             elif h < 12:
@@ -1534,6 +1575,11 @@ try:
 
         tasks, cons = rule_parse(text, now=now, with_constraints=True)
         base = {**_blank(), "constraints": cons}
+
+        # "bạn huỷ việc dùm tôi được không" là HỎI app làm được gì, không phải
+        # lệnh — đừng biến cả câu thành một việc. Chặn trước khi hỏi model.
+        if llm.asks_about_app(text, tasks):
+            return {**base, "intent": "chat", "reply": llm.CAN_DO_REPLY}
 
         def careful():
             """KHÔNG có model xác nhận thì luật phải thận trọng: không gì cũng
