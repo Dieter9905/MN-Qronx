@@ -2,12 +2,18 @@ import config from '../config/index.js'
 
 // AI riêng của MN-Qronx (self-hosted, xem thư mục `ai/` ở root repo).
 // Backend chỉ làm proxy mỏng: gửi text → POST {inferUrl}/analyze → sanitize output.
-// Không còn phụ thuộc gateway AI thuê ngoài.
+// Không còn phụ thuộc gateway AI thuê ngoài — kể cả lớp hiểu Ý của câu, giờ do
+// ai/llm.py (Qwen2.5 chạy cục bộ qua Ollama) đảm nhiệm.
 const analyzeUrl = () => `${config.ai.inferUrl}/analyze`
 const checkUrl = () => `${config.ai.inferUrl}/check`
 
 const VALID_PRIORITY = ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
 const VALID_REPEAT = ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY']
+// Một câu chỉ rơi vào đúng MỘT loại ý — xem bảng trong ai/README.md mục 1
+const VALID_INTENT = ['task', 'ask', 'edit', 'done', 'delete', 'unclear', 'chat', 'off_topic']
+// Những ý mà backend phải tự xử (nó có CSDL): AI trả `reply` rỗng là ĐÚNG, không
+// phải là "AI không hiểu gì" — nên không được coi là rỗng mà ném AI_EMPTY.
+const ACTIONABLE_INTENT = ['ask', 'edit', 'done', 'delete']
 
 /**
  * Phân tích + CHẤM LỊCH: ngoài danh sách việc còn trả xung đột và cách gỡ.
@@ -20,11 +26,19 @@ export async function analyzeTasks(text, context = {}) {
     now: new Date().toISOString(),
     busy: Array.isArray(context.busy) ? context.busy.slice(0, 500) : [],
     existing: Array.isArray(context.existing) ? context.existing.slice(0, 500) : [],
-    // Tên việc do Groq đề xuất — AI riêng kiểm lại (phải có trong câu) rồi mới dùng
-    ...(context.titles?.length ? { titles: context.titles.slice(0, 10) } : {}),
+    // Ngữ cảnh hội thoại: câu gõ ngay trước và tên việc đang soạn dở, để lớp
+    // hiểu ý biết "nó", "việc đó" là cái nào.
+    prev: String(context.prev || '').slice(0, 200),
+    draft: (Array.isArray(context.draft) ? context.draft : []).map((t) => String(t).slice(0, 200)).slice(0, 10),
+    // false = chỉ chạy parser luật (web xem trước lúc người dùng đang gõ)
+    useAi: context.useAi !== false,
   })
   const tasks = sanitizeTasks(Array.isArray(data?.tasks) ? data.tasks : [])
-  if (!tasks.length) {
+  const intent = VALID_INTENT.includes(data?.intent) ? data.intent : null
+  const reply = sanitizeReply(data?.reply)
+  // Rỗng THẬT SỰ: không việc nào, không câu trả lời, mà cũng không phải ý nào
+  // backend tự xử được. Chỉ lúc đó mới là lỗi.
+  if (!tasks.length && !reply && !ACTIONABLE_INTENT.includes(intent)) {
     const e = new Error('AI không nhận diện được công việc nào')
     e.code = 'AI_EMPTY'
     throw e
@@ -34,6 +48,14 @@ export async function analyzeTasks(text, context = {}) {
   const split = sanitizeTasks(Array.isArray(data?.splitSuggestion) ? data.splitSuggestion : [])
   return {
     tasks,
+    intent,
+    reply,
+    // Tên việc mà câu muốn đổi / báo xong / xoá ("nó", "việc đó" → chuỗi rỗng)
+    target: intent && ACTIONABLE_INTENT.includes(intent) ? String(data?.target || '').trim().slice(0, 200) : '',
+    // Câu luật đọc ra việc nhưng không có giờ lẫn động từ → hỏi lại trước khi ghi
+    confirm: sanitizeReply(data?.confirm),
+    // Ai đã quyết: '…-llm' = có hỏi model, còn lại là luật / câu viết sẵn
+    model: String(data?.model || '').slice(0, 100),
     splitSuggestion: split.length > tasks.length ? split : [],
     conflicts: sanitizeConflicts(data?.conflicts),
     suggestions: sanitizeSuggestions(data?.suggestions, tasks.length),
@@ -41,6 +63,17 @@ export async function analyzeTasks(text, context = {}) {
     restSuggestions: sanitizeRest(data?.restSuggestions),
     analysis: sanitizeAnalysis(data?.analysis),
   }
+}
+
+/**
+ * Câu chữ do AI viết đi THẲNG ra màn hình người dùng: cắt ngắn, gỡ khối code và
+ * link. Model có bị dụ dỗ thì cũng chỉ lọt được vài chục chữ thường.
+ */
+function sanitizeReply(value) {
+  return String(value || '')
+    .replace(/```[\s\S]*?(```|$)|`|https?:\/\/\S+/g, '')
+    .trim()
+    .slice(0, 300)
 }
 
 /**

@@ -16,10 +16,14 @@ ai/
 ├── train_duration.py     # Lớp 2: model đoán thời lượng việc (TF-IDF + Ridge, CPU)
 ├── evaluate.py           # Chấm accuracy theo từng field
 ├── serve.py              # API inference: POST /parse, POST /analyze
+├── llm.py                # Lớp hiểu Ý của câu: Qwen2.5 cục bộ qua Ollama
 ├── analyze.py            # Lớp 2: xung đột lịch + đề xuất dời giờ (giải thuật + chỗ cắm ML)
 ├── test_rules.py         # Test hồi quy parser luật (lớp 1)
+├── test_llm.py           # Test lớp hiểu ý câu + đường ống (Ollama giả, không cần mạng)
+├── test_llm_live.py      # Chấm điểm Qwen THẬT qua Ollama (32 câu giữ kín)
 ├── test_analyze.py       # Test hồi quy lớp 2 (không cần torch)
 ├── TRAINING.md           # Hướng dẫn train + cách đọc log
+├── HUONG_DAN_AI_QWEN.md  # Cài Ollama + đấu nối lớp hiểu ý câu
 ├── requirements.txt
 └── Dockerfile            # Deploy inference server (Render/VPS)
 ```
@@ -61,15 +65,46 @@ Biến môi trường: `AI_CKPT` (thư mục checkpoint), `AI_NUM_BEAMS` (VPS n�
       "repeatType": "NONE",
       "repeatDays": [],
       "reminders": [{ "remindAt": "2026-09-22T06:50:00+07:00" }],
-      "categoryName": "Sức khỏe"
+      "categoryName": "Sức khỏe",
+      "timeSource": "clock"
     }
   ],
-  "model": "mn-qronx-parser-v1-rulebased"
+  "constraints": [],
+  "model": "mn-qronx-parser-v1-rulebased",
+  "intent": "task",
+  "reply": "",
+  "target": ""
 }
 ```
 
 `priority` ∈ `LOW|MEDIUM|HIGH|URGENT`, `repeatType` ∈ `NONE|DAILY|WEEKLY|MONTHLY`
 (`WEEKLY` kèm `repeatDays` 1–7, 1 = Thứ 2). `reminders ≤ dueAt`, tối đa 5.
+`timeSource` ∈ `clock|period|default` — giờ này người dùng **nói rõ**, nói theo
+buổi, hay luật tự điền.
+
+Body nhận thêm ba trường tuỳ chọn cho lớp hiểu ý câu: `prev` (câu gõ ngay
+trước) và `draft` (tên các việc đang soạn dở) — để hiểu "nó", "việc đó" — cùng
+`useAi` (`false` = chỉ chạy parser luật cho lượt đó, dùng khi web tự phân tích
+lúc người dùng đang gõ).
+
+#### Câu không phải việc: `intent` + `reply`
+
+Một câu chỉ rơi vào **đúng một** loại `intent` (xem `ai/llm.py`):
+
+| `intent` | Nghĩa | Ai trả lời |
+|---|---|---|
+| `task` | Có việc cần ghi | `tasks` (kèm `splitSuggestion` nếu nên tách) |
+| `ask` | Hỏi lịch / việc đã ghi | **Backend** (AI riêng không có CSDL) → `reply` rỗng |
+| `edit` · `done` · `delete` | Đổi giờ / báo xong / xoá một việc | Backend, kèm `target` là tên việc |
+| `unclear` | Dính việc nhưng chưa rõ muốn gì | `reply` — câu hỏi lại |
+| `chat` | Chào hỏi, hỏi cách dùng | `reply` — câu viết sẵn, **0 token** |
+| `off_topic` | Ngoài phạm vi (kiến thức, code, dịch…) | `reply` — câu từ chối **viết sẵn** |
+
+Thêm `confirm` (chỉ khi có): câu luật đọc ra việc nhưng **không có giờ lẫn động
+từ** — hỏi người dùng một câu trước khi ghi.
+
+`model` cho biết ai đã quyết: `…-rulebased` (chỉ luật), `…-llm` (có hỏi Qwen),
+`…-canned` (câu xã giao, không gọi gì), `…-assisted` (tên việc do bên ngoài đưa).
 
 ### `POST /analyze` — phân tích + chấm vào lịch thật
 

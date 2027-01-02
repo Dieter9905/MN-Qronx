@@ -10,12 +10,14 @@ import calendar
 import json
 import os
 import re
+import threading
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 # Lớp 2 (xung đột lịch + đề xuất) nằm riêng file để test được không cần torch
 from analyze import analyze as analyze_schedule, set_ml_hooks  # noqa: F401
+# Lớp hiểu Ý của câu: Qwen2.5 chạy cục bộ qua Ollama (xem HUONG_DAN_AI_QWEN.md)
+import llm
 
 VN_TZ = timezone(timedelta(hours=7))
 MODEL_VERSION = os.environ.get("AI_MODEL_VERSION", "mn-qronx-parser-v1")
@@ -37,11 +39,11 @@ MAX_NEW_TOKENS = int(os.environ.get("AI_MAX_NEW_TOKENS", "600"))
 #   4 mẫu của lần đo đầu quá ít để thấy chuyện này.
 NUM_BEAMS = int(os.environ.get("AI_NUM_BEAMS", "4"))
 NO_REPEAT_NGRAM = int(os.environ.get("AI_NO_REPEAT_NGRAM", "0"))
-# Trên CPU (Render free) sinh 500 token mất hàng chục giây ⇒ hết hạn rồi lùi về
-# parser luật. Chỉnh qua AI_MODEL_TIMEOUT khi chạy trên GPU.
-MODEL_TIMEOUT = float(os.environ.get("AI_MODEL_TIMEOUT", "8"))
-
-_EXECUTOR = ThreadPoolExecutor(max_workers=1)
+# Model ViT5 (try_load_model/model_parse/needs_model) KHÔNG còn nằm trên đường
+# phục vụ: lớp tách câu giờ là llm.py (Qwen qua Ollama). Giữ lại code vì
+# test_hybrid.py và test_runon_blind.py vẫn chấm điểm nó, và /health vẫn báo
+# checkpoint có hay không. Bỏ luôn ThreadPoolExecutor cũ: llm.py tự hết giờ
+# bằng timeout của socket nên không cần luồng phụ.
 MODEL_MIN_TITLE_WORDS = int(os.environ.get("AI_MODEL_MIN_TITLE_WORDS", "5"))
 _model, _tok = None, None
 # Model thời lượng của LỚP 2 (train bằng train_duration.py). Khác hẳn model
@@ -1424,13 +1426,30 @@ def model_parse(text):
 
 # ── FastAPI app ────────────────────────────────────────────────
 try:
+    from contextlib import asynccontextmanager
+
     from fastapi import FastAPI, HTTPException
     from pydantic import BaseModel
 
-    app = FastAPI(title="MN-Qronx AI riêng")
+    @asynccontextmanager
+    async def lifespan(_app):
+        # Nạp Qwen vào RAM ở LUỒNG NỀN: server phải nhận request được ngay,
+        # không đứng chờ 10–15 giây nạp model. Dùng lifespan chứ không dùng
+        # @app.on_event("startup") (FastAPI đã bỏ dần).
+        threading.Thread(target=llm.warmup, daemon=True).start()
+        yield
+
+    app = FastAPI(title="MN-Qronx AI riêng", lifespan=lifespan)
 
     class ParseIn(BaseModel):
         text: str
+        # Câu ngay TRƯỚC đó và tên các việc đang soạn dở — để model hiểu "nó",
+        # "việc đó". Không có cũng chạy bình thường.
+        prev: str | None = None
+        draft: list[str] | None = None
+        # false = CHỈ chạy parser luật. Web gửi cờ này khi tự phân tích lúc
+        # người dùng đang gõ: cần trả lời tức thì, không chờ model vài giây.
+        useAi: bool | None = None
 
     @app.get("/health")
     def health():
@@ -1445,7 +1464,9 @@ try:
                 "checkpoint_present": os.path.isdir(CKPT),
                 # Lớp 2: model đoán thời lượng (xem train_duration.py)
                 "durationModel": bool(dur),
-                "durationCheckpoint": DURATION_CKPT}
+                "durationCheckpoint": DURATION_CKPT,
+                # Lớp hiểu ý câu: Ollama có chạy không, model đã pull chưa
+                "llm": llm.health()}
 
     class AnalyzeIn(BaseModel):
         """Đầu vào lớp 2: câu người dùng gõ + lịch đang bận của chính họ.
@@ -1459,9 +1480,14 @@ try:
         """
         text: str
         now: str | None = None
-        # Tên việc do backend xin từ Claude. Vẫn đi qua suggest_split: tên không
-        # có thật trong câu thì bỏ. Có trường này thì không chạy model cục bộ.
+        # Tên việc do backend đưa sẵn (đường cũ, khi bên ngoài đã tách câu).
+        # Vẫn đi qua suggest_split: tên không có thật trong câu thì bỏ. Có
+        # trường này thì KHÔNG gọi model cục bộ.
         titles: list[str] | None = None
+        # Ngữ cảnh hội thoại + cờ chỉ-dùng-luật cho lớp hiểu ý (giống ParseIn)
+        prev: str | None = None
+        draft: list[str] | None = None
+        useAi: bool | None = None
         busy: list[dict] | None = None
         existing: list[dict] | None = None
 
@@ -1478,22 +1504,88 @@ try:
         return analyze_schedule(body.tasks[:20], busy=body.busy, existing=body.existing,
                                 now=body.now, constraints=body.constraints)
 
-    def parse_pipeline(text):
-        """Lớp 1 dùng chung cho /parse và /analyze → (tasks, constraints, engine, đề xuất tách)."""
+    def _blank(engine="-rulebased"):
+        return {"tasks": [], "constraints": [], "model": MODEL_VERSION + engine,
+                "splitSuggestion": None, "intent": None, "reply": "", "target": "",
+                "confirm": ""}
+
+    def parse_pipeline(text, prev="", draft=(), use_llm=True):
+        """Lớp 1 dùng chung cho /parse và /analyze — LUẬT TRƯỚC, MODEL SAU.
+
+        1. Câu xã giao ("chào", "cảm ơn") → câu viết sẵn, 0 token, không gọi gì.
+        2. Parser luật chạy LUÔN: vài mili-giây, không bao giờ crash.
+        3. Luật đã chắc (`llm.needs_ai` = False) → trả ngay, không gọi model.
+        4. Còn lại hỏi Qwen để biết Ý của câu (8 loại) và câu có mấy việc —
+           trừ khi người gọi bảo `use_llm=False` (web xem trước lúc đang gõ).
+        5. Qwen tắt / chậm / trả rác → kết quả luật, nhưng bỏ câu hỏi và lời
+           chào để không tạo việc rác.
+
+        Model KHÔNG BAO GIỜ tự viết ngày giờ: tên việc nó đưa chỉ dùng để biết
+        câu có mấy việc, rồi `suggest_split` đọc lại CHÍNH CHỮ người dùng gõ.
+
+        → dict: tasks, constraints, model, splitSuggestion, intent, reply,
+                target, confirm
+        """
         now = datetime.now(VN_TZ)
-        # Kết quả chính LUÔN là của luật: nhanh, ổn định, không bao giờ crash
+
+        canned = llm.local_reply(text)
+        if canned:
+            return {**_blank("-canned"), "intent": "chat", "reply": canned}
+
         tasks, cons = rule_parse(text, now=now, with_constraints=True)
-        split = None
-        if needs_model(tasks) and try_load_model():
-            try:
-                # Không dùng `with ThreadPoolExecutor`: thoát khối with là CHỜ
-                # luồng chạy xong, timeout thành vô nghĩa.
-                ml_tasks, _ = _EXECUTOR.submit(model_parse, text).result(timeout=MODEL_TIMEOUT)
-                split = suggest_split(text, now, tasks, ml_tasks)
-            except Exception:
-                pass
-        engine = MODEL_VERSION + ("-hybrid" if split else "-rulebased")
-        return tasks, cons, engine, split
+        base = {**_blank(), "constraints": cons}
+
+        def careful():
+            """KHÔNG có model xác nhận thì luật phải thận trọng: không gì cũng
+            tạo việc. Dùng chung cho cả ba đường không hỏi được model — tắt
+            model, người gọi bảo chỉ dùng luật, và model hỏng giữa chừng."""
+            safe = llm.drop_junk(text, tasks)
+            if not safe:
+                return {**base, "intent": "unclear",
+                        "reply": llm.NOT_A_TASK_REPLY if llm.looks_like_question(text)
+                        else llm.NO_TASK_REPLY}
+            return {**base, "tasks": safe, "intent": "task",
+                    "confirm": llm.CONFIRM_REPLY if llm.looks_doubtful(text, safe) else ""}
+
+        if not use_llm or not llm.LLM_ENABLED:
+            return careful()
+        if not llm.needs_ai(text, tasks):
+            # needs_ai đã soi rồi: câu này chắc chắn là việc, có giờ nói rõ
+            return {**base, "tasks": tasks, "intent": "task"}
+
+        u = llm.understand(text, prev=prev, draft=draft)
+
+        # Câu kể việc mà model 0.5B gán nhầm thành hỏi/ngoài lề ⇒ nghe luật,
+        # đừng để model vứt mất việc của người dùng (xem llm.told_a_task).
+        if u and u["kind"] in ("ask", "unclear", "off_topic") and llm.told_a_task(text, tasks):
+            u = {**u, "kind": "task"}
+
+        if u is None:   # Ollama tắt / chậm / trả rác
+            return careful()
+
+        llm_base = {**base, "model": MODEL_VERSION + "-llm"}
+
+        if u["kind"] != "task":
+            # "ask"/"edit"/"done"/"delete": chỉ backend mới trả lời được (nó có
+            # CSDL) → để reply rỗng, gửi kèm `intent` và `target`.
+            # "off_topic": LUÔN dùng câu viết sẵn, không dùng chữ model viết.
+            reply = {"off_topic": llm.OFF_TOPIC_REPLY,
+                     "chat": u["reply"] or llm.HELP_REPLY,
+                     "unclear": u["reply"] or llm.NO_TASK_REPLY}.get(u["kind"], "")
+            return {**llm_base, "intent": u["kind"], "target": u["target"], "reply": reply}
+
+        if not tasks:
+            return {**llm_base, "intent": "unclear", "reply": llm.NO_TASK_REPLY}
+
+        # Nhiều tên hơn số việc luật đọc ra ⇒ ĐỀ XUẤT tách (người dùng bấm mới
+        # áp — xem ghi chú ở suggest_split).
+        split = suggest_split(text, now, tasks, [{"title": t} for t in u["titles"]])
+        if split:
+            return {**llm_base, "tasks": tasks, "splitSuggestion": split, "intent": "task"}
+
+        # Cùng số việc: chỉ làm gọn tiêu đề ("Hello họp nhóm" → "Họp nhóm")
+        return {**llm_base, "tasks": llm.refine_titles(tasks, u["titles"]) or tasks,
+                "intent": "task"}
 
     @app.post("/analyze")
     def analyze_endpoint(body: AnalyzeIn):
@@ -1507,18 +1599,25 @@ try:
             raise HTTPException(400, "Vui lòng nhập nội dung công việc")
         try_load_duration_model()  # cắm model thời lượng cho lớp 2 (nếu có)
         if body.titles:
+            # Đường cũ: bên ngoài đã tách câu sẵn, chỉ nhờ luật đọc lại giờ/ngày
             when = datetime.now(VN_TZ)
             tasks, cons = rule_parse(text, now=when, with_constraints=True)
             split = suggest_split(text, when, tasks, [{"title": x} for x in body.titles[:10]])
-            engine = MODEL_VERSION + ("-assisted" if split else "-rulebased")
+            res = {**_blank("-assisted" if split else "-rulebased"), "tasks": tasks,
+                   "constraints": cons, "splitSuggestion": split,
+                   "intent": "task" if tasks else None}
         else:
-            tasks, cons, engine, split = parse_pipeline(text)
-        out = {"tasks": tasks, "model": engine}
-        if split:
-            out["splitSuggestion"] = split
+            res = parse_pipeline(text, prev=body.prev or "", draft=body.draft or [],
+                                 use_llm=body.useAi is not False)
+        out = {"tasks": res["tasks"], "model": res["model"], "intent": res["intent"],
+               "reply": res["reply"], "target": res["target"]}
+        if res["confirm"]:
+            out["confirm"] = res["confirm"]
+        if res["splitSuggestion"]:
+            out["splitSuggestion"] = res["splitSuggestion"]
         try:
-            out.update(analyze_schedule(tasks, busy=body.busy, existing=body.existing,
-                                        now=body.now, constraints=cons))
+            out.update(analyze_schedule(res["tasks"], busy=body.busy, existing=body.existing,
+                                        now=body.now, constraints=res["constraints"]))
         except Exception as exc:  # lớp 2 hỏng không được làm chết lớp 1
             out["analysisError"] = str(exc)[:200]
         return out
@@ -1528,10 +1627,13 @@ try:
         text = (body.text or "").strip()[:2000]
         if not text:
             raise HTTPException(400, "Vui lòng nhập nội dung công việc")
-        tasks, cons, engine, split = parse_pipeline(text)
-        out = {"tasks": tasks, "constraints": cons, "model": engine}
-        if split:
-            out["splitSuggestion"] = split
+        res = parse_pipeline(text, prev=body.prev or "", draft=body.draft or [],
+                             use_llm=body.useAi is not False)
+        out = {k: res[k] for k in ("tasks", "constraints", "model", "intent", "reply", "target")}
+        if res["confirm"]:
+            out["confirm"] = res["confirm"]
+        if res["splitSuggestion"]:
+            out["splitSuggestion"] = res["splitSuggestion"]
         return out
 except ImportError:  # thiếu fastapi khi chỉ train
     app = None
