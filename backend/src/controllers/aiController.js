@@ -1,6 +1,6 @@
 import * as aiService from '../services/aiService.js'
 import * as aiQuotaService from '../services/aiQuotaService.js'
-import * as groq from '../services/groqService.js'
+import { localReply, OFF_TOPIC_REPLY, NO_TASK_REPLY } from '../services/assistantReplyService.js'
 import { buildScheduleContext, answerScheduleQuestion, SCHEDULE_QUESTION_RX } from '../services/aiScheduleContextService.js'
 import ApiError from '../utils/ApiError.js'
 import { success } from '../dto/response/apiResponse.js'
@@ -16,13 +16,10 @@ const AI_ERROR_STATUS = {
   AI_EMPTY: 422,
 }
 
-const NOT_A_TASK_REPLY =
-  'Câu này giống câu hỏi hơn là việc cần làm nên mình không tạo việc. Mình chỉ giúp ghi việc, lịch nhắc và xem lịch của bạn.'
-const CONFIRM_REPLY = 'Câu này không giống một việc cần làm. Bạn vẫn muốn ghi thành việc không?'
 const EDIT_RX = /^\s*(đổi|dời|chuyển|sửa|hoãn|thôi|à)(?![\p{L}])/iu
 const DATE_RX = /(?<![\p{L}])(mai|mốt|kia|nay|thứ|chủ nhật|ngày|tuần|tháng)(?![\p{L}])|\d{1,2}\/\d{1,2}/iu
 
-/** Luật đọc câu; không ra việc nào thì null (câu hỏi, câu chỉ có giờ…). */
+/** Hỏi dịch vụ AI; không ra việc NÀO và cũng không có câu trả lời thì null. */
 async function readByRules(text, context) {
   try {
     return await aiService.analyzeTasks(text, context)
@@ -32,9 +29,13 @@ async function readByRules(text, context) {
   }
 }
 
-/** Giờ, nhắc, lặp mà câu sửa muốn đổi ở việc đang soạn — luật đọc, AI không tính giờ. */
+/**
+ * Giờ, nhắc, lặp mà câu sửa muốn đổi ở việc đang soạn — LUẬT đọc, AI không tính giờ.
+ * Lượt trước có thể đã trả về `intent: 'edit'` mà `tasks` rỗng (AI chỉ nói "đây
+ * là câu sửa"), nên phải đọc lại bằng luật thì mới lấy được mốc giờ trong câu.
+ */
 async function readChange(text, rules) {
-  const read = rules || (await readByRules(`Việc ${text}`, {}))
+  const read = rules?.tasks?.length ? rules : await readByRules(`Việc ${text}`, { useAi: false })
   const t = read?.tasks[0]
   if (!t) return null
   const change = {}
@@ -54,7 +55,9 @@ async function readChange(text, rules) {
  *   tasks (kèm chấm lịch) · reply (hỏi lịch, hỏi lại, ngoài phạm vi) ·
  *   intent edit/done/delete (web thực hiện, có bấm xác nhận).
  *
- * `source`: 'ai' khi Groq là bên hiểu ý, 'rules' khi chỉ có luật.
+ * Bên hiểu Ý của câu là AI RIÊNG (ai/llm.py — Qwen2.5 cục bộ qua Ollama), không
+ * còn là dịch vụ thuê ngoài: không câu nào rời máy chủ nên cũng không còn ô xin
+ * phép. `source`: 'ai' khi model đã được hỏi, 'rules' khi chỉ có parser luật.
  * Ngữ cảnh lịch lấy từ DB ở đây, không nhận từ client.
  */
 export async function analyzeTasks(req, res, next) {
@@ -63,61 +66,54 @@ export async function analyzeTasks(req, res, next) {
     if (!text) throw ApiError.badRequest('Vui lòng nhập nội dung công việc')
     const draft = (Array.isArray(req.body?.draft) ? req.body.draft : []).map((t) => String(t).slice(0, 200)).slice(0, 10)
     const prev = String(req.body?.prev || '').slice(0, 200)
+    // Web gửi useAi:false khi tự phân tích lúc người dùng đang gõ — cần trả lời
+    // tức thì nên chỉ chạy parser luật, không chờ model vài giây.
+    const useAi = req.body?.useAi !== false
     const answer = (data) => success(res, 200, 'Thao tác thành công', { tasks: [], source: 'rules', ...data })
 
-    // Chào hỏi, cảm ơn… trả lời tại chỗ: không tốn lượt, không gọi gì
-    const canned = groq.localReply(text)
-    if (canned) return answer({ reply: canned })
+    // Chào hỏi, cảm ơn… trả lời tại chỗ: không tốn lượt, không gọi gì — và vẫn
+    // trả lời được khi dịch vụ phân tích đang sập.
+    const canned = localReply(text)
+    if (canned) return answer({ intent: 'chat', reply: canned })
 
     const context = await buildScheduleContext(req.user.id)
     if (SCHEDULE_QUESTION_RX.test(text)) return answer({ intent: 'ask', reply: answerScheduleQuestion(text, context) })
 
     await aiQuotaService.assertQuota(req.user.id)
-    let result = await readByRules(text, context)
+    const result = await readByRules(text, { ...context, prev, draft, useAi })
+    // '…-llm' nghĩa là model ĐÃ được hỏi; '-rulebased'/'-canned' thì chưa
+    const source = result?.model?.includes('-llm') ? 'ai' : 'rules'
 
-    // Đang soạn dở mà câu chỉ nói chuyện sửa ("đổi sang 10h", "nhắc trước 30 phút")
-    if (draft.length && (!result || EDIT_RX.test(text))) {
+    // Đang soạn dở mà câu chỉ nói chuyện sửa ("đổi sang 10h", "nhắc trước 30 phút").
+    // Phải xét cả khi AI trả về MỘT CÂU mà không việc nào (`tasks` rỗng): "nhắc
+    // trước 30 phút" tự nó không phải một việc, nhưng là lời sửa việc đang soạn.
+    if (draft.length && (!result?.tasks.length || result.intent === 'edit' || EDIT_RX.test(text))) {
       const change = await readChange(text, result)
-      if (change) return answer({ intent: 'edit', target: '', change })
+      if (change) return answer({ source, intent: 'edit', target: result?.target || '', change })
     }
 
-    // Câu chỉ rời máy chủ khi người dùng ĐÃ BẬT (allowExternal) và luật chưa chắc
-    let u = null
-    if (req.body?.allowExternal === true && groq.isEnabled() && groq.needsAi(text, result?.tasks)) {
-      u = await groq.understand(text, { prev, draft })
-    }
-    // Luật đã đọc ra nhiều việc có giờ thì đó là câu kể việc, AI có lỡ coi là câu hỏi cũng không bỏ việc
-    if (
-      u && ['ask', 'unclear'].includes(u.kind) && !groq.looksLikeQuestion(text) &&
-      result?.tasks.length >= 2 && result.tasks.some((t) => t.timeSource === 'clock')
-    ) {
-      u = { ...u, kind: 'task', titles: [] }
-    }
-    if (u && u.kind !== 'task') {
+    if (!result) return answer({ reply: NO_TASK_REPLY })
+
+    // Ý không phải "ghi việc": mỗi loại một đường, AI không tự làm gì với CSDL
+    if (result.intent && result.intent !== 'task') {
       const quota = await aiQuotaService.consumeQuota(req.user.id)
-      const base = { source: 'ai', intent: u.kind, quota }
-      if (u.kind === 'ask') return answer({ ...base, reply: answerScheduleQuestion(text, context) })
-      if (u.kind === 'done' || u.kind === 'delete') return answer({ ...base, target: u.target })
-      if (u.kind === 'edit') {
+      const base = { source, intent: result.intent, quota }
+      // Hỏi lịch thì CHỈ backend trả lời được: nó mới có database
+      if (result.intent === 'ask') return answer({ ...base, reply: answerScheduleQuestion(text, context) })
+      if (result.intent === 'done' || result.intent === 'delete') return answer({ ...base, target: result.target })
+      if (result.intent === 'edit') {
         const change = await readChange(text, result)
-        if (change) return answer({ ...base, target: u.target, change })
-        return answer({ ...base, reply: 'Bạn muốn đổi việc đó sang lúc nào?' })
+        if (change) return answer({ ...base, target: result.target, change })
+        return answer({ ...base, target: result.target, reply: 'Bạn muốn đổi việc đó sang lúc nào?' })
       }
-      return answer({ ...base, reply: u.kind === 'off_topic' || !u.reply ? groq.OFF_TOPIC_REPLY : u.reply })
-    }
-    if (u && result && u.titles.length > result.tasks.length) {
-      result = await aiService.analyzeTasks(text, { ...context, titles: u.titles })
+      return answer({ ...base, reply: result.reply || OFF_TOPIC_REPLY })
     }
 
-    // Không có AI xác nhận đây là việc thì luật phải thận trọng: không gì cũng tạo
-    if (!u && groq.looksLikeQuestion(text) && !result?.tasks.some((t) => t.timeSource === 'clock')) {
-      return answer({ reply: NOT_A_TASK_REPLY })
-    }
-    if (!result) return answer({ reply: 'Mình chưa thấy việc nào trong câu này. Bạn gõ việc kèm giờ, vd: “Mai 9h họp nhóm”.' })
-    const confirm = !u && groq.looksDoubtful(text, result.tasks) ? CONFIRM_REPLY : undefined
+    // Ý là "ghi việc" nhưng không đọc ra việc nào → đưa câu gợi ý, đừng báo lỗi
+    if (!result.tasks.length) return answer({ source, reply: result.reply || NO_TASK_REPLY })
 
     const quota = await aiQuotaService.consumeQuota(req.user.id)
-    success(res, 200, 'Phân tích thành công', { ...result, confirm, source: u ? 'ai' : 'rules', quota })
+    success(res, 200, 'Phân tích thành công', { ...result, source, quota })
   } catch (err) {
     const status = AI_ERROR_STATUS[err.code]
     if (status) {
@@ -155,8 +151,9 @@ export async function checkSchedule(req, res, next) {
  */
 export async function getQuota(req, res) {
   const quota = await aiQuotaService.getQuota(req.user.id)
-  // `externalAi` cho UI biết có cần hiện ô xin phép gửi câu ra ngoài hay không
-  success(res, 200, 'Thao tác thành công', { ...quota, externalAi: groq.isEnabled() })
+  // Không còn `externalAi`: lớp hiểu ý chạy ngay trên máy chủ này nên không có
+  // gì để xin phép. UI thấy thiếu trường thì tự ẩn ô đồng ý (mặc định false).
+  success(res, 200, 'Thao tác thành công', quota)
 }
 
 export default { analyzeTasks, checkSchedule, getQuota }

@@ -150,7 +150,7 @@ export default function AiAssistantPage() {
             Trợ lý AI
           </h1>
           <p className="mt-1 text-sm font-semibold text-room-ink/65">
-            Trò chuyện với Groq AI; phần xếp thứ tự và cảnh báo bên dưới tính theo luật
+            Trò chuyện với trợ lý AI; phần xếp thứ tự và cảnh báo bên dưới tính theo luật
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-room-oat/70 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/25 dark:ring-room-acorn/45">

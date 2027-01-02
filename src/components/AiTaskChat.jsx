@@ -6,7 +6,7 @@ import { createTask, getAllTasks, completeTask, deleteTask } from '../services/t
 import { TASK_COMMAND, detectTaskCommand, findTaskMatches, doneMessage, noMatchMessage, normalizeText } from '../lib/aiCommand'
 import { loadChatMessages, saveChatMessages, clearChatMessages, lastMentionedFrom } from '../lib/chatHistory'
 import { getCategories } from '../services/categoryService'
-import { fetchAIAnalyze, fetchAICheck, suggestTaskBreakdown, fetchExternalAiAvailable, externalAiAllowed, setExternalAiAllowed } from '../services/aiService'
+import { fetchAIAnalyze, fetchAICheck, suggestTaskBreakdown } from '../services/aiService'
 import { QUESTION, nextQuestion, applyAnswer } from '../lib/taskDialogue'
 import { PRIORITY, REPEAT_TYPE_LIST } from '../lib/constants'
 import VoiceButton from './common/VoiceButton'
@@ -91,7 +91,7 @@ export default function AiTaskChat({ onTasksCreated }) {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [creating, setCreating] = useState(false)
-  // Ai hiểu câu gần nhất: 'ai' (Groq) hay 'rules' (bộ luật)
+  // Ai hiểu câu gần nhất: 'ai' (model trên máy chủ) hay 'rules' (bộ luật)
   const [source, setSource] = useState(null)
   // Câu sửa chưa biết áp vào việc nào → chờ người dùng nói tên
   const pendingChangeRef = useRef(null)
@@ -145,12 +145,6 @@ export default function AiTaskChat({ onTasksCreated }) {
     setMessages([{ id: Date.now(), role: 'bot', text: WELCOME_TEXT }])
     toast.success('Đã xoá hội thoại')
   }
-
-  const [externalOn, setExternalOn] = useState(false)
-  const [allowed, setAllowed] = useState(externalAiAllowed)
-  useEffect(() => {
-    fetchExternalAiAvailable().then(setExternalOn).catch(() => {})
-  }, [])
 
   const lastPending = () => {
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -561,7 +555,7 @@ export default function AiTaskChat({ onTasksCreated }) {
         </h2>
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-room-oat/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-room-ink/65 ring-1 ring-inset ring-room-acorn/20 dark:ring-room-acorn/40">
-            {(source ? source === 'ai' : externalOn && allowed) ? 'Groq AI' : 'Bộ luật'}
+            {source === 'ai' ? 'Trợ lý AI' : 'Bộ luật'}
           </span>
           {messages.length > 1 && (
             <button
@@ -874,24 +868,10 @@ export default function AiTaskChat({ onTasksCreated }) {
             <PaperPlaneTilt size={18} weight="fill" />
           </button>
         </form>
-        {externalOn && (
-          <label className="mt-2 flex cursor-pointer items-start gap-2 text-[11px] font-semibold text-room-ink/65">
-            <input
-              type="checkbox"
-              checked={allowed}
-              onChange={(e) => {
-                setAllowed(e.target.checked)
-                setExternalAiAllowed(e.target.checked)
-              }}
-              className="mt-0.5 accent-[rgb(var(--room-acorn))]"
-            />
-            <span>
-              Bật Groq AI (máy chủ ở Mỹ) để trợ lý hiểu ý và trò chuyện; tắt thì chỉ có bộ luật. Chỉ gửi câu khó, câu
-              ngay trước và tên việc đang soạn; email và số điện thoại được che.{' '}
-              <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline">Chi tiết</a>
-            </span>
-          </label>
-        )}
+        <p className="mt-2 text-[11px] font-semibold text-room-ink/55">
+          Trợ lý hiểu câu bằng model chạy ngay trên máy chủ của app — câu bạn gõ không gửi đi đâu cả.{' '}
+          <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline">Chi tiết</a>
+        </p>
       </div>
     </section>
   )

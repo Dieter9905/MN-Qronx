@@ -1,5 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
-import * as groq from '../src/services/groqService.js'
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { startServer, stopServer, api, register, login, prisma } from './setup.js'
 import config from '../src/config/index.js'
 
@@ -9,6 +8,12 @@ import config from '../src/config/index.js'
  *
  *   (cd ../ai && uvicorn serve:app --port 8123) &
  *   AI_E2E_URL=http://127.0.0.1:8123 npx vitest run tests/aiE2E.test.js
+ *
+ * Bộ này đo ĐƯỜNG DÂY (DB ↔ backend ↔ AI riêng) và chạy được dù Ollama có bật
+ * hay không: ca nào cần hành vi chỉ-luật thì tự gửi `useAi: false`.
+ * Bản thân lớp hiểu ý câu có hai bộ riêng trong `ai/`:
+ *   · `python test_llm.py`       — Ollama giả, tất định, chạy được trên CI
+ *   · `python test_llm_live.py`  — chấm điểm Qwen THẬT (cần Ollama + model)
  */
 const AI_URL = process.env.AI_E2E_URL
 
@@ -90,59 +95,33 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
     expect(res.data.data.conflicts[0].with.title).toBe('Công nghệ phần mềm')
   })
 
-  // Groq giả: fetch tiêm riêng cho service, không đụng fetch của test
-  const useAi = (body) => {
-    const create = vi.fn(async () => ({
-      ok: true,
-      json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(body) } }] }),
-    }))
-    config.groq.apiKey = 'test-key'
-    groq.setFetch(create)
-    return create
-  }
-
-  it('Groq: chưa cho phép thì không câu nào rời máy chủ', async () => {
-    const create = useAi({ kind: 'off_topic', titles: [], reply: '' })
-    const res = await api('POST', '/ai/analyze', { token, body: { text: 'thủ đô nước Pháp là gì' } })
-    expect(res.status).toBe(200)
-    expect(create).not.toHaveBeenCalled()
-  })
-
-  it('Groq: câu ngoài lề bị từ chối bằng câu viết sẵn, không tạo việc', async () => {
-    useAi({ kind: 'off_topic', titles: [], reply: 'Paris' })
-    const res = await api('POST', '/ai/analyze', { token, body: { text: 'thủ đô nước Pháp là gì', allowExternal: true } })
-    expect(res.data.data.tasks).toEqual([])
-    expect(res.data.data.reply).toBe(groq.OFF_TOPIC_REPLY)
-  })
-
-  it('Groq: tên việc đề xuất thành gợi ý tách, giờ do luật đọc', async () => {
-    useAi({ kind: 'task', titles: ['Đi ăn', 'Đi chơi'], reply: '' })
-    const res = await api('POST', '/ai/analyze', { token, body: { text: 'mai đi ăn lúc 7h tối đi chơi với bạn', allowExternal: true } })
-    const d = res.data.data
-    expect(d.tasks).toHaveLength(1)
-    expect(d.splitSuggestion.map((t) => t.title)).toEqual(['Đi ăn', 'Đi chơi với bạn'])
-    expect(vnClock(d.splitSuggestion[0].dueAt)).toBe('19:00')
-  })
-
-  it('Groq: tên việc bịa ra thì bỏ; chào hỏi không gọi gì', async () => {
-    const create = useAi({ kind: 'task', titles: ['Mua vàng', 'Bán nhà'], reply: '' })
-    const res = await api('POST', '/ai/analyze', { token, body: { text: 'mai đi ăn lúc 7h tối đi chơi với bạn', allowExternal: true } })
-    expect(res.data.data.splitSuggestion).toEqual([])
-    const hi = await api('POST', '/ai/analyze', { token, body: { text: 'chào bạn', allowExternal: true } })
-    expect(hi.data.data.reply).toBeTruthy()
-    expect(create).toHaveBeenCalledTimes(1)
-    config.groq.apiKey = ''
-  })
-
   const say = async (body) => (await api('POST', '/ai/analyze', { token, body })).data.data
 
-  it('hỏi lịch: trả lời từ DB, không tạo việc, không gọi Groq', async () => {
-    const create = useAi({ kind: 'off_topic', titles: [], target: '', reply: '' })
-    const d = await say({ text: 'mai tôi có việc gì?', allowExternal: true })
+  it('chào hỏi: trả lời tại chỗ, không tốn lượt, không gọi AI riêng', async () => {
+    const url = config.ai.inferUrl
+    config.ai.inferUrl = 'http://127.0.0.1:1' // AI riêng "sập": vẫn phải trả lời
+    try {
+      const d = await say({ text: 'chào bạn' })
+      expect(d).toMatchObject({ tasks: [], intent: 'chat' })
+      expect(d.reply).toBeTruthy()
+    } finally {
+      config.ai.inferUrl = url
+    }
+  })
+
+  it('hỏi lịch: trả lời từ DB, không tạo việc', async () => {
+    const d = await say({ text: 'mai tôi có việc gì?' })
     expect(d.tasks).toEqual([])
+    expect(d.intent).toBe('ask')
     expect(d.reply).toContain('Gửi email báo giá')
     expect(d.reply).toContain('Công nghệ phần mềm')
-    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('useAi:false → chỉ parser luật, không đụng tới model', async () => {
+    const d = await say({ text: 'mai 7h tập gym gọi điện cho khách hàng', useAi: false })
+    expect(d.source).toBe('rules')
+    expect(d.model).toContain('-rulebased')
+    expect(d.tasks.length).toBeGreaterThanOrEqual(1)
   })
 
   it('đang soạn việc: “đổi sang 10h” là sửa, không sinh việc mới', async () => {
@@ -154,33 +133,29 @@ describe.skipIf(!AI_URL)('AI đầu-cuối: DB → backend → AI riêng', () =>
     expect(r.change.reminderOffsets).toEqual([-30])
   })
 
-  it('không có AI: câu hỏi không thành việc; câu mơ hồ thì hỏi lại', async () => {
-    const q = await say({ text: 'thủ đô nước Pháp là gì' })
+  // useAi:false ⇒ ép đường CHỈ-LUẬT, nên ca này cho kết quả như nhau dù Ollama
+  // có đang chạy hay không. Đừng bỏ cờ đó: có model thì model phân loại câu và
+  // `confirm` không còn xuất hiện.
+  it('chỉ có luật: câu hỏi không thành việc; câu mơ hồ thì hỏi lại', async () => {
+    const q = await say({ text: 'thủ đô nước Pháp là gì', useAi: false })
     expect(q.tasks).toEqual([])
     expect(q.reply).toBeTruthy()
-    const vague = await say({ text: 'con mèo nhà tôi' })
+    const vague = await say({ text: 'con mèo nhà tôi', useAi: false })
     expect(vague.confirm).toBeTruthy()
     expect(vague.source).toBe('rules')
   })
 
-  it('Groq hiểu ý: hỏi lại khi chưa rõ, chuyển ý xoá cho web xác nhận', async () => {
-    useAi({ kind: 'unclear', titles: [], target: '', reply: 'Bạn muốn tôi dời việc nào?' })
-    const u = await say({ text: 'hôm nay chán quá chẳng muốn gì', allowExternal: true })
-    expect(u).toMatchObject({ tasks: [], intent: 'unclear', source: 'ai', reply: 'Bạn muốn tôi dời việc nào?' })
-    useAi({ kind: 'delete', titles: [], target: 'gửi email', reply: '' })
-    const x = await say({ text: 'thôi khỏi gửi email nữa', allowExternal: true })
-    expect(x).toMatchObject({ tasks: [], intent: 'delete', target: 'gửi email' })
-    config.groq.apiKey = ''
-  })
-
-  it('kể nhiều việc rồi nhờ chia giờ: AI đoán “hỏi lịch” cũng vẫn ra việc', async () => {
-    useAi({ kind: 'ask', titles: [], target: '', reply: '' })
+  it('kể nhiều việc rồi nhờ chia giờ: vẫn ra việc, không thành câu hỏi', async () => {
     const d = await say({
       text: 'mai 9h đi đón bạn mà còn phải nộp báo cáo rồi 11h họp nhóm chia thời gian sao cho hợp lý để tôi làm',
-      allowExternal: true,
     })
     expect(d.tasks.length).toBeGreaterThanOrEqual(2)
-    config.groq.apiKey = ''
+  })
+
+  it('/ai/quota không còn quảng cáo AI thuê ngoài', async () => {
+    const res = await api('GET', '/ai/quota', { token })
+    expect(res.status).toBe(200)
+    expect(res.data.data).not.toHaveProperty('externalAi')
   })
 
   it('chặn khi chưa đăng nhập hoặc thiếu dữ liệu', async () => {

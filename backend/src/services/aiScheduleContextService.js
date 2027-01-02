@@ -150,8 +150,11 @@ export async function buildScheduleContext(userId, now = new Date()) {
 }
 
 // ─── Câu HỎI về lịch: trả lời thẳng từ DB, không gửi lịch đi đâu ────────────
+// "(rảnh|bận) … ngày nào / hôm nào": ĐO ĐƯỢC là Qwen-0.5B gán nhầm câu này
+// thành off_topic rồi từ chối (xem ai/test_llm_live.py). Bắt ở đây thì backend
+// trả lời thẳng từ DB: đúng hơn, miễn phí, và không phụ thuộc model.
 export const SCHEDULE_QUESTION_RX =
-  /(?<![\p{L}])(có (gì|việc gì|lịch gì|những việc gì|hẹn gì)|việc gì|lịch (gì|thế nào|ra sao)|(rảnh|bận) (không|ko|lúc nào|khi nào|giờ nào)|còn việc (gì|nào))(?![\p{L}])/iu
+  /(?<![\p{L}])(có (gì|việc gì|lịch gì|những việc gì|hẹn gì)|việc gì|lịch (gì|thế nào|ra sao)|(rảnh|bận) ((những|các|mấy) )?(không|ko|lúc nào|khi nào|giờ nào|ngày nào|hôm nào|buổi nào)|kín lịch|còn việc (gì|nào))(?![\p{L}])/iu
 
 const WEEKDAY = { 2: 1, hai: 1, 3: 2, ba: 2, 4: 3, tư: 3, 5: 4, năm: 4, 6: 5, sáu: 5, 7: 6, bảy: 6 }
 

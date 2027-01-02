@@ -64,21 +64,19 @@ npm test                      # Chạy 35 tests
 
 Server chạy tại `http://localhost:8080`. Swagger UI tại `/docs`.
 
-## Groq: hiểu câu khó (tuỳ chọn)
+## Lớp hiểu câu khó
 
-Nhập key ngay trên VPS: `ssh -t root@<vps> bash /root/set-groq-key.sh`
-(script nằm ở `scripts/set-groq-key.sh`), hoặc sửa `backend/.env` rồi
-`systemctl restart mn-qronx`.
+Trợ lý hiểu Ý của câu bằng **Qwen2.5 chạy cục bộ qua Ollama**, nằm trong chính
+dịch vụ AI riêng (`ai/llm.py`) — **không câu nào rời máy chủ**, không API key,
+không hạn mức ngày, nên backend không có biến môi trường nào cho việc này.
 
-| Biến | Mặc định | Ý nghĩa |
-| --- | --- | --- |
-| `GROQ_API_KEY` | (trống) | Lấy ở console.groq.com/keys. Không commit, không đưa vào web/APK |
-| `GROQ_MODEL` | `openai/gpt-oss-20b` | Model hỗ trợ JSON schema chặt |
-| `GROQ_DAILY_LIMIT` | `100` | Trần lượt gọi mỗi ngày, khớp gói miễn phí |
+Cấu hình đặt cho tiến trình AI (`OLLAMA_URL`, `OLLAMA_MODEL`, `LLM_TIMEOUT`,
+`LLM_ENABLED`) — xem `ai/HUONG_DAN_AI_QWEN.md`. Backend chỉ gửi kèm `prev`,
+`draft`, `useAi` và đọc lại `intent` / `reply` / `target` / `confirm`.
 
-Hạn mức thật của tài khoản xem tại console.groq.com/settings/limits. Câu chỉ được
-gửi đi khi người dùng tự bật ô cho phép (`allowExternal`), và chỉ khi parser luật
-chưa đủ. Phạm vi và cách che dữ liệu: `src/services/groqService.js`.
+> Trước đây lớp này là Groq `openai/gpt-oss-20b` gọi từ backend, có ô xin phép
+> `allowExternal` và trần 100 lượt/ngày. Đã gỡ hẳn: `groqService.js`, `GROQ_*`
+> và trường `externalAi` của `GET /ai/quota` không còn nữa.
 
 ## Deploy lên VPS (production)
 

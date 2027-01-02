@@ -1,38 +1,16 @@
 import api from './apiClient'
 
-// Người dùng có cho phép gửi câu khó ra Groq không (mặc định KHÔNG)
-const CONSENT_KEY = 'mnq:allowGroq'
-export function externalAiAllowed() {
-  try {
-    return localStorage.getItem(CONSENT_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-export function setExternalAiAllowed(on) {
-  try {
-    localStorage.setItem(CONSENT_KEY, on ? '1' : '0')
-  } catch {
-    // chế độ riêng tư chặn localStorage → coi như không cho phép
-  }
-}
-
-/** Máy chủ có bật Groq không — để biết có hiện ô xin phép hay không. */
-export async function fetchExternalAiAvailable() {
-  const res = await api('GET', '/ai/quota')
-  return Boolean(res.success && res.data?.externalAi)
-}
-
 /**
  * Gửi một câu cho máy chủ hiểu: ra danh sách việc (kèm chỗ đụng lịch), một câu
  * trả lời, hoặc ý muốn sửa / xong / xoá.
  * @param {string} text
  * @param {{ai?: boolean, draft?: string[], prev?: string}} [opts] `ai: false` = chỉ
- *   dùng bộ luật (khung tự phân tích khi đang gõ, để khỏi tốn lượt Groq)
+ *   dùng bộ luật (khung tự phân tích khi đang gõ: cần trả lời tức thì, không
+ *   chờ model vài giây trên CPU)
  */
 export async function fetchAIAnalyze(text, { ai = true, draft = [], prev = '' } = {}) {
   const res = await api('POST', '/ai/analyze', {
-    body: { text, draft, prev, allowExternal: ai && externalAiAllowed() },
+    body: { text, draft, prev, useAi: ai },
   })
   if (!res.success) {
     const err = new Error(res.message || 'Dịch vụ AI lỗi')
@@ -48,7 +26,7 @@ export async function fetchAIAnalyze(text, { ai = true, draft = [], prev = '' } 
     change: d.change || null,
     // Câu không giống việc: hỏi lại trước khi tạo
     confirm: typeof d.confirm === 'string' ? d.confirm : '',
-    // 'ai' = Groq hiểu câu này, 'rules' = chỉ bộ luật
+    // 'ai' = model đã được hỏi câu này, 'rules' = chỉ bộ luật
     source: d.source === 'ai' ? 'ai' : 'rules',
     tasks: Array.isArray(d.tasks) ? d.tasks : [],
     splitSuggestion: Array.isArray(d.splitSuggestion) ? d.splitSuggestion : [],
