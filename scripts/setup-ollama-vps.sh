@@ -34,7 +34,9 @@ fi
 
 say 'Kiểm tra gói trước khi giải nén'
 # Gói chuẩn chỉ chứa bin/ và lib/ — có đường dẫn lạ thì DỪNG, đừng rải file ra /usr
-BAD=$(tar --zstd -tf "$TARBALL" | grep -vE '^\./?(bin|lib)(/|$)' | head -5 || true)
+# Dấu ngoặc quanh (\./) là BẮT BUỘC: '\./?' nghĩa là "một dấu chấm, rồi dấu
+# gạch tuỳ chọn" — gói thật dùng 'bin/ollama' không có './' nên sẽ bị báo nhầm.
+BAD=$(tar --zstd -tf "$TARBALL" | grep -vE '^(\./)?(bin|lib)(/|$)' | head -5 || true)
 if [ -n "$BAD" ]; then
   echo 'Gói chứa đường dẫn ngoài bin/ và lib/ — dừng lại:'; echo "$BAD"; exit 1
 fi

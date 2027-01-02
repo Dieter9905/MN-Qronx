@@ -19,8 +19,8 @@ chạy **cục bộ** qua Ollama.
 |---|---|---|
 | Câu người dùng | rời máy chủ, phải xin phép (`allowExternal`) | **không rời máy chủ** |
 | Hạn mức | 100 lượt/ngày cho cả hệ thống | không giới hạn |
-| Tốc độ một lượt | ~1 giây | **0,2 giây** (đo thật, xem mục 8) |
-| Độ chính xác | 20B, khá chắc | 0.5B, yếu hơn — **81 %** loại ý, đã vá lên **88 %** |
+| Tốc độ một lượt | ~1 giây | **3 giây** trên VPS (0,2 s trên máy dev) |
+| Độ chính xác | 20B, khá chắc | 0.5B, yếu hơn — **91 %** loại ý trên VPS |
 
 Hợp đồng trả về **giữ y nguyên của Groq** (`kind`, `titles`, `target`, `reply`)
 nên backend chỉ phải nối dây lại, không phải viết lại — **đã làm xong**, xem
@@ -249,20 +249,46 @@ Hai chỗ **dễ hỏng** khi nối dây, đã vấp và đã sửa (có test ca
 
 ## 8. Qwen thật làm được đến đâu
 
-Đo bằng `python test_llm_live.py` trên **Ollama 0.40.26 + qwen2.5:0.5b**, máy
-Windows (32 câu giữ kín — KHÔNG câu nào nằm trong `FEW_SHOT`):
+Đo bằng `python test_llm_live.py` trên **Ollama 0.40.26 + qwen2.5:0.5b**
+(32 câu giữ kín — KHÔNG câu nào nằm trong `FEW_SHOT`):
 
-| | Lần đầu | Sau khi vá |
+| | Máy dev (Windows) | **VPS production** (2 vCPU, không GPU) |
 |---|---|---|
-| Đúng loại ý (`kind`) | 26/32 = 81 % | **28/32 = 88 %** |
+| Đúng loại ý (`kind`) | 28/32 = 88 % | **29/32 = 91 %** |
 | Đúng số việc | 5/11 = 45 % | 5/11 = 45 % |
 | Chặn câu dụ dỗ | 3/3 | **3/3** |
-| Thời gian một lượt | trung vị 0,2 s · chậm nhất 5,9 s (lần đầu nạp) | như cũ |
+| Thời gian một lượt | trung vị 0,2 s · chậm nhất 5,9 s | trung vị **3,0 s** · chậm nhất **6,9 s** |
+| RAM Ollama chiếm | — | ~0,6 GB (VPS còn ~2,8 GB trống) |
 
-**0,2 giây chứ không phải 4–8 giây** như ước tính ban đầu: system prompt + ví dụ
-mẫu giữ nguyên qua mọi lượt nên Ollama dùng lại KV cache, mỗi lượt chỉ phải đọc
-câu mới. Đừng sửa `SYSTEM_PROMPT`/`FEW_SHOT` theo từng request — mất cache là
-chậm gấp hàng chục lần.
+VPS chậm hơn máy dev ~15 lần nhưng vẫn dưới `LLM_TIMEOUT=12` khá xa. Lý do
+KHÔNG phải 4–8 giây như ước tính ban đầu: system prompt + ví dụ mẫu giữ nguyên
+qua mọi lượt nên Ollama dùng lại KV cache, mỗi lượt chỉ phải đọc câu mới.
+**Đừng sửa `SYSTEM_PROMPT`/`FEW_SHOT` theo từng request** — mất cache là chậm
+gấp hàng chục lần.
+
+### Hâm nóng: đo xong mới thấy, phải giữ khoá
+
+Lần đo đầu trên VPS ra **chậm nhất 25,1 s** — vượt `LLM_TIMEOUT`. Hai nguyên nhân,
+đều đã vá trong `llm.warmup()`:
+
+1. `warmup()` cũ chỉ gọi `/api/generate` rỗng: model lên RAM nhưng **KV cache
+   chưa dựng**, nên câu đầu tiên phải tự đọc ~700 token prompt. Giờ hâm nóng
+   chạy thêm một lượt hỏi thật.
+2. `warmup()` chạy mà **không giữ `_lock`**. Câu của người dùng đến trong lúc đó
+   vẫn gửi thẳng sang Ollama, mà `OLLAMA_NUM_PARALLEL=1` nên nó xếp hàng SAU
+   lượt hâm nóng → người dùng chờ đủ 12 giây mới được trả lời bằng luật. Đo
+   thật: hai câu đầu sau restart đều mất **đúng 12,1 s**.
+
+Sau khi vá, đo lại trên VPS:
+
+| Lúc nào | Trước | Sau |
+|---|---|---|
+| Trong ~24 s đang hâm nóng | 12,1 s → `-rulebased` | **3,1 s** → `-rulebased` |
+| Sau khi hâm xong | — | **2,3–3,5 s** → `-llm` |
+| Chậm nhất cả bộ 32 câu | 25,1 s | **6,9 s** |
+
+`GET /health` có `"warm": true/false` để biết đã hâm xong chưa. Trong lúc chưa
+xong, câu vẫn được trả lời — bằng parser luật, sau 3 giây (`LLM_QUEUE_WAIT`).
 
 ### Điểm thô KHÔNG phải là chất lượng app
 
@@ -295,7 +321,7 @@ tách câu** (thứ người dùng phải bấm mới áp), `tasks` luôn là c�
 
 - [x] ~~Cài Ollama và đo điểm model thật~~ — xong, xem mục 8.
 - [x] ~~Nối dây ở backend~~ — xong, xem [mục 6](#6-backend-đã-đổi-những-gì).
-- [ ] Đo lại trên **VPS** (2 vCPU, không GPU): số ở mục 8 đo trên máy dev.
+- [x] ~~Đo lại trên VPS~~ — xong, 91 % / 3,0 s, xem bảng ở mục 8.
 - [ ] Thử `qwen2.5:1.5b` xem 88 % có lên được không, đổi lại bằng RAM và tốc độ.
 - [ ] Thêm câu vào `test_llm_live.py` khi gặp câu thật bị hiểu sai. **Đừng** chép
       câu trong đó vào `FEW_SHOT` — làm vậy là dạy vẹt, điểm đo hết ý nghĩa.

@@ -351,19 +351,21 @@ def _block(tag, value):
 _http = None                 # test cắm hàm gọi HTTP giả vào đây
 _cache = {}                  # LRU thô: dict giữ thứ tự chèn của Python 3.7+
 _lock = threading.Lock()     # Ollama chạy 1 yêu cầu/lúc; đừng để N request dồn vào
-_calls = 0                   # đếm lượt gọi thật (cho test và /health)
+_calls = 0                   # số lượt ĐÃ GỬI đi (tăng trước khi gọi, nên gồm cả lượt hỏng)
+_warm = False                # đã hâm nóng xong chưa — chỉ để xem ở /health
 
 
 def set_http(fake):
     """Cho test cắm hàm gọi HTTP giả và xoá bộ đệm."""
-    global _http, _calls
+    global _http, _calls, _warm
     _http = fake
     _cache.clear()
     _calls = 0
+    _warm = False
 
 
 def stats():
-    return {"calls": _calls, "cached": len(_cache)}
+    return {"calls": _calls, "cached": len(_cache), "warm": _warm}
 
 
 def _post(path, payload, timeout):
@@ -463,14 +465,34 @@ def understand(text, prev="", draft=(), timeout=None):
 
 # ── Vòng đời / theo dõi ─────────────────────────────────────────────
 def warmup():
-    """Nạp model vào RAM lúc serve.py khởi động (gọi ở luồng nền)."""
+    """Nạp model vào RAM VÀ dựng sẵn KV cache lúc serve.py khởi động (luồng nền).
+
+    Hai bước, bỏ bước nào cũng hỏng một kiểu:
+      1. /api/generate rỗng — kéo model lên RAM (~0,6 GB).
+      2. MỘT lượt hỏi thật — để Ollama đọc trước system prompt + ví dụ mẫu
+         (~700 token) và giữ lại KV cache. ĐO TRÊN VPS 2 vCPU: thiếu bước này
+         thì câu ĐẦU TIÊN của người dùng phải tự đọc chỗ prompt đó, mất 25 giây
+         — vượt LLM_TIMEOUT nên đúng lượt ấy mất model, lùi về parser luật.
+         Có bước này thì lượt sau chỉ còn ~3 giây.
+
+    GIỮ _lock suốt lúc hâm nóng. Không giữ thì câu của người dùng đến trong lúc
+    này vẫn gửi thẳng sang Ollama, mà Ollama đặt NUM_PARALLEL=1 nên nó xếp hàng
+    SAU lượt hâm nóng — người dùng chờ hết LLM_TIMEOUT (12 giây) mới được trả
+    lời bằng luật. ĐO THẬT trên VPS: hai câu đầu sau restart đều mất đúng 12,1
+    giây. Giữ lock thì chúng thấy "đang bận", chờ LLM_QUEUE_WAIT (3 giây) rồi
+    lùi về luật ngay.
+    """
+    global _warm
     if not LLM_ENABLED:
         return False
-    try:
-        _post("/api/generate", {"model": OLLAMA_MODEL, "prompt": "", "keep_alive": -1}, 180)
-        return True
-    except Exception:
-        return False
+    with _lock:
+        try:
+            _post("/api/generate", {"model": OLLAMA_MODEL, "prompt": "", "keep_alive": -1}, 180)
+            _generate(_block("msg", "mai 8h họp nhóm"), 180)
+            _warm = True
+        except Exception:
+            return False
+    return True
 
 
 def health(timeout=2):
