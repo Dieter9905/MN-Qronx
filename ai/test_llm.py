@@ -130,6 +130,18 @@ res = serve.parse_pipeline("đổi sang 10h nhé", draft=["Họp nhóm"])
 ok(res["intent"] == "edit" and res["target"] == "Họp nhóm",
    "câu sửa → intent edit + tên việc", res)
 
+# Model hay nhặt target từ thẻ <prev> thay vì <msg> — đã gặp thật: câu trước là
+# "hôm nay có việc gì" thì nó trả target đúng câu đó, web đi tìm việc tên ấy và
+# dĩ nhiên không thấy. Tên việc phải là chữ CÓ TRONG câu, sai thì rút bằng luật.
+reset({"văn phòng": task("edit", target="hôm nay có việc gì")})
+res = serve.parse_pipeline("đổi việc làm việc trên văn phòng", prev="hôm nay có việc gì")
+ok(res["target"] == "làm việc trên văn phòng",
+   "target model nhặt từ <prev> bị loại, rút lại từ chính câu", res["target"])
+
+reset({"đi siêu thị": task("delete", target="việc bịa không có trong câu")})
+res = serve.parse_pipeline("xoá việc đi siêu thị")
+ok(res["target"] == "đi siêu thị", "target bịa bị loại, rút lại bằng luật", res["target"])
+
 reset({"xong rồi": task("done", target="tập gym")})
 res = serve.parse_pipeline("tôi tập gym xong rồi nhé")
 ok(res["intent"] == "done" and res["target"] == "tập gym", "báo xong → intent done", res)

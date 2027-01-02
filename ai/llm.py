@@ -188,6 +188,37 @@ def asks_about_app(text, rule_tasks=()):
     return not any(t.get("timeSource") in ("clock", "period") for t in (rule_tasks or ()))
 
 
+# Động từ ra lệnh ở đầu câu + mấy từ đệm sau nó. Phần CÒN LẠI là tên việc.
+_TARGET_LEAD_RX = re.compile(
+    r"^\s*(?:đổi|doi|dời|chuyển|chuyen|sửa|sua|hoãn|hoan|huỷ|hủy|huy|xoá|xóa|xoa"
+    r"|bỏ|bo|hoàn thành|hoan thanh|xong|nhắc|nhac)"
+    r"(?:\s+(?:lại|lai|giờ|gio|lịch|lich|việc|viec|giúp|giup|dùm|dum|cho|tôi|toi|mình|minh))*"
+    r"\s+(.+)$", re.I)
+# Chỗ CẮT đuôi: từ đây trở đi là mốc giờ mới chứ không còn là tên việc
+_TARGET_TAIL_RX = re.compile(
+    r"(?<![\wà-ỹ])(?:sang|qua|thành|thanh|tới|toi|đến|den|vào|vao|lúc|luc)(?![\wà-ỹ])"
+    r"|\d{1,2}\s*[:h]|(?<![\wà-ỹ])(?:mai|nay|mốt|mot|kia)(?![\wà-ỹ])", re.I)
+
+
+def target_from_text(text):
+    """Tên việc rút từ CHÍNH câu người dùng gõ, bằng luật — đường lui khi model
+    trả `target` sai hoặc bỏ trống.
+
+    ĐO ĐƯỢC: Qwen-0.5B hay nhặt target từ thẻ <prev> thay vì <msg>. Câu "đổi
+    việc làm việc trên văn phòng" (câu trước là "hôm nay có việc gì") cho ra
+    target "hôm nay có việc gì", rồi web đi tìm việc tên đó và dĩ nhiên không
+    thấy. Ở đây chỉ đọc đúng câu hiện tại nên không bao giờ lẫn sang câu khác.
+    """
+    m = _TARGET_LEAD_RX.match(str(text or "").strip())
+    if not m:
+        return ""
+    rest = m.group(1)
+    cut = _TARGET_TAIL_RX.search(rest)
+    if cut:
+        rest = rest[:cut.start()]
+    return re.sub(r"\s+", " ", rest).strip(" ,.;!?")
+
+
 def told_a_task(text, rule_tasks=()):
     """Người dùng RÕ RÀNG đang kể việc: luật đọc ra việc, người dùng có nói
     giờ/buổi cụ thể, và câu không phải câu hỏi.
@@ -491,12 +522,22 @@ def understand(text, prev="", draft=(), timeout=None):
         if name and w and all(x in msg_words for x in w):
             titles.append(name)
 
+    # Tên việc model chỉ ra phải là chữ CÓ TRONG câu này, hoặc tên một việc đang
+    # soạn dở. Thiếu chỗ kiểm này thì model nhặt nhầm từ thẻ <prev> và web đi tìm
+    # việc tên là CÂU TRƯỚC ĐÓ — đã gặp thật. Sai thì rút lại bằng luật.
+    target = ""
+    if kind in TARGET_KINDS:
+        want = restore(str(parsed.get("target") or "")).strip()[:200]
+        pool = msg_words | set(_words(titles_now).split())
+        w = _words(want).split()
+        target = want if (w and all(x in pool for x in w)) else target_from_text(msg)
+
     reply = re.sub(r"```[\s\S]*?(?:```|$)|`|https?://\S+", "",
                    str(parsed.get("reply") or "")).strip()[:MAX_REPLY]
     return {
         "kind": kind,
         "titles": titles if kind == "task" else [],
-        "target": restore(str(parsed.get("target") or "")).strip()[:200] if kind in TARGET_KINDS else "",
+        "target": target,
         # off_topic luôn dùng câu VIẾT SẴN: có bị dụ dỗ cũng không lọt chữ nào ra
         "reply": restore(reply) if kind in ("chat", "unclear") else "",
     }
